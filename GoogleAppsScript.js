@@ -19,6 +19,7 @@
  */
 
 const SHEET_NAME = 'Trang tính1';
+const ACCOUNTS_SHEET_NAME = 'KhoTaiKhoan';
 
 function getSpreadsheet() {
   return SpreadsheetApp.getActiveSpreadsheet();
@@ -56,6 +57,12 @@ function doPost(e) {
     if (action === 'syncAllOrders') {
       const orders = Array.isArray(payload.orders) ? payload.orders : [];
       const result = syncAllOrders(orders);
+      return jsonResponse({ ok: true, ...result });
+    }
+
+    if (action === 'syncAllAccounts') {
+      const accounts = Array.isArray(payload.accounts) ? payload.accounts : [];
+      const result = syncAllAccounts(accounts);
       return jsonResponse({ ok: true, ...result });
     }
 
@@ -278,6 +285,66 @@ function syncAllOrders(orders) {
     totalSynced: matrix.length,
     nextEmptyRow: writtenEndRow + 1,
     message: 'Đã đẩy thành công ' + matrix.length + ' đơn hàng lên Google Sheet!'
+  };
+}
+
+function getOrCreateAccountsSheet() {
+  const ss = getSpreadsheet();
+  let sheet = ss.getSheetByName(ACCOUNTS_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(ACCOUNTS_SHEET_NAME);
+  }
+  const headers = [['STT', 'Dịch vụ', 'Tài khoản', 'Mật khẩu', 'Chuỗi 2FA', 'Ghi chú', 'Cập nhật lúc']];
+  const headerRange = sheet.getRange(1, 1, 1, 7);
+  headerRange.setValues(headers);
+  headerRange.setFontWeight('bold');
+  headerRange.setBackground('#eef2ff');
+  sheet.setFrozenRows(1);
+  return sheet;
+}
+
+function syncAllAccounts(accounts) {
+  const sheet = getOrCreateAccountsSheet();
+  const valid = (Array.isArray(accounts) ? accounts : []).filter(function (a) {
+    return a && (
+      String(a.service || '').trim() ||
+      String(a.username || '').trim() ||
+      String(a.password || '').trim() ||
+      String(a.twoFa || '').trim() ||
+      String(a.note || '').trim()
+    );
+  });
+
+  const matrix = [];
+  for (let i = 0; i < valid.length; i++) {
+    const a = valid[i];
+    matrix.push([
+      String(i + 1),
+      String(a.service || ''),
+      String(a.username || ''),
+      String(a.password || ''),
+      String(a.twoFa || ''),
+      String(a.note || ''),
+      String(a.updatedAt || '')
+    ]);
+  }
+
+  if (matrix.length > 0) {
+    const dataRange = sheet.getRange(2, 1, matrix.length, 7);
+    dataRange.setNumberFormat('@');
+    dataRange.setValues(matrix);
+  }
+
+  const lastRow = sheet.getLastRow();
+  const writtenEndRow = 1 + matrix.length;
+  if (lastRow > writtenEndRow) {
+    sheet.getRange(writtenEndRow + 1, 1, lastRow - writtenEndRow, 7).clearContent();
+  }
+
+  return {
+    totalSynced: matrix.length,
+    sheetName: ACCOUNTS_SHEET_NAME,
+    message: 'Đã đồng bộ ' + matrix.length + ' tài khoản lên tab ' + ACCOUNTS_SHEET_NAME + '!'
   };
 }
 

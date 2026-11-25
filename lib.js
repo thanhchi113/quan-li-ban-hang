@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const EXCEL_EPOCH_UTC = Date.UTC(1899, 11, 30);
 const MS_PER_DAY = 86400000;
 const ALLOWED_CHANNELS = new Set(['', 'Zalo', 'Facebook']);
+const ACCOUNTS_SHEET_NAME = 'KhoTaiKhoan';
 
 function todayVN(now = new Date()) {
   const vn = new Date(now.getTime() + 7 * 3600 * 1000);
@@ -312,7 +313,45 @@ function verifySessionToken(token, secret, nowMs = Date.now()) {
   }
 }
 
+function sanitizeAccountCell(val) {
+  const s = String(val ?? '').trim();
+  if (!s) return '';
+  // Preserve leading zeros and prevent spreadsheet formula injection on secrets/2FA
+  if (/^[=+\-@0]/.test(s)) return `'${s}`;
+  return s;
+}
+
+function buildAccountsSheetOps(accounts, sheetName = ACCOUNTS_SHEET_NAME) {
+  const headerRow = ['STT', 'Dịch vụ', 'Tài khoản', 'Mật khẩu', 'Chuỗi 2FA', 'Ghi chú', 'Cập nhật lúc'];
+  const valid = (Array.isArray(accounts) ? accounts : []).filter(
+    (a) =>
+      a &&
+      (String(a.service || '').trim() ||
+        String(a.username || '').trim() ||
+        String(a.password || '').trim() ||
+        String(a.twoFa || '').trim() ||
+        String(a.note || '').trim())
+  );
+  const rows = valid.map((a, idx) => [
+    String(idx + 1),
+    sanitizeAccountCell(a.service),
+    sanitizeAccountCell(a.username),
+    sanitizeAccountCell(a.password),
+    sanitizeAccountCell(a.twoFa),
+    sanitizeAccountCell(a.note),
+    sanitizeAccountCell(a.updatedAt || ''),
+  ]);
+  const matrix = [headerRow, ...rows];
+  return {
+    sheetName,
+    headerRow,
+    rows,
+    ops: [{ op: 'write', range: `'${sheetName}'!A1:G${matrix.length}`, data: matrix }],
+  };
+}
+
 module.exports = {
+  ACCOUNTS_SHEET_NAME,
   todayVN,
   isoToSerialDate,
   formatISOToVN,
@@ -323,6 +362,8 @@ module.exports = {
   parseSheetRows,
   buildBatchRowWrite,
   buildReminderPlans,
+  sanitizeAccountCell,
+  buildAccountsSheetOps,
   hashPassword,
   verifyPassword,
   createSessionToken,

@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const {
+  ACCOUNTS_SHEET_NAME,
   isoToSerialDate,
   parseSheetDate,
   addDaysISO,
@@ -9,6 +10,8 @@ const {
   parseSheetRows,
   buildBatchRowWrite,
   buildReminderPlans,
+  sanitizeAccountCell,
+  buildAccountsSheetOps,
   hashPassword,
   verifyPassword,
   createSessionToken,
@@ -109,5 +112,25 @@ const token = createSessionToken(secret, 'badaoqn132@gmail.com', 1000, 5000);
 assert.equal(verifySessionToken(token, secret, 3000).email, 'badaoqn132@gmail.com');
 assert.equal(verifySessionToken(token, secret, 7000), null);
 assert.equal(verifySessionToken(token, 'wrong-secret', 3000), null);
+
+// 7. Account & 2FA vault cell sanitization and sheet ops
+assert.equal(sanitizeAccountCell('=1+1'), "'=1+1");
+assert.equal(sanitizeAccountCell('+84901234567'), "'+84901234567");
+assert.equal(sanitizeAccountCell('048291'), "'048291");
+assert.equal(sanitizeAccountCell('JBSWY3DPEHPK3PXP'), 'JBSWY3DPEHPK3PXP');
+assert.equal(sanitizeAccountCell('   '), '');
+
+const accOps = buildAccountsSheetOps([
+  { service: 'Gmail', username: 'test@gmail.com', password: '048291', twoFa: 'JBSWY3DPEHPK3PXP', note: 'Mail phụ', updatedAt: '2026-11-26' },
+  { service: '', username: '', password: '', twoFa: '', note: '' },
+  { service: 'ChatGPT', username: 'plus@example.com', password: '=Pass@123', twoFa: '', note: 'Team', updatedAt: '2026-11-26' },
+]);
+assert.equal(accOps.sheetName, ACCOUNTS_SHEET_NAME);
+assert.equal(accOps.rows.length, 2);
+assert.equal(accOps.ops[0].range, "'KhoTaiKhoan'!A1:G3");
+assert.equal(accOps.ops[0].data[0][4], 'Chuỗi 2FA');
+assert.equal(accOps.ops[0].data[1][0], '1');
+assert.equal(accOps.ops[0].data[1][3], "'048291");
+assert.equal(accOps.ops[0].data[2][3], "'=Pass@123");
 
 console.log('ALL TESTS PASSED');

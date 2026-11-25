@@ -2553,6 +2553,57 @@
       gap: 8px;
     }
 
+    /* Account & 2FA Vault */
+    .filter-cards.acc-filter-cards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    table.acc-table {
+      min-width: 860px;
+    }
+    col.ca-stt { width: 52px; }
+    col.ca-srv { width: 14%; }
+    col.ca-user { width: 22%; }
+    col.ca-pass { width: 18%; }
+    col.ca-2fa { width: 20%; }
+    col.ca-note { width: 15%; }
+    col.ca-act { width: 148px; }
+    .acc-secret-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .acc-secret-val {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12.5px;
+    }
+    .acc-mini-btn {
+      flex: none;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+    }
+    .acc-mini-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-tint);
+    }
+
     /* Responsive Tablet & Phone Rules */
     @media (max-width: 1380px) {
       #btnHeaderHome { display: none; }
@@ -2753,11 +2804,26 @@
         </span>
       </button>
 
+      <button type="button" class="nav-item" data-workspace-view="accounts" id="navViewAccounts">
+        <span class="nav-item-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          <span>Kho tài khoản &amp; 2FA</span>
+        </span>
+        <span class="queue-badge num" id="navAccountsBadge" style="background:var(--active);color:var(--text);">0</span>
+      </button>
+
       <div class="nav-group-label">Tác vụ nhanh</div>
       <button type="button" class="nav-item" id="navBtnNewOrder">
         <span class="nav-item-left">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
           <span>Cửa sổ ghi đơn mới</span>
+        </span>
+      </button>
+
+      <button type="button" class="nav-item" id="navBtnNewAccount">
+        <span class="nav-item-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Thêm tài khoản &amp; 2FA</span>
         </span>
       </button>
 
@@ -2894,12 +2960,16 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
               <span>Ghi đơn mới</span>
             </button>
+            <button type="button" class="btn primary" id="btnTopNewAccount" style="display:none;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Thêm tài khoản</span>
+            </button>
           </div>
         </div>
 
         <div id="toast" role="status" aria-live="polite"></div>
 
-        <!-- Thanh chuyển đổi 5 màn hình làm việc (Workspace Screen Tabs) -->
+        <!-- Thanh chuyển đổi 6 màn hình làm việc (Workspace Screen Tabs) -->
         <nav class="workspace-tabs" id="workspaceTabBar" aria-label="Chuyển đổi màn hình chức năng">
           <button type="button" class="ws-tab-btn" data-workspace-view="overview" aria-selected="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -2923,6 +2993,11 @@
           <button type="button" class="ws-tab-btn" data-workspace-view="stats" aria-selected="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
             <span>Thống kê đơn bán &amp; Biểu đồ</span>
+          </button>
+          <button type="button" class="ws-tab-btn" data-workspace-view="accounts" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            <span>Kho tài khoản &amp; 2FA</span>
+            <span class="ws-badge mono" id="wsBadgeAccounts" style="background:var(--active);color:var(--text);">0</span>
           </button>
         </nav>
 
@@ -3284,6 +3359,95 @@
                 </tr>
               </thead>
               <tbody id="ordersBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Account, Password & 2FA Vault Section (Web -> Tab KhoTaiKhoan) -->
+        <section class="panel" id="accountVaultSection" style="display:none;">
+          <div class="panel-head" style="gap:12px;">
+            <div>
+              <h2>Kho lưu trữ Tài khoản, Mật khẩu &amp; 2FA (Web → Tab KhoTaiKhoan)</h2>
+              <span class="panel-meta" id="accTableMeta">Hiển thị 0 tài khoản · Lưu trên Web &amp; đẩy 1 chiều sang tab KhoTaiKhoan trên Google Sheet</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn primary" id="btnOpenAccountModal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Thêm tài khoản</span>
+              </button>
+              <button type="button" class="btn accent-outline" id="btnPushAccountsToSheet">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Đẩy Kho TK lên Sheet</span>
+              </button>
+              <button type="button" class="btn" id="btnExportAccounts" title="Xuất toàn bộ kho tài khoản ra file JSON để sao lưu">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Xuất Backup (.json)</span>
+              </button>
+              <button type="button" class="btn" id="btnImportAccounts" title="Nhập lại từ file JSON backup đã xuất">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                <span>Nhập Backup</span>
+              </button>
+              <input type="file" id="importAccountsFileInput" accept=".json,application/json" hidden />
+            </div>
+          </div>
+
+          <div class="filter-cards acc-filter-cards" role="group" aria-label="Bộ lọc kho tài khoản">
+            <button type="button" class="f-card" data-acc-fcard="all" aria-pressed="true">
+              <span class="f-card-label">Tất cả tài khoản</span>
+              <span class="f-card-val mono" id="accFcAll">0</span>
+            </button>
+            <button type="button" class="f-card" data-acc-fcard="has2fa" aria-pressed="false">
+              <span class="f-card-label">Có chuỗi 2FA</span>
+              <span class="f-card-val mono" id="accFcHas2fa">0</span>
+            </button>
+            <button type="button" class="f-card" data-acc-fcard="no2fa" aria-pressed="false">
+              <span class="f-card-label">Chưa có 2FA</span>
+              <span class="f-card-val mono" id="accFcNo2fa">0</span>
+            </button>
+          </div>
+
+          <div class="table-toolbar">
+            <div class="toolbar-left" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <select id="accServiceSelect" class="select-control" aria-label="Lọc theo dịch vụ">
+                <option value="all">Tất cả dịch vụ (0)</option>
+              </select>
+              <select id="accSortSelect" class="select-control" aria-label="Sắp xếp kho tài khoản">
+                <option value="updatedDesc">Thứ tự: Mới cập nhật nhất</option>
+                <option value="oldest">Thứ tự: Cũ nhất trước</option>
+                <option value="serviceAsc">Dịch vụ: A → Z</option>
+                <option value="userAsc">Tài khoản: A → Z</option>
+              </select>
+              <button type="button" class="btn" id="btnToggleRevealAllAcc" style="gap:5px;height:34px;padding:0 10px;font-size:12.5px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:14px;height:14px;stroke-width:2;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span id="btnToggleRevealAllAccLabel">Hiện tất cả MK &amp; 2FA</span>
+              </button>
+            </div>
+            <span class="panel-meta">Mật khẩu &amp; 2FA được che mặc định · Bấm Hiện hoặc Copy 1 chạm · Bấm dòng để sửa</span>
+          </div>
+
+          <div class="table-container">
+            <table class="acc-table">
+              <colgroup>
+                <col class="ca-stt" />
+                <col class="ca-srv" />
+                <col class="ca-user" />
+                <col class="ca-pass" />
+                <col class="ca-2fa" />
+                <col class="ca-note" />
+                <col class="ca-act" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="c-center">STT</th>
+                  <th>Dịch vụ</th>
+                  <th>Tài khoản</th>
+                  <th>Mật khẩu</th>
+                  <th>Chuỗi 2FA gốc</th>
+                  <th>Ghi chú</th>
+                  <th class="num" style="padding-right:14px;">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="accountsBody"></tbody>
             </table>
           </div>
         </section>
@@ -3686,6 +3850,111 @@
     </aside>
   </div>
 
+  <!-- ACCOUNT, PASSWORD & 2FA VAULT DRAWER MODAL -->
+  <div class="drawer-backdrop" id="accountModalBackdrop" hidden>
+    <aside class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="accModalTitle" style="width:620px;">
+      <header class="drawer-head">
+        <div class="composer-head-left">
+          <div class="composer-head-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:18px;height:18px;stroke-width:2.1;"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          </div>
+          <div>
+            <div class="composer-title">
+              <span id="accModalTitle">Thêm tài khoản &amp; 2FA</span>
+            </div>
+            <div class="composer-subtitle" id="accModalSub">
+              Lưu trên trình duyệt &amp; tự đẩy 1 chiều sang tab KhoTaiKhoan trên Google Sheet
+            </div>
+          </div>
+        </div>
+        <button type="button" class="win-btn" id="btnCloseAccModal" aria-label="Đóng">×</button>
+      </header>
+
+      <form id="accountForm" class="drawer-body">
+        <input type="hidden" id="accIdInput" />
+
+        <div class="composer-section" style="grid-template-columns:1fr;">
+          <div class="composer-sec-head">
+            <span class="composer-sec-title">1. Dịch vụ &amp; Thông tin đăng nhập</span>
+            <span class="panel-meta" style="font-size:11.5px;">Chọn nhanh hoặc tự gõ tên dịch vụ</span>
+          </div>
+
+          <div class="field">
+            <label for="accServiceInput"><span>Dịch vụ *</span></label>
+            <div class="combo-wrap" id="accSrvComboWrap">
+              <input id="accServiceInput" required placeholder="Gmail, Gemini, ChatGPT, Netflix, Canva..." autocomplete="off" />
+              <svg class="combo-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              <div class="combo-menu" id="accSrvComboMenu"></div>
+            </div>
+            <div class="chip-row">
+              <button type="button" class="mini-chip" data-accsrv="Gmail">Gmail</button>
+              <button type="button" class="mini-chip" data-accsrv="Gemini">Gemini</button>
+              <button type="button" class="mini-chip" data-accsrv="ChatGPT">ChatGPT</button>
+              <button type="button" class="mini-chip" data-accsrv="Netflix">Netflix</button>
+              <button type="button" class="mini-chip" data-accsrv="Canva">Canva</button>
+              <button type="button" class="mini-chip" data-accsrv="Office">Office</button>
+              <button type="button" class="mini-chip" data-accsrv="CapCut">CapCut</button>
+              <button type="button" class="mini-chip" data-accsrv="YouTube">YouTube</button>
+              <button type="button" class="mini-chip" data-accsrv="Facebook">Facebook</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="accUsernameInput" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>Tài khoản / Email *</span>
+              <button type="button" class="acc-mini-btn" id="btnAccCopyUserField">Copy</button>
+            </label>
+            <input id="accUsernameInput" class="mono" required placeholder="Email, username hoặc SĐT đăng nhập..." autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="accPasswordInput" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>Mật khẩu</span>
+              <span style="display:inline-flex;gap:6px;">
+                <button type="button" class="acc-mini-btn" id="btnAccTogglePassField">Hiện</button>
+                <button type="button" class="acc-mini-btn" id="btnAccCopyPassField">Copy</button>
+              </span>
+            </label>
+            <input id="accPasswordInput" type="password" class="mono" placeholder="Nhập mật khẩu tài khoản..." autocomplete="new-password" />
+          </div>
+
+          <div class="field">
+            <label for="accTwoFaInput" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>Chuỗi 2FA gốc</span>
+              <button type="button" class="acc-mini-btn" id="btnAccCopy2FaField">Copy</button>
+            </label>
+            <input id="accTwoFaInput" class="mono" placeholder="Nhập chuỗi secret 2FA hoặc mã dự phòng..." autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="accNoteInput"><span>Ghi chú</span></label>
+            <textarea id="accNoteInput" rows="3" placeholder="Mail khôi phục, SĐT, hạn dùng, ghi chú thêm..."></textarea>
+          </div>
+        </div>
+      </form>
+
+      <footer class="drawer-foot">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn text-btn" id="btnAccDeleteInModal" style="display:none;color:var(--negative,#dc2626);border:1px solid rgba(220,38,38,0.3);background:rgba(220,38,38,0.06);gap:4px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:14px;height:14px;stroke-width:2;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span>Xóa tài khoản</span>
+          </button>
+          <button type="button" class="btn" id="btnAccCopyAllInModal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copy đủ bộ</span>
+          </button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-left:auto;">
+          <button type="button" class="btn" id="btnAccCancelModal">Đóng</button>
+          <button type="submit" form="accountForm" class="btn primary" id="btnAccSaveSubmit" style="padding:0 16px;font-weight:600;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Lưu tài khoản</span>
+          </button>
+        </div>
+      </footer>
+    </aside>
+  </div>
+
   <!-- THEME-SYNCHRONIZED CONFIRMATION / NOTIFICATION DIALOG MODAL -->
   <div class="confirm-modal-backdrop" id="appConfirmBackdrop" hidden>
     <div class="confirm-modal-card" role="alertdialog" aria-modal="true" aria-labelledby="appConfirmTitle" aria-describedby="appConfirmMessage">
@@ -3816,7 +4085,7 @@
           <div class="kv-well" style="border:1px solid var(--accent);background:var(--accent-tint);">
             <div style="font-weight:600;color:var(--accent);">2. Đồng bộ 1 chiều Web → Google Sheets (Google Apps Script)</div>
             <p class="panel-meta" style="margin-top:4px;">
-              Dán URL Google Apps Script Web App (kết thúc bằng <code>/exec</code>) để Web tự động đẩy dữ liệu đơn hàng lên Google Sheets!
+              Dán URL Google Apps Script Web App (kết thúc bằng <code>/exec</code>) để Web tự động đẩy dữ liệu đơn hàng (tab <code>Trang tính1</code>) và kho tài khoản (tab <code>KhoTaiKhoan</code>) lên Google Sheets!
             </p>
             <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
               <input id="gasUrlInput" class="mono" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;height:34px;padding:0 10px;border:1px solid var(--control);border-radius:6px;background:var(--surface);font-size:12px;" />
@@ -9312,7 +9581,7 @@
     }
 
     function switchWorkspaceView(viewName, { scroll = true } = {}) {
-      const validViews = ['overview', 'orders', 'reminders', 'unsynced', 'stats'];
+      const validViews = ['overview', 'orders', 'reminders', 'unsynced', 'stats', 'accounts'];
       if (!validViews.includes(viewName)) viewName = 'overview';
       currentWorkspaceView = viewName;
       try { localStorage.setItem('qlbh_workspace_view', viewName); } catch (e) {}
@@ -9334,7 +9603,24 @@
       const pairSec = document.getElementById('pairGridSection');
       const statsSec = document.getElementById('salesStatsSection');
       const ledgerSec = document.getElementById('orderLedgerSection');
+      const accountsSec = document.getElementById('accountVaultSection');
       const titleH1 = document.querySelector('.title-row h1');
+      const btnSyncUpcoming = document.getElementById('btnSyncUpcoming');
+      const btnSyncAllUnsynced = document.getElementById('btnSyncAllUnsynced');
+      const btnToggleComposer = document.getElementById('btnToggleComposer');
+      const btnTopNewAccount = document.getElementById('btnTopNewAccount');
+      const searchInputEl = document.getElementById('searchInput');
+
+      const isAccountsView = viewName === 'accounts';
+      if (btnSyncUpcoming) btnSyncUpcoming.style.display = isAccountsView ? 'none' : '';
+      if (btnSyncAllUnsynced) btnSyncAllUnsynced.style.display = isAccountsView ? 'none' : '';
+      if (btnToggleComposer) btnToggleComposer.style.display = isAccountsView ? 'none' : '';
+      if (btnTopNewAccount) btnTopNewAccount.style.display = isAccountsView ? '' : 'none';
+      if (searchInputEl) {
+        searchInputEl.placeholder = isAccountsView
+          ? 'Tìm dịch vụ, tài khoản, 2FA, ghi chú...'
+          : 'Tìm khách hàng, mặt hàng, SĐT, email, ghi chú...';
+      }
 
       if (viewName === 'overview') {
         if (titleH1) titleH1.textContent = 'Màn hình tổng — Quản lí đơn hàng & nhắc hẹn';
@@ -9344,6 +9630,7 @@
         if (pairSec) pairSec.style.display = '';
         if (statsSec) statsSec.style.display = '';
         if (ledgerSec) ledgerSec.style.display = '';
+        if (accountsSec) accountsSec.style.display = 'none';
         setFilterMode('all');
       } else if (viewName === 'orders') {
         if (titleH1) titleH1.textContent = 'Tổng quan & Sổ đơn hàng';
@@ -9353,6 +9640,7 @@
         if (pairSec) pairSec.style.display = 'none';
         if (statsSec) statsSec.style.display = 'none';
         if (ledgerSec) ledgerSec.style.display = '';
+        if (accountsSec) accountsSec.style.display = 'none';
         setFilterMode('all');
       } else if (viewName === 'reminders') {
         if (titleH1) titleH1.textContent = 'Màn hình Đơn cần nhắc hạn & Gia hạn';
@@ -9362,6 +9650,7 @@
         if (pairSec) pairSec.style.display = '';
         if (statsSec) statsSec.style.display = 'none';
         if (ledgerSec) ledgerSec.style.display = '';
+        if (accountsSec) accountsSec.style.display = 'none';
         setFilterMode('soon30');
       } else if (viewName === 'unsynced') {
         if (titleH1) titleH1.textContent = 'Màn hình Đơn chưa đặt lịch nhắc Điện thoại';
@@ -9371,6 +9660,7 @@
         if (pairSec) pairSec.style.display = 'none';
         if (statsSec) statsSec.style.display = 'none';
         if (ledgerSec) ledgerSec.style.display = '';
+        if (accountsSec) accountsSec.style.display = 'none';
         setFilterMode('unsynced');
       } else if (viewName === 'stats') {
         if (titleH1) titleH1.textContent = 'Màn hình Thống kê chi tiết & Biểu đồ bán hàng';
@@ -9380,7 +9670,18 @@
         if (pairSec) pairSec.style.display = 'none';
         if (statsSec) statsSec.style.display = '';
         if (ledgerSec) ledgerSec.style.display = 'none';
+        if (accountsSec) accountsSec.style.display = 'none';
         updateSalesStats();
+      } else if (viewName === 'accounts') {
+        if (titleH1) titleH1.textContent = 'Kho lưu trữ Tài khoản, Mật khẩu & 2FA';
+        if (kpiSec) kpiSec.style.display = 'none';
+        if (remBanner) remBanner.style.display = 'none';
+        if (unsyncedBanner) unsyncedBanner.style.display = 'none';
+        if (pairSec) pairSec.style.display = 'none';
+        if (statsSec) statsSec.style.display = 'none';
+        if (ledgerSec) ledgerSec.style.display = 'none';
+        if (accountsSec) accountsSec.style.display = '';
+        renderAccountsTable();
       }
 
       if (scroll) {
@@ -10306,6 +10607,10 @@
 
       updateSalesStats();
       renderTable();
+      if (typeof updateAccountsBadges === 'function') updateAccountsBadges();
+      if (currentWorkspaceView === 'accounts' && typeof renderAccountsTable === 'function') {
+        renderAccountsTable();
+      }
     }
 
     
@@ -10777,10 +11082,17 @@
         if (gasUrl) {
           const gasRes = await postToGas(gasUrl, { action: 'syncAllOrders', orders });
           if (gasRes && gasRes.ok) {
+            let accMsg = '';
+            if (Array.isArray(accountsState) && accountsState.length > 0) {
+              const accSync = await syncAccountsToSheet({ silent: true });
+              if (accSync && accSync.ok) {
+                accMsg = ` & ${accSync.totalSynced ?? accountsState.length} tài khoản sang tab KhoTaiKhoan`;
+              }
+            }
             const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             const syncStamp = document.getElementById('syncStamp');
             if (syncStamp) syncStamp.textContent = `Web → Sheet: ${timeStr}`;
-            showToast(`Đã đẩy toàn bộ ${gasRes.totalSynced || orders.length} đơn hàng lên Google Sheet thành công!`, false);
+            showToast(`Đã đẩy toàn bộ ${gasRes.totalSynced || orders.length} đơn hàng${accMsg} lên Google Sheet thành công!`, false);
             return;
           } else {
             const errDetail = (gasRes && gasRes.error) ? gasRes.error : 'Không thể kết nối đến Apps Script';
@@ -10795,6 +11107,9 @@
           try {
             const res = await callBackendApi('/api/orders/sync-all', 'POST', { orders }, 10000);
             if (res && res.ok) {
+              if (Array.isArray(accountsState) && accountsState.length > 0) {
+                await syncAccountsToSheet({ silent: true });
+              }
               const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
               const syncStamp = document.getElementById('syncStamp');
               if (syncStamp) syncStamp.textContent = `Web → Sheet: ${timeStr}`;
@@ -11022,8 +11337,18 @@
       }
     });
 
+    function hideAllAccountSecretsOnLock() {
+      if (typeof revealedAccSecrets !== 'undefined') revealedAccSecrets.clear();
+      if (typeof revealAllAccSecrets !== 'undefined') revealAllAccSecrets = false;
+      const revealBtnLabel = document.getElementById('btnToggleRevealAllAccLabel');
+      if (revealBtnLabel) revealBtnLabel.textContent = 'Hiện tất cả MK & 2FA';
+      if (typeof closeAccountModal === 'function') closeAccountModal();
+      if (typeof renderAccountsTable === 'function') renderAccountsTable();
+    }
+
     function handleQuickLock() {
         sessionStorage.removeItem('qlbh_authenticated');
+        hideAllAccountSecretsOnLock();
         document.getElementById('authGate').hidden = false;
         document.getElementById('securityBackdrop').hidden = true;
         document.getElementById('loginPassword').value = '';
@@ -11129,7 +11454,9 @@
       });
 
     document.getElementById('btnLogout').addEventListener('click', async () => {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      try { await fetch('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+      sessionStorage.removeItem('qlbh_authenticated');
+      hideAllAccountSecretsOnLock();
       document.getElementById('securityBackdrop').hidden = true;
       document.getElementById('authGate').hidden = false;
     });
@@ -12694,6 +13021,10 @@
       btnSyncInd.addEventListener('click', pushAllOrdersToSheet);
     }
     document.getElementById('searchInput').addEventListener('input', (e) => {
+      if (currentWorkspaceView === 'accounts') {
+        renderAccountsTable();
+        return;
+      }
       if (currentWorkspaceView === 'stats' && e.target.value.trim()) {
         switchWorkspaceView('orders', { scroll: false });
       }
@@ -12993,6 +13324,507 @@
       });
     }
 
+    // =========================================================================
+    // KHO LƯU TRỮ TÀI KHOẢN, MẬT KHẨU & 2FA (WEB -> TAB KhoTaiKhoan TRÊN SHEET)
+    // =========================================================================
+    const ACCOUNTS_STORAGE_KEY = 'qlbh_accounts_data';
+    let accountsState = [];
+    let activeAccFilter = 'all';
+    let revealedAccSecrets = new Set();
+    let revealAllAccSecrets = false;
+
+    function loadAccountsState() {
+      try {
+        const raw = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            accountsState = parsed.map((a) => ({
+              id: String(a.id || ('acc_' + Math.random().toString(36).slice(2, 10))),
+              service: String(a.service || '').trim(),
+              username: String(a.username || '').trim(),
+              password: String(a.password || ''),
+              twoFa: String(a.twoFa || '').trim(),
+              note: String(a.note || '').trim(),
+              updatedAt: String(a.updatedAt || new Date().toISOString().slice(0, 10)),
+            }));
+          }
+        }
+      } catch (e) {
+        console.warn('Lỗi đọc kho tài khoản:', e);
+        accountsState = [];
+      }
+      updateAccountsBadges();
+    }
+
+    function saveAccountsLocal() {
+      try {
+        localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(accountsState));
+      } catch (e) {
+        console.warn('Lỗi lưu kho tài khoản:', e);
+      }
+      updateAccountsBadges();
+    }
+
+    function getAccountServiceSuggestions() {
+      const defaults = ['Gmail', 'Gemini', 'ChatGPT', 'Netflix', 'Canva', 'Office', 'CapCut', 'YouTube', 'Facebook', 'Spotify', 'GitHub'];
+      const fromAcc = accountsState.map((a) => a.service).filter(Boolean);
+      const fromOrders = (appState.orders || []).map((o) => String(o.product || '').trim()).filter(Boolean);
+      const seen = new Set();
+      const out = [];
+      for (const item of [...defaults, ...fromAcc, ...fromOrders]) {
+        const key = item.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push(item);
+        }
+      }
+      return out.sort((a, b) => a.localeCompare(b, 'vi'));
+    }
+
+    function updateAccountsBadges() {
+      const total = accountsState.length;
+      const has2fa = accountsState.filter((a) => Boolean(a.twoFa)).length;
+      const no2fa = total - has2fa;
+
+      const navBadge = document.getElementById('navAccountsBadge');
+      if (navBadge) navBadge.textContent = String(total);
+      const wsBadge = document.getElementById('wsBadgeAccounts');
+      if (wsBadge) wsBadge.textContent = String(total);
+
+      const fcAll = document.getElementById('accFcAll');
+      if (fcAll) fcAll.textContent = String(total);
+      const fcHas = document.getElementById('accFcHas2fa');
+      if (fcHas) fcHas.textContent = String(has2fa);
+      const fcNo = document.getElementById('accFcNo2fa');
+      if (fcNo) fcNo.textContent = String(no2fa);
+
+      const srvSel = document.getElementById('accServiceSelect');
+      if (srvSel) {
+        const curVal = srvSel.value || 'all';
+        const services = [...new Set(accountsState.map((a) => a.service).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+        srvSel.innerHTML =
+          `<option value="all">Tất cả dịch vụ (${services.length})</option>` +
+          services.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+        if ([...srvSel.options].some((opt) => opt.value === curVal)) srvSel.value = curVal;
+      }
+    }
+
+    async function copyTextQuiet(val, label = 'nội dung') {
+      if (!val) {
+        showToast(`${label} đang trống!`, true);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(val);
+        showToast(`Đã sao chép ${label}!`);
+      } catch (err) {
+        showToast(`Không thể sao chép ${label}: ${err.message}`, true);
+      }
+    }
+
+    function maskSecretText(val, len = 8) {
+      if (!val) return '';
+      return '•'.repeat(Math.min(14, Math.max(len, String(val).length)));
+    }
+
+    function toggleAccSecret(id) {
+      if (revealedAccSecrets.has(id)) revealedAccSecrets.delete(id);
+      else revealedAccSecrets.add(id);
+      renderAccountsTable();
+    }
+
+    function copyAccountById(id, field) {
+      const acc = accountsState.find((a) => a.id === id);
+      if (!acc) return;
+      if (field === 'username') return copyTextQuiet(acc.username, 'Tài khoản');
+      if (field === 'password') return copyTextQuiet(acc.password, 'Mật khẩu');
+      if (field === 'twoFa') return copyTextQuiet(acc.twoFa, 'Chuỗi 2FA');
+      const parts = [
+        acc.service ? `Dịch vụ: ${acc.service}` : '',
+        acc.username ? `Tài khoản: ${acc.username}` : '',
+        acc.password ? `Mật khẩu: ${acc.password}` : '',
+        acc.twoFa ? `2FA: ${acc.twoFa}` : '',
+        acc.note ? `Ghi chú: ${acc.note}` : '',
+      ].filter(Boolean);
+      return copyTextQuiet(parts.join(' | '), 'toàn bộ thông tin tài khoản');
+    }
+
+    function renderAccountsTable() {
+      updateAccountsBadges();
+      const tbody = document.getElementById('accountsBody');
+      if (!tbody) return;
+
+      const q = (currentWorkspaceView === 'accounts' ? (document.getElementById('searchInput')?.value || '') : '').trim().toLowerCase();
+      const srvFilter = document.getElementById('accServiceSelect')?.value || 'all';
+      const sortMode = document.getElementById('accSortSelect')?.value || 'updatedDesc';
+
+      let filtered = accountsState.filter((a) => {
+        if (activeAccFilter === 'has2fa' && !a.twoFa) return false;
+        if (activeAccFilter === 'no2fa' && a.twoFa) return false;
+        if (srvFilter !== 'all' && a.service.toLowerCase() !== srvFilter.toLowerCase()) return false;
+        if (q) {
+          const hay = [a.service, a.username, a.twoFa, a.note].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (sortMode === 'oldest') {
+        filtered = [...filtered].reverse();
+      } else if (sortMode === 'serviceAsc') {
+        filtered = [...filtered].sort((a, b) => a.service.localeCompare(b.service, 'vi') || a.username.localeCompare(b.username, 'vi'));
+      } else if (sortMode === 'userAsc') {
+        filtered = [...filtered].sort((a, b) => a.username.localeCompare(b.username, 'vi'));
+      }
+
+      const metaEl = document.getElementById('accTableMeta');
+      if (metaEl) {
+        metaEl.textContent = `Hiển thị ${filtered.length}/${accountsState.length} tài khoản · Lưu trên Web & đẩy 1 chiều sang tab KhoTaiKhoan trên Google Sheet`;
+      }
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">${accountsState.length ? 'Không có tài khoản nào khớp bộ lọc hiện tại.' : 'Kho tài khoản đang trống. Bấm "+ Thêm tài khoản" hoặc "Nhập Backup" để bắt đầu lưu trữ.'}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((a, idx) => {
+          const isRev = revealAllAccSecrets || revealedAccSecrets.has(a.id);
+          const safeId = esc(a.id);
+          const passHtml = a.password
+            ? `<div class="acc-secret-wrap">
+                <span class="acc-secret-val mono">${esc(isRev ? a.password : maskSecretText(a.password, 8))}</span>
+                <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();toggleAccSecret('${safeId}')">${isRev ? 'Ẩn' : 'Hiện'}</button>
+                <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','password')">Copy</button>
+              </div>`
+            : `<span style="color:var(--muted);">—</span>`;
+          const twoFaHtml = a.twoFa
+            ? `<div class="acc-secret-wrap">
+                <span class="acc-secret-val mono">${esc(isRev ? a.twoFa : maskSecretText(a.twoFa, 12))}</span>
+                <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();toggleAccSecret('${safeId}')">${isRev ? 'Ẩn' : 'Hiện'}</button>
+                <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','twoFa')">Copy</button>
+              </div>`
+            : `<span style="color:var(--muted);">—</span>`;
+          return `
+            <tr onclick="openAccountModal('${safeId}')">
+              <td class="c-center mono" style="color:var(--muted);font-weight:600;">${idx + 1}</td>
+              <td>${productTagHtml(a.service || '-', '')}</td>
+              <td>
+                <div class="acc-secret-wrap" title="${esc(a.username)}">
+                  <span class="acc-secret-val mono">${esc(a.username || '—')}</span>
+                  ${a.username ? `<button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','username')">Copy</button>` : ''}
+                </div>
+              </td>
+              <td>${passHtml}</td>
+              <td>${twoFaHtml}</td>
+              <td title="${esc(a.note || '')}" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);">${esc(a.note || '—')}</td>
+              <td class="c-actions-cell">
+                <div class="row-actions">
+                  <button type="button" class="btn text-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','all')" style="color:var(--accent);font-weight:600;padding:0 6px;">Copy đủ</button>
+                  <button type="button" class="btn text-btn" onclick="event.stopPropagation();openAccountModal('${safeId}')" style="padding:0 6px;">Sửa</button>
+                  <button type="button" class="btn text-btn" onclick="event.stopPropagation();deleteAccount('${safeId}')" style="color:var(--negative,#dc2626);padding:0 6px;">Xóa</button>
+                </div>
+              </td>
+            </tr>`;
+        })
+        .join('');
+    }
+
+    function setAccountFilterMode(mode) {
+      activeAccFilter = mode || 'all';
+      document.querySelectorAll('.f-card[data-acc-fcard]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.accFcard === activeAccFilter));
+      });
+      renderAccountsTable();
+    }
+
+    function openAccountModal(id = null) {
+      const backdrop = document.getElementById('accountModalBackdrop');
+      const form = document.getElementById('accountForm');
+      if (!backdrop || !form) return;
+      form.reset();
+
+      const acc = id ? accountsState.find((a) => a.id === id) : null;
+      document.getElementById('accIdInput').value = acc ? acc.id : '';
+      document.getElementById('accServiceInput').value = acc ? acc.service : '';
+      document.getElementById('accUsernameInput').value = acc ? acc.username : '';
+      document.getElementById('accPasswordInput').value = acc ? acc.password : '';
+      document.getElementById('accTwoFaInput').value = acc ? acc.twoFa : '';
+      document.getElementById('accNoteInput').value = acc ? acc.note : '';
+
+      const passInput = document.getElementById('accPasswordInput');
+      const togglePassBtn = document.getElementById('btnAccTogglePassField');
+      if (passInput) passInput.type = 'password';
+      if (togglePassBtn) togglePassBtn.textContent = 'Hiện';
+
+      document.getElementById('accModalTitle').textContent = acc ? `Sửa tài khoản · ${acc.service || acc.username}` : 'Thêm tài khoản & 2FA';
+      document.getElementById('btnAccDeleteInModal').style.display = acc ? 'inline-flex' : 'none';
+      document.querySelectorAll('.mini-chip[data-accsrv]').forEach((b) => {
+        b.classList.toggle('active', acc && b.dataset.accsrv.toLowerCase() === (acc.service || '').toLowerCase());
+      });
+
+      backdrop.hidden = false;
+      document.getElementById('accServiceInput').focus();
+    }
+
+    function closeAccountModal() {
+      const backdrop = document.getElementById('accountModalBackdrop');
+      if (backdrop) backdrop.hidden = true;
+    }
+
+    async function deleteAccount(id) {
+      const acc = accountsState.find((a) => a.id === id);
+      if (!acc) return;
+      const confirmed = await showAppConfirm({
+        title: `Xóa tài khoản ${acc.service || ''}`,
+        subtitle: acc.username || 'Bản ghi kho tài khoản',
+        message: `Bạn có chắc chắn muốn xóa tài khoản "${acc.username}" (${acc.service}) khỏi kho lưu trữ không?\n\nDữ liệu sẽ được xóa trên Web và đồng bộ lên tab KhoTaiKhoan.`,
+        confirmText: 'Xác nhận xóa',
+        cancelText: 'Giữ lại',
+      });
+      if (!confirmed) return;
+
+      accountsState = accountsState.filter((a) => a.id !== id);
+      revealedAccSecrets.delete(id);
+      saveAccountsLocal();
+      renderAccountsTable();
+      closeAccountModal();
+      showToast(`Đã xóa tài khoản "${acc.username || acc.service}"!`);
+      syncAccountsToSheet({ silent: true });
+    }
+
+    function exportAccountsBackup() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        app: 'quan-li-ban-hang',
+        version: 1,
+        accounts: accountsState,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kho-tai-khoan-2fa-${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Đã xuất file backup gồm ${accountsState.length} tài khoản!`);
+    }
+
+    function handleImportAccountsFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target?.result || '[]'));
+          const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.accounts) ? parsed.accounts : null);
+          if (!incoming) {
+            showToast('File backup không đúng định dạng JSON kho tài khoản!', true);
+            return;
+          }
+          const cleaned = incoming
+            .filter((a) => a && (a.service || a.username || a.password || a.twoFa || a.note))
+            .map((a) => ({
+              id: String(a.id || ('acc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7))),
+              service: String(a.service || '').trim(),
+              username: String(a.username || '').trim(),
+              password: String(a.password || ''),
+              twoFa: String(a.twoFa || '').trim(),
+              note: String(a.note || '').trim(),
+              updatedAt: String(a.updatedAt || new Date().toISOString().slice(0, 10)),
+            }));
+          if (!cleaned.length) {
+            showToast('File backup không có tài khoản hợp lệ nào!', true);
+            return;
+          }
+          const confirmed = await showAppConfirm({
+            title: `Nhập ${cleaned.length} tài khoản từ Backup`,
+            subtitle: file.name,
+            message: `Bạn muốn gộp ${cleaned.length} tài khoản từ file "${file.name}" vào kho hiện tại (${accountsState.length} tài khoản) không?\n\nCác mục trùng ID sẽ được cập nhật, mục mới sẽ được thêm lên đầu.`,
+            confirmText: 'Nhập vào kho',
+            cancelText: 'Hủy',
+          });
+          if (!confirmed) return;
+
+          const byId = new Map(accountsState.map((a) => [a.id, a]));
+          for (const item of cleaned) {
+            byId.set(item.id, item);
+          }
+          accountsState = [...byId.values()];
+          saveAccountsLocal();
+          renderAccountsTable();
+          showToast(`Đã nhập ${cleaned.length} tài khoản vào kho!`);
+          syncAccountsToSheet({ silent: true });
+        } catch (err) {
+          showToast(`Không đọc được file backup: ${err.message}`, true);
+        }
+      };
+      reader.readAsText(file, 'utf8');
+    }
+
+    async function syncAccountsToSheet({ silent = false } = {}) {
+      const btn = document.getElementById('btnPushAccountsToSheet');
+      if (!silent && btn) btn.disabled = true;
+      const gasUrl = (localStorage.getItem('qlbh_gas_url') || '').trim();
+
+      try {
+        if (!silent) {
+          showToast(`Đang đẩy ${accountsState.length} tài khoản sang tab KhoTaiKhoan trên Google Sheet...`);
+        }
+        if (gasUrl) {
+          const gasRes = await postToGas(gasUrl, { action: 'syncAllAccounts', accounts: accountsState });
+          if (gasRes && gasRes.ok) {
+            const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const syncStamp = document.getElementById('syncStamp');
+            if (syncStamp) syncStamp.textContent = `Web → Sheet: ${timeStr}`;
+            if (!silent) {
+              showToast(`Đã đẩy ${gasRes.totalSynced ?? accountsState.length} tài khoản lên tab KhoTaiKhoan thành công!`);
+            }
+            return gasRes;
+          }
+          const errText = String((gasRes && gasRes.error) || 'Lỗi đồng bộ Google Apps Script');
+          if (!silent) {
+            if (errText.includes('syncAllAccounts') || errText.includes('không hỗ trợ')) {
+              showToast('Hãy cập nhật mã GoogleAppsScript.js mới lên Apps Script (Triển khai bản mới) để tự động ghi tab KhoTaiKhoan trên Google Sheet!', true);
+            } else {
+              showToast(`Lỗi đẩy Kho tài khoản lên Sheet: ${errText}`, true);
+            }
+          }
+          return gasRes;
+        }
+
+        const isGhPages = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
+        if (!isGhPages || localStorage.getItem('qlbh_backend_url')) {
+          const res = await callBackendApi('/api/accounts/sync-all', 'POST', { accounts: accountsState }, 10000);
+          if (res && res.ok) {
+            if (!silent) showToast(`Đã đẩy ${res.totalSynced ?? accountsState.length} tài khoản lên tab KhoTaiKhoan!`);
+            return res;
+          }
+        }
+
+        if (!silent) {
+          showToast('Chưa cấu hình Google Apps Script URL. Vui lòng dán link Web App để đẩy Kho tài khoản lên Google Sheet!', true);
+          openSecurityDrawer();
+        }
+        return null;
+      } catch (err) {
+        if (!silent) showToast(`Lỗi đồng bộ Kho tài khoản: ${err.message}`, true);
+        return null;
+      } finally {
+        if (!silent && btn) btn.disabled = false;
+      }
+    }
+
+    // Bind Account Vault Events
+    bindCustomCombobox('accSrvComboWrap', 'accServiceInput', 'accSrvComboMenu', getAccountServiceSuggestions);
+    document.querySelectorAll('.mini-chip[data-accsrv]').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.getElementById('accServiceInput').value = b.dataset.accsrv;
+        document.querySelectorAll('.mini-chip[data-accsrv]').forEach((x) => x.classList.toggle('active', x === b));
+      });
+    });
+    document.querySelectorAll('.f-card[data-acc-fcard]').forEach((btn) => {
+      btn.addEventListener('click', () => setAccountFilterMode(btn.dataset.accFcard));
+    });
+    document.getElementById('accServiceSelect')?.addEventListener('change', renderAccountsTable);
+    document.getElementById('accSortSelect')?.addEventListener('change', renderAccountsTable);
+    document.getElementById('btnToggleRevealAllAcc')?.addEventListener('click', () => {
+      revealAllAccSecrets = !revealAllAccSecrets;
+      const lbl = document.getElementById('btnToggleRevealAllAccLabel');
+      if (lbl) lbl.textContent = revealAllAccSecrets ? 'Ẩn tất cả MK & 2FA' : 'Hiện tất cả MK & 2FA';
+      renderAccountsTable();
+    });
+
+    document.getElementById('btnOpenAccountModal')?.addEventListener('click', () => openAccountModal(null));
+    document.getElementById('btnTopNewAccount')?.addEventListener('click', () => openAccountModal(null));
+    document.getElementById('navBtnNewAccount')?.addEventListener('click', () => {
+      document.getElementById('sidebar')?.classList.remove('open');
+      switchWorkspaceView('accounts', { scroll: false });
+      openAccountModal(null);
+    });
+    document.getElementById('btnPushAccountsToSheet')?.addEventListener('click', () => syncAccountsToSheet({ silent: false }));
+    document.getElementById('btnExportAccounts')?.addEventListener('click', exportAccountsBackup);
+    document.getElementById('btnImportAccounts')?.addEventListener('click', () => {
+      const inp = document.getElementById('importAccountsFileInput');
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    });
+    document.getElementById('importAccountsFileInput')?.addEventListener('change', (e) => {
+      const file = e.target?.files?.[0];
+      if (file) handleImportAccountsFile(file);
+    });
+
+    document.getElementById('btnCloseAccModal')?.addEventListener('click', closeAccountModal);
+    document.getElementById('btnAccCancelModal')?.addEventListener('click', closeAccountModal);
+    document.getElementById('accountModalBackdrop')?.addEventListener('click', (e) => {
+      if (e.target.id === 'accountModalBackdrop') closeAccountModal();
+    });
+    document.getElementById('btnAccTogglePassField')?.addEventListener('click', () => {
+      const inp = document.getElementById('accPasswordInput');
+      const btn = document.getElementById('btnAccTogglePassField');
+      if (!inp || !btn) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Ẩn' : 'Hiện';
+    });
+    document.getElementById('btnAccCopyUserField')?.addEventListener('click', () => copyTextQuiet(document.getElementById('accUsernameInput')?.value.trim(), 'Tài khoản'));
+    document.getElementById('btnAccCopyPassField')?.addEventListener('click', () => copyTextQuiet(document.getElementById('accPasswordInput')?.value, 'Mật khẩu'));
+    document.getElementById('btnAccCopy2FaField')?.addEventListener('click', () => copyTextQuiet(document.getElementById('accTwoFaInput')?.value.trim(), 'Chuỗi 2FA'));
+    document.getElementById('btnAccCopyAllInModal')?.addEventListener('click', () => {
+      const parts = [
+        document.getElementById('accServiceInput')?.value.trim() ? `Dịch vụ: ${document.getElementById('accServiceInput').value.trim()}` : '',
+        document.getElementById('accUsernameInput')?.value.trim() ? `Tài khoản: ${document.getElementById('accUsernameInput').value.trim()}` : '',
+        document.getElementById('accPasswordInput')?.value ? `Mật khẩu: ${document.getElementById('accPasswordInput').value}` : '',
+        document.getElementById('accTwoFaInput')?.value.trim() ? `2FA: ${document.getElementById('accTwoFaInput').value.trim()}` : '',
+        document.getElementById('accNoteInput')?.value.trim() ? `Ghi chú: ${document.getElementById('accNoteInput').value.trim()}` : '',
+      ].filter(Boolean);
+      copyTextQuiet(parts.join(' | '), 'toàn bộ thông tin tài khoản');
+    });
+    document.getElementById('btnAccDeleteInModal')?.addEventListener('click', () => {
+      const id = document.getElementById('accIdInput')?.value;
+      if (id) deleteAccount(id);
+    });
+    document.getElementById('accountForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('accIdInput').value.trim();
+      const service = document.getElementById('accServiceInput').value.trim();
+      const username = document.getElementById('accUsernameInput').value.trim();
+      const password = document.getElementById('accPasswordInput').value;
+      const twoFa = document.getElementById('accTwoFaInput').value.trim();
+      const note = document.getElementById('accNoteInput').value.trim();
+      if (!service || !username) {
+        showToast('Vui lòng nhập Dịch vụ và Tài khoản!', true);
+        return;
+      }
+      const updatedAt = new Date().toISOString().slice(0, 10);
+      if (id) {
+        const idx = accountsState.findIndex((a) => a.id === id);
+        if (idx !== -1) {
+          accountsState[idx] = { id, service, username, password, twoFa, note, updatedAt };
+        }
+      } else {
+        accountsState.unshift({
+          id: 'acc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          service,
+          username,
+          password,
+          twoFa,
+          note,
+          updatedAt,
+        });
+      }
+      saveAccountsLocal();
+      renderAccountsTable();
+      closeAccountModal();
+      showToast(id ? `Đã cập nhật tài khoản "${username}"!` : `Đã lưu tài khoản "${username}" vào kho!`);
+      syncAccountsToSheet({ silent: true });
+    });
+
+    loadAccountsState();
     initCustomDatePicker();
     loadOrders();
   </script>

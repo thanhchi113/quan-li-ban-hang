@@ -8,10 +8,12 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const { execFile } = require('node:child_process');
 const {
+  ACCOUNTS_SHEET_NAME,
   todayVN,
   parseSheetRows,
   buildBatchRowWrite,
   buildReminderPlans,
+  buildAccountsSheetOps,
   hashPassword,
   verifyPassword,
   createSessionToken,
@@ -814,6 +816,29 @@ const server = http.createServer(async (req, res) => {
           kpis: stateAfter.kpis,
           nextEmptyRow: stateAfter.nextEmptyRow
         };
+      });
+      return sendJson(res, 200, { ok: true, ...result });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/accounts/sync-all') {
+      const body = await readJsonBody(req);
+      const accounts = Array.isArray(body.accounts) ? body.accounts : [];
+      const result = await withLock(async () => {
+        const { rows, ops } = buildAccountsSheetOps(accounts);
+        try {
+          await executeBatchOps(ops);
+          await runCli(GSHEETS_BIN, [
+            'mutate',
+            'clear',
+            SPREADSHEET_ID,
+            `'${ACCOUNTS_SHEET_NAME}'!A${2 + rows.length}:G1000`,
+          ]);
+        } catch (err) {
+          throw new Error(
+            `Không ghi được tab ${ACCOUNTS_SHEET_NAME} qua CLI (hãy đảm bảo tab "${ACCOUNTS_SHEET_NAME}" đã tồn tại trên Sheet hoặc dùng Google Apps Script): ${err.message}`
+          );
+        }
+        return { totalSynced: rows.length, sheetName: ACCOUNTS_SHEET_NAME };
       });
       return sendJson(res, 200, { ok: true, ...result });
     }

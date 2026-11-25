@@ -24,8 +24,13 @@ Hệ thống quản lý bán hàng online, theo dõi gia hạn dịch vụ, đ�
    - Xem chi tiết khách hàng qua modal dạng popup và cho phép chỉnh sửa thông tin nhanh.
    - Thống kê tự động đếm số đơn hàng theo ngày hoặc theo khoảng thời gian tùy chọn.
 
-3. **Cơ chế đồng bộ dữ liệu linh hoạt (2 cách):**
-   - **Cách 1 (Không cần bật máy tính - khuyên dùng):** Sử dụng Google Apps Script Web App. Chỉ cần sao chép file [`GoogleAppsScript.js`](GoogleAppsScript.js) vào Tiện ích mở rộng -> Apps Script trên Google Sheet của bạn và dán URL vào phần Cài đặt Web.
+3. **Kho lưu trữ Tài khoản, Mật khẩu & 2FA:**
+   - Tab riêng **Kho tài khoản & 2FA** để lưu Dịch vụ, Tài khoản, Mật khẩu, Chuỗi 2FA gốc và Ghi chú ngay sau cổng đăng nhập Web.
+   - Che mặc định mật khẩu & 2FA trên bảng, hỗ trợ Hiện/Ẩn và Copy 1 chạm, kèm **Xuất / Nhập Backup (.json)**.
+   - Đồng bộ **1 chiều Web → Google Sheet** sang tab riêng `KhoTaiKhoan` khi cập nhật [`GoogleAppsScript.js`](GoogleAppsScript.js).
+
+4. **Cơ chế đồng bộ dữ liệu linh hoạt (2 cách):**
+   - **Cách 1 (Không cần bật máy tính - khuyên dùng):** Sử dụng Google Apps Script Web App. Chỉ cần sao chép file [`GoogleAppsScript.js`](GoogleAppsScript.js) vào Tiện ích mở rộng -> Apps Script trên Google Sheet của bạn và dán URL vào phần Cài đặt Web (khi cập nhật bản mới nhớ chọn Triển khai -> Quản lý các bản triển khai -> chỉnh sửa bản mới).
    - **Cách 2 (Máy chủ Node.js & Cloudflare Tunnel):** Chạy `node server.js` hoặc file `start.bat` để đồng bộ lịch Google Calendar 60 ngày và nhận mã OTP về email `badaoqn132@gmail.com`.
 
 ---
