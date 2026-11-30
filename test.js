@@ -12,6 +12,7 @@ const {
   buildReminderPlans,
   sanitizeAccountCell,
   buildAccountsSheetOps,
+  calculateProRataRefund,
   hashPassword,
   verifyPassword,
   createSessionToken,
@@ -164,5 +165,48 @@ assert.equal(accOps.ops[0].data[1][8], "'07-08-2027");
 assert.equal(accOps.ops[0].data[1][9], 'Hồng Thủy, Kiệt Võ');
 assert.equal(accOps.ops[0].data[2][4], "'=Pass@123");
 assert.equal(accOps.ops[0].data[2][7], '30 ngày');
+
+// 8. Pro-rata refund calculation
+const refMid = calculateProRataRefund({
+  salePriceVnd: 620000,
+  buyDateISO: '2026-08-07',
+  endDateISO: '2027-08-07',
+  usedUntilISO: '2026-11-30',
+});
+assert.equal(refMid.valid, true);
+assert.equal(refMid.totalDays, 365);
+assert.equal(refMid.usedDays, 115);
+assert.equal(refMid.remainingDays, 250);
+assert.equal(refMid.refundExact, 424658);
+assert.equal(refMid.usedAmount, 195342);
+assert.equal(refMid.refundRounded1k, 425000);
+assert.equal(refMid.usedAmount + refMid.refundExact, 620000);
+
+const refByDays = calculateProRataRefund({
+  salePriceVnd: 300000,
+  totalDaysInput: 90,
+  usedDaysInput: 30,
+});
+assert.equal(refByDays.valid, true);
+assert.equal(refByDays.refundExact, 200000);
+assert.equal(refByDays.usedAmount, 100000);
+
+const refExpired = calculateProRataRefund({
+  salePriceVnd: 400000,
+  totalDaysInput: 365,
+  usedDaysInput: 400,
+});
+assert.equal(refExpired.valid, true);
+assert.equal(refExpired.isExpired, true);
+assert.equal(refExpired.refundExact, 0);
+
+const refBeforeBuy = calculateProRataRefund({
+  salePriceVnd: 400000,
+  buyDateISO: '2026-11-10',
+  endDateISO: '2027-11-10',
+  usedUntilISO: '2026-11-01',
+});
+assert.equal(refBeforeBuy.valid, false);
+assert.equal(refBeforeBuy.reason, 'used_before_buy');
 
 console.log('ALL TESTS PASSED');

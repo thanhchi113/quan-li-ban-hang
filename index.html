@@ -2857,6 +2857,13 @@
         </span>
       </button>
 
+      <button type="button" class="nav-item" id="navBtnRefundCalc">
+        <span class="nav-item-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v10"/><path d="M15 9.5a2.5 2.5 0 0 0-2.5-2h-1a2.5 2.5 0 0 0 0 5h1a2.5 2.5 0 0 1 0 5h-1a2.5 2.5 0 0 1-2.5-2"/></svg>
+          <span>Tính tiền hoàn khách</span>
+        </span>
+      </button>
+
       <button type="button" class="nav-item" id="navBtnSyncCal">
         <span class="nav-item-left">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
@@ -2985,6 +2992,10 @@
             <button type="button" class="btn accent-outline" id="btnSyncAllUnsynced" onclick="triggerSyncAllUnsynced()" title="Đặt lịch nhắc Google Calendar cho tất cả đơn hàng chưa hẹn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:14px;height:14px;stroke-width:2;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M12 14v4M10 16h4"/></svg>
               <span>Đặt lịch tất cả đơn chưa hẹn (<b id="btnSyncAllCount">0</b>)</span>
+            </button>
+            <button type="button" class="btn accent-outline" id="btnOpenRefundCalc" title="Nhập ngày mua và ngày sử dụng để tính số tiền hoàn tương ứng">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v10"/></svg>
+              <span>Tính hoàn tiền</span>
             </button>
             <button type="button" class="btn primary" id="btnToggleComposer">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
@@ -3871,6 +3882,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
             <span>Gia hạn đơn mới</span>
           </button>
+          <button type="button" class="btn accent-outline" id="btnDrawerRefund" title="Tính tiền hoàn lại cho đơn hàng này theo số ngày đã dùng">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            <span>Tính hoàn tiền</span>
+          </button>
           <button type="button" class="btn" id="btnDrawerCopy">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             <span>Copy tin nhắc</span>
@@ -4074,6 +4089,175 @@
           <button type="submit" form="accountForm" class="btn primary" id="btnAccSaveSubmit" style="padding:0 16px;font-weight:600;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="20 6 9 17 4 12"/></svg>
             <span>Lưu tài khoản</span>
+          </button>
+        </div>
+      </footer>
+    </aside>
+  </div>
+
+  <!-- PRO-RATA REFUND CALCULATOR MODAL -->
+  <div class="drawer-backdrop" id="refundModalBackdrop" hidden>
+    <aside class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="refundModalTitle">
+      <header class="drawer-head">
+        <div class="composer-head-left">
+          <div class="composer-head-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:18px;height:18px;stroke-width:2.1;"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v10"/></svg>
+          </div>
+          <div>
+            <div class="composer-title">
+              <span id="refundModalTitle">Tính tiền hoàn khách theo ngày sử dụng</span>
+            </div>
+            <div class="composer-subtitle">
+              Nhập ngày mua &amp; ngày ngưng sử dụng (hoặc số ngày đã dùng) để tính tiền hoàn chính xác
+            </div>
+          </div>
+        </div>
+        <button type="button" class="win-btn" id="btnCloseRefundModal" aria-label="Đóng">×</button>
+      </header>
+
+      <div class="drawer-body" style="display:grid;gap:12px;">
+        <div class="composer-section">
+          <div class="composer-sec-head">
+            <span class="composer-sec-title">1. Chọn đơn khách hàng hoặc nhập gói mua</span>
+            <button type="button" class="acc-mini-btn" id="btnRefResetForm">Làm mới</button>
+          </div>
+
+          <div class="field f-full">
+            <label for="refOrderSearchInput"><span>Chọn nhanh từ Sổ đơn hàng (Tùy chọn)</span></label>
+            <div class="combo-wrap" id="refOrderComboWrap">
+              <input id="refOrderSearchInput" placeholder="Gõ tên khách, SĐT, email hoặc mặt hàng để lấy đơn có sẵn (hoặc bỏ trống tự nhập)..." autocomplete="off" />
+              <svg class="combo-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              <div class="combo-menu" id="refOrderComboMenu"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="refSubjectInput"><span>Khách hàng / Tên gói (Tùy chọn)</span></label>
+            <input id="refSubjectInput" placeholder="VD: Minh Lý - Gemini Pro..." autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="refSalePriceInput">
+              <span>Giá mua ban đầu (VNĐ) *</span>
+              <span class="mono" id="refSalePricePreview" style="color:var(--accent);font-size:11px;">0 đ</span>
+            </label>
+            <input id="refSalePriceInput" class="mono" inputmode="numeric" placeholder="VD: 620 hoặc 620.000" />
+          </div>
+        </div>
+
+        <div class="composer-section">
+          <div class="composer-sec-head">
+            <span class="composer-sec-title">2. Ngày mua, Thời hạn gói &amp; Ngày sử dụng</span>
+            <div class="dur-unit-switch" role="group" aria-label="Đơn vị thời hạn gói">
+              <button type="button" class="dur-unit-btn active" data-refdur-unit="months" id="refUnitMonthsBtn">Gói theo tháng</button>
+              <button type="button" class="dur-unit-btn" data-refdur-unit="days" id="refUnitDaysBtn">Gói theo ngày</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="refBuyDateInput"><span>Ngày mua / Kích hoạt *</span></label>
+            <input id="refBuyDateInput" type="date" class="mono" />
+          </div>
+
+          <div class="field">
+            <label for="refDurationInput">
+              <span id="refDurLabelText">Tổng thời hạn gói (Tháng)</span>
+              <span class="mono" id="refTotalDaysHint" style="color:var(--accent);font-size:11px;">365 ngày</span>
+            </label>
+            <div class="dur-input-wrap">
+              <input id="refDurationInput" type="number" class="mono" min="1" max="3650" value="12" />
+              <span class="dur-unit-suffix" id="refDurUnitSuffix">tháng</span>
+            </div>
+            <div class="chip-row" id="refMonthChips">
+              <button type="button" class="mini-chip" data-refm="1" data-refunit="months">1 tháng</button>
+              <button type="button" class="mini-chip" data-refm="3" data-refunit="months">3 tháng</button>
+              <button type="button" class="mini-chip" data-refm="6" data-refunit="months">6 tháng</button>
+              <button type="button" class="mini-chip active" data-refm="12" data-refunit="months">12 tháng</button>
+              <button type="button" class="mini-chip" data-refm="18" data-refunit="months">18 tháng</button>
+              <button type="button" class="mini-chip" data-refm="24" data-refunit="months">24 tháng</button>
+            </div>
+            <div class="chip-row" id="refDayChips" style="display:none;">
+              <button type="button" class="mini-chip" data-refm="7" data-refunit="days">7 ngày</button>
+              <button type="button" class="mini-chip" data-refm="14" data-refunit="days">14 ngày</button>
+              <button type="button" class="mini-chip" data-refm="30" data-refunit="days">30 ngày</button>
+              <button type="button" class="mini-chip" data-refm="90" data-refunit="days">90 ngày</button>
+              <button type="button" class="mini-chip" data-refm="180" data-refunit="days">180 ngày</button>
+              <button type="button" class="mini-chip" data-refm="365" data-refunit="days">365 ngày</button>
+            </div>
+          </div>
+
+          <div class="field f-full">
+            <label for="refEndDateInput">
+              <span>Ngày hết hạn gói (Tự tính hoặc chọn riêng)</span>
+              <span class="mono" style="color:var(--muted);font-weight:600;" id="refEndPreviewText">-</span>
+            </label>
+            <input id="refEndDateInput" type="date" class="mono" />
+          </div>
+
+          <div class="field">
+            <label for="refUsedDateInput">
+              <span>Ngày ngưng sử dụng / Tính hoàn đến ngày *</span>
+              <button type="button" class="acc-mini-btn" id="btnRefSetUsedToday">Hôm nay</button>
+            </label>
+            <input id="refUsedDateInput" type="date" class="mono" />
+          </div>
+
+          <div class="field">
+            <label for="refUsedDaysInput">
+              <span>Số ngày đã sử dụng (Tự đồng bộ 2 chiều)</span>
+              <span class="mono" id="refRemainDaysHint" style="color:var(--positive);font-size:11px;">Còn 0 ngày</span>
+            </label>
+            <div class="dur-input-wrap">
+              <input id="refUsedDaysInput" type="number" class="mono" min="0" max="36500" value="0" />
+              <span class="dur-unit-suffix">ngày</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="kv-well" id="refResultBox" style="background:var(--accent-tint);border-color:var(--accent);padding:14px 16px;gap:10px;">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:0.03em;">Số tiền cần hoàn lại khách</div>
+              <div class="mono" id="refAmountMain" style="font-size:22px;font-weight:700;color:var(--positive);line-height:1.25;margin-top:2px;">0 đ</div>
+            </div>
+            <span class="pill pos mono" id="refAmountRoundedPill" style="font-size:12px;height:26px;padding:0 10px;">Làm tròn nghìn: 0 đ</span>
+          </div>
+
+          <div style="display:grid;gap:4px;">
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);">
+              <span>Tỷ lệ thời gian còn lại để hoàn tiền</span>
+              <span class="mono" id="refRemainPctLabel" style="font-weight:700;color:var(--text);">0%</span>
+            </div>
+            <div class="bar-track" style="height:7px;">
+              <div class="bar-fill bf-0" id="refUsageBarFill" style="width:0%;"></div>
+            </div>
+          </div>
+
+          <div class="kv-line">
+            <span style="color:var(--muted);">Tổng thời hạn &amp; đơn giá ngày</span>
+            <span class="mono" id="refLineTotal" style="font-weight:600;color:var(--text);">-</span>
+          </div>
+          <div class="kv-line">
+            <span style="color:var(--muted);">Thời gian đã sử dụng (trừ phí)</span>
+            <span class="mono" id="refLineUsed" style="font-weight:600;color:var(--text);">-</span>
+          </div>
+          <div class="kv-line">
+            <span style="color:var(--muted);">Thời gian còn lại (hoàn tiền)</span>
+            <span class="mono" id="refLineRemain" style="font-weight:700;color:var(--positive);">-</span>
+          </div>
+        </div>
+      </div>
+
+      <footer class="drawer-foot">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn" id="btnRefCopyNumber">Copy số tiền hoàn</button>
+          <button type="button" class="btn" id="btnRefCopyRounded">Copy số chẵn nghìn</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-left:auto;">
+          <button type="button" class="btn" id="btnCloseRefundFoot">Đóng</button>
+          <button type="button" class="btn primary" id="btnRefCopyMessage" style="padding:0 16px;font-weight:600;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copy chi tiết báo khách</span>
           </button>
         </div>
       </footer>
@@ -11468,6 +11652,7 @@
       const revealBtnLabel = document.getElementById('btnToggleRevealAllAccLabel');
       if (revealBtnLabel) revealBtnLabel.textContent = 'Hiện tất cả MK & 2FA';
       if (typeof closeAccountModal === 'function') closeAccountModal();
+      if (typeof closeRefundModal === 'function') closeRefundModal();
       if (typeof renderAccountsTable === 'function') renderAccountsTable();
     }
 
@@ -13299,7 +13484,10 @@
         'eBuyDate',
         'eCustomEnd',
         'accActivatedAtInput',
-        'accExpiresAtInput'
+        'accExpiresAtInput',
+        'refBuyDateInput',
+        'refEndDateInput',
+        'refUsedDateInput'
       ];
 
       targetIds.forEach((id) => {
@@ -14300,6 +14488,368 @@
       closeAccountModal();
       showToast(id ? `Đã cập nhật tài khoản "${username}"!` : `Đã lưu tài khoản "${username}" vào kho!`);
       syncAccountsToSheet({ silent: true });
+    });
+
+    // =========================================================================
+    // CÔNG CỤ TÍNH TIỀN HOÀN KHÁCH THEO NGÀY MUA & NGÀY SỬ DỤNG
+    // =========================================================================
+    let refDurationUnit = 'months';
+    let refOrderLookupMap = new Map();
+    let lastRefundCalc = null;
+
+    function getRefundOrderSuggestions() {
+      refOrderLookupMap.clear();
+      const orders = [...(appState?.orders || [])].reverse();
+      return orders.map((o) => {
+        const priceStr = o.salePrice ? `${formatMoneyVND(o.salePrice)} đ` : '0 đ';
+        const buyStr = formatDateShortVN(o.buyDateISO || parseDateToISO(o.buyDate)) || '-';
+        const label = `#${o.stt || (o.rowNumber - 7)} · ${o.customerName || 'Khách'} · ${o.product || '-'} (${priceStr} · ${buyStr}) [Dòng #${o.rowNumber}]`;
+        refOrderLookupMap.set(label, o);
+        return label;
+      });
+    }
+
+    function setRefDurationUnit(unit, defaultVal = null) {
+      refDurationUnit = unit === 'days' ? 'days' : 'months';
+      document.querySelectorAll('[data-refdur-unit]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.refdurUnit === refDurationUnit);
+      });
+      const suffix = document.getElementById('refDurUnitSuffix');
+      if (suffix) suffix.textContent = refDurationUnit === 'days' ? 'ngày' : 'tháng';
+      const lbl = document.getElementById('refDurLabelText');
+      if (lbl) lbl.textContent = refDurationUnit === 'days' ? 'Tổng thời hạn gói (Ngày)' : 'Tổng thời hạn gói (Tháng)';
+      const mChips = document.getElementById('refMonthChips');
+      const dChips = document.getElementById('refDayChips');
+      if (mChips) mChips.style.display = refDurationUnit === 'months' ? 'flex' : 'none';
+      if (dChips) dChips.style.display = refDurationUnit === 'days' ? 'flex' : 'none';
+      if (defaultVal !== null) {
+        const inp = document.getElementById('refDurationInput');
+        if (inp) inp.value = String(defaultVal);
+      }
+      recalculateRefundUI('duration');
+    }
+
+    function computeRefundResult({ priceVnd, totalDays, rawUsedDays }) {
+      if (!Number.isFinite(totalDays) || totalDays <= 0) {
+        return { valid: false, reason: 'invalid_total_days', totalDays: 0, usedDays: 0, remainingDays: 0, usedAmount: 0, refundExact: 0, refundRounded1k: 0 };
+      }
+      if (!Number.isFinite(rawUsedDays)) {
+        return { valid: false, reason: 'missing_used_days', totalDays, usedDays: 0, remainingDays: totalDays, usedAmount: 0, refundExact: 0, refundRounded1k: 0 };
+      }
+      if (rawUsedDays < 0) {
+        return { valid: false, reason: 'used_before_buy', rawUsedDays, totalDays, usedDays: 0, remainingDays: totalDays, usedAmount: 0, refundExact: 0, refundRounded1k: 0 };
+      }
+      const usedDays = Math.min(totalDays, Math.round(rawUsedDays));
+      const remainingDays = Math.max(0, totalDays - usedDays);
+      const price = Math.max(0, Math.round(Number(priceVnd) || 0));
+      const refundExact = Math.round((price * remainingDays) / totalDays);
+      const usedAmount = Math.max(0, price - refundExact);
+      const refundRounded1k = Math.round(refundExact / 1000) * 1000;
+      const dailyRate = Math.round(price / totalDays);
+      return {
+        valid: true,
+        isExpired: rawUsedDays >= totalDays,
+        rawUsedDays: Math.round(rawUsedDays),
+        totalDays,
+        usedDays,
+        remainingDays,
+        dailyRate,
+        usedAmount,
+        refundExact,
+        refundRounded1k,
+        remainRatio: remainingDays / totalDays,
+      };
+    }
+
+    function recalculateRefundUI(source = 'auto') {
+      const priceRaw = document.getElementById('refSalePriceInput')?.value.trim() || '';
+      const priceVnd = parseToVndAmount(priceRaw);
+      const pricePreview = document.getElementById('refSalePricePreview');
+      if (pricePreview) pricePreview.textContent = `${priceVnd.toLocaleString('vi-VN')} đ`;
+
+      const buyEl = document.getElementById('refBuyDateInput');
+      const durEl = document.getElementById('refDurationInput');
+      const endEl = document.getElementById('refEndDateInput');
+      const usedDateEl = document.getElementById('refUsedDateInput');
+      const usedDaysEl = document.getElementById('refUsedDaysInput');
+
+      const buyISO = buyEl?.value.trim() || '';
+      const durVal = durEl?.value.trim() || '';
+
+      document.querySelectorAll('.mini-chip[data-refm]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.refunit === refDurationUnit && b.dataset.refm === durVal);
+      });
+
+      if (source !== 'endDate' && buyISO && durVal && endEl) {
+        const computedEnd = computeEndPreview(buyISO, durVal, '', refDurationUnit);
+        if (computedEnd && computedEnd !== '-') {
+          endEl.value = computedEnd;
+        }
+      }
+
+      const endISO = endEl?.value.trim() || '';
+      const totalDays = (buyISO && endISO)
+        ? calculateDaysDiff(endISO, buyISO)
+        : (refDurationUnit === 'days' && Number(durVal) > 0 ? Math.round(Number(durVal)) : null);
+
+      const totalHintEl = document.getElementById('refTotalDaysHint');
+      if (totalHintEl) {
+        totalHintEl.textContent = totalDays !== null && totalDays > 0 ? `${totalDays} ngày` : 'Chưa đủ ngày';
+      }
+      const endPreviewEl = document.getElementById('refEndPreviewText');
+      if (endPreviewEl) {
+        endPreviewEl.textContent = endISO ? `${formatDateShortVN(endISO)}${totalDays > 0 ? ` (Tổng ${totalDays} ngày)` : ''}` : '-';
+      }
+
+      let rawUsedDays = null;
+      if (source === 'usedDays') {
+        const typedDays = usedDaysEl?.value.trim();
+        if (typedDays !== '') {
+          rawUsedDays = Math.round(Number(typedDays));
+          if (Number.isFinite(rawUsedDays) && rawUsedDays >= 0 && buyISO && usedDateEl) {
+            usedDateEl.value = shiftDaysISO(buyISO, rawUsedDays);
+          }
+        }
+      } else {
+        const usedISO = usedDateEl?.value.trim() || '';
+        if (buyISO && usedISO) {
+          rawUsedDays = calculateDaysDiff(usedISO, buyISO);
+          if (usedDaysEl && rawUsedDays !== null) {
+            usedDaysEl.value = String(Math.max(0, rawUsedDays));
+          }
+        } else if (usedDaysEl && usedDaysEl.value.trim() !== '') {
+          rawUsedDays = Math.round(Number(usedDaysEl.value.trim()));
+        }
+      }
+
+      const calc = computeRefundResult({ priceVnd, totalDays, rawUsedDays });
+      const subject = document.getElementById('refSubjectInput')?.value.trim() || '';
+      const usedISOFinal = usedDateEl?.value.trim() || '';
+      lastRefundCalc = {
+        ...calc,
+        priceVnd,
+        buyISO,
+        endISO,
+        usedISO: usedISOFinal,
+        subject,
+      };
+
+      const mainEl = document.getElementById('refAmountMain');
+      const roundPillEl = document.getElementById('refAmountRoundedPill');
+      const remainHintEl = document.getElementById('refRemainDaysHint');
+      const pctLabelEl = document.getElementById('refRemainPctLabel');
+      const barFillEl = document.getElementById('refUsageBarFill');
+      const lineTotalEl = document.getElementById('refLineTotal');
+      const lineUsedEl = document.getElementById('refLineUsed');
+      const lineRemainEl = document.getElementById('refLineRemain');
+
+      if (!calc.valid) {
+        const msgMap = {
+          invalid_total_days: 'Kiểm tra lại Ngày mua & Ngày hết hạn',
+          missing_used_days: 'Nhập ngày sử dụng hoặc số ngày đã dùng',
+          used_before_buy: 'Ngày sử dụng đang trước ngày mua',
+        };
+        if (mainEl) {
+          mainEl.textContent = '0 đ';
+          mainEl.style.color = 'var(--muted)';
+        }
+        if (roundPillEl) {
+          roundPillEl.className = 'pill warn mono';
+          roundPillEl.textContent = msgMap[calc.reason] || 'Chưa đủ dữ liệu';
+        }
+        if (remainHintEl) {
+          remainHintEl.textContent = calc.reason === 'used_before_buy' ? 'Ngày dùng < Ngày mua' : '-';
+          remainHintEl.style.color = 'var(--negative)';
+        }
+        if (pctLabelEl) pctLabelEl.textContent = '0%';
+        if (barFillEl) barFillEl.style.width = '0%';
+        if (lineTotalEl) lineTotalEl.textContent = '-';
+        if (lineUsedEl) lineUsedEl.textContent = '-';
+        if (lineRemainEl) lineRemainEl.textContent = '-';
+        return;
+      }
+
+      const pct = Math.round(calc.remainRatio * 1000) / 10;
+      if (mainEl) {
+        mainEl.textContent = `${calc.refundExact.toLocaleString('vi-VN')} đ`;
+        mainEl.style.color = calc.refundExact > 0 ? 'var(--positive)' : 'var(--muted)';
+      }
+      if (roundPillEl) {
+        roundPillEl.className = `pill ${calc.refundExact > 0 ? 'pos' : 'neg'} mono`;
+        roundPillEl.textContent = calc.isExpired
+          ? 'Đã hết hạn gói (Hoàn 0 đ)'
+          : `Làm tròn nghìn: ${calc.refundRounded1k.toLocaleString('vi-VN')} đ`;
+      }
+      if (remainHintEl) {
+        remainHintEl.textContent = calc.isExpired ? 'Đã hết hạn (Còn 0 ngày)' : `Còn ${calc.remainingDays} ngày`;
+        remainHintEl.style.color = calc.remainingDays > 0 ? 'var(--positive)' : 'var(--negative)';
+      }
+      if (pctLabelEl) pctLabelEl.textContent = `${pct}% (${calc.remainingDays}/${calc.totalDays} ngày)`;
+      if (barFillEl) barFillEl.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      if (lineTotalEl) {
+        lineTotalEl.textContent = `${calc.totalDays} ngày · ${calc.dailyRate.toLocaleString('vi-VN')} đ/ngày (Tổng ${priceVnd.toLocaleString('vi-VN')} đ)`;
+      }
+      if (lineUsedEl) {
+        lineUsedEl.textContent = `${calc.usedDays} ngày (${calc.usedAmount.toLocaleString('vi-VN')} đ)`;
+      }
+      if (lineRemainEl) {
+        lineRemainEl.textContent = `${calc.remainingDays} ngày (${calc.refundExact.toLocaleString('vi-VN')} đ)`;
+        lineRemainEl.style.color = calc.remainingDays > 0 ? 'var(--positive)' : 'var(--negative)';
+      }
+    }
+
+    function populateRefundFromOrder(order) {
+      if (!order) return;
+      const todayISO = appState?.today || getTodayISO();
+      const subjectParts = [order.customerName, order.product].filter(Boolean);
+      document.getElementById('refSubjectInput').value = subjectParts.join(' - ');
+      const priceVnd = parseToVndAmount(order.salePrice);
+      document.getElementById('refSalePriceInput').value = priceVnd ? String(priceVnd) : '';
+
+      const buyISO = order.buyDateISO || parseDateToISO(order.buyDate) || todayISO;
+      document.getElementById('refBuyDateInput').value = buyISO;
+
+      const durSpec = parseDurationSpec(order.months || '');
+      const endISO = order.endDateISO || parseDateToISO(order.endDate) || '';
+      setRefDurationUnit(durSpec.unit === 'days' ? 'days' : 'months', durSpec.value > 0 ? durSpec.value : '');
+      if (endISO) {
+        document.getElementById('refEndDateInput').value = endISO;
+      }
+      document.getElementById('refUsedDateInput').value = todayISO;
+      recalculateRefundUI(endISO ? 'endDate' : 'auto');
+    }
+
+    function openRefundModal(order = null) {
+      const backdrop = document.getElementById('refundModalBackdrop');
+      if (!backdrop) return;
+      const todayISO = appState?.today || getTodayISO();
+      document.getElementById('refOrderSearchInput').value = '';
+      if (order) {
+        populateRefundFromOrder(order);
+      } else {
+        document.getElementById('refSubjectInput').value = '';
+        document.getElementById('refSalePriceInput').value = '';
+        document.getElementById('refBuyDateInput').value = todayISO;
+        document.getElementById('refUsedDateInput').value = todayISO;
+        setRefDurationUnit('months', 12);
+        recalculateRefundUI('auto');
+      }
+      backdrop.hidden = false;
+      (order ? document.getElementById('refUsedDateInput') : document.getElementById('refSalePriceInput')).focus();
+    }
+
+    function closeRefundModal() {
+      const backdrop = document.getElementById('refundModalBackdrop');
+      if (backdrop) backdrop.hidden = true;
+    }
+
+    // Bind Refund Calculator Events
+    bindCustomCombobox('refOrderComboWrap', 'refOrderSearchInput', 'refOrderComboMenu', getRefundOrderSuggestions);
+    document.getElementById('refOrderSearchInput')?.addEventListener('input', (e) => {
+      const matched = refOrderLookupMap.get(e.target.value);
+      if (matched) {
+        populateRefundFromOrder(matched);
+        document.getElementById('refOrderComboWrap')?.classList.remove('open');
+      }
+    });
+    document.getElementById('btnOpenRefundCalc')?.addEventListener('click', () => openRefundModal(null));
+    document.getElementById('navBtnRefundCalc')?.addEventListener('click', () => {
+      document.getElementById('sidebar')?.classList.remove('open');
+      openRefundModal(null);
+    });
+    document.getElementById('btnDrawerRefund')?.addEventListener('click', () => {
+      const rowNumber = Number(document.getElementById('eRowNumber')?.value || 0);
+      const baseOrder = (appState.orders || []).find((x) => x.rowNumber === rowNumber) || {};
+      const editedPayload = collectEditFormPayload();
+      const orderForRefund = {
+        ...baseOrder,
+        customerName: editedPayload.customerName || baseOrder.customerName || '',
+        product: editedPayload.product || baseOrder.product || '',
+        salePrice: editedPayload.salePrice || baseOrder.salePrice || '',
+        buyDateISO: editedPayload.buyDate || baseOrder.buyDateISO || '',
+        months: editedPayload.months || baseOrder.months || '',
+        endDateISO: document.getElementById('eCustomEnd')?.value || baseOrder.endDateISO || '',
+      };
+      closeDetailDrawer();
+      openRefundModal(orderForRefund);
+    });
+    document.getElementById('btnCloseRefundModal')?.addEventListener('click', closeRefundModal);
+    document.getElementById('btnCloseRefundFoot')?.addEventListener('click', closeRefundModal);
+    document.getElementById('refundModalBackdrop')?.addEventListener('click', (e) => {
+      if (e.target.id === 'refundModalBackdrop') closeRefundModal();
+    });
+    document.getElementById('btnRefResetForm')?.addEventListener('click', () => openRefundModal(null));
+    document.getElementById('btnRefSetUsedToday')?.addEventListener('click', () => {
+      document.getElementById('refUsedDateInput').value = appState?.today || getTodayISO();
+      recalculateRefundUI('usedDate');
+    });
+    document.querySelectorAll('[data-refdur-unit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextUnit = btn.dataset.refdurUnit;
+        const curVal = document.getElementById('refDurationInput')?.value;
+        const defVal = nextUnit === 'days' ? (curVal === '12' ? '30' : curVal || '30') : (curVal === '30' ? '12' : curVal || '12');
+        setRefDurationUnit(nextUnit, defVal);
+      });
+    });
+    document.querySelectorAll('.mini-chip[data-refm]').forEach((b) => {
+      b.addEventListener('click', () => setRefDurationUnit(b.dataset.refunit || 'months', b.dataset.refm));
+    });
+    document.getElementById('refSalePriceInput')?.addEventListener('input', () => recalculateRefundUI('price'));
+    document.getElementById('refSubjectInput')?.addEventListener('input', () => recalculateRefundUI('subject'));
+    document.getElementById('refBuyDateInput')?.addEventListener('change', () => recalculateRefundUI('buyDate'));
+    document.getElementById('refDurationInput')?.addEventListener('input', () => recalculateRefundUI('duration'));
+    document.getElementById('refEndDateInput')?.addEventListener('change', (e) => {
+      const endISO = e.target.value;
+      const buyISO = document.getElementById('refBuyDateInput')?.value.trim() || '';
+      if (endISO && buyISO) {
+        const diffD = calculateDaysDiff(endISO, buyISO);
+        if (diffD !== null && diffD > 0) {
+          refDurationUnit = 'days';
+          document.querySelectorAll('[data-refdur-unit]').forEach((b) => {
+            b.classList.toggle('active', b.dataset.refdurUnit === 'days');
+          });
+          const suffix = document.getElementById('refDurUnitSuffix');
+          if (suffix) suffix.textContent = 'ngày';
+          const lbl = document.getElementById('refDurLabelText');
+          if (lbl) lbl.textContent = 'Tổng thời hạn gói (Ngày)';
+          document.getElementById('refMonthChips').style.display = 'none';
+          document.getElementById('refDayChips').style.display = 'flex';
+          document.getElementById('refDurationInput').value = String(diffD);
+        }
+      }
+      recalculateRefundUI('endDate');
+    });
+    document.getElementById('refUsedDateInput')?.addEventListener('change', () => recalculateRefundUI('usedDate'));
+    document.getElementById('refUsedDaysInput')?.addEventListener('input', () => recalculateRefundUI('usedDays'));
+
+    document.getElementById('btnRefCopyNumber')?.addEventListener('click', () => {
+      if (!lastRefundCalc || !lastRefundCalc.valid) {
+        showToast('Vui lòng nhập đủ thông tin hợp lệ để tính tiền hoàn!', true);
+        return;
+      }
+      copyTextQuiet(`${lastRefundCalc.refundExact.toLocaleString('vi-VN')} đ`, 'số tiền hoàn');
+    });
+    document.getElementById('btnRefCopyRounded')?.addEventListener('click', () => {
+      if (!lastRefundCalc || !lastRefundCalc.valid) {
+        showToast('Vui lòng nhập đủ thông tin hợp lệ để tính tiền hoàn!', true);
+        return;
+      }
+      copyTextQuiet(`${lastRefundCalc.refundRounded1k.toLocaleString('vi-VN')} đ`, 'số tiền hoàn làm tròn');
+    });
+    document.getElementById('btnRefCopyMessage')?.addEventListener('click', () => {
+      if (!lastRefundCalc || !lastRefundCalc.valid) {
+        showToast('Vui lòng nhập đủ thông tin hợp lệ để tính tiền hoàn!', true);
+        return;
+      }
+      const c = lastRefundCalc;
+      const lines = [
+        c.subject ? `Thông tin hoàn tiền: ${c.subject}` : 'Thông tin hoàn tiền gói dịch vụ:',
+        `- Giá mua ban đầu: ${c.priceVnd.toLocaleString('vi-VN')} đ (${c.totalDays} ngày, từ ${formatDateShortVN(c.buyISO)} đến ${formatDateShortVN(c.endISO)})`,
+        `- Đã sử dụng: ${c.usedDays} ngày${c.usedISO ? ` (đến ${formatDateShortVN(c.usedISO)})` : ''} -> trừ ${c.usedAmount.toLocaleString('vi-VN')} đ`,
+        `- Thời gian còn lại: ${c.remainingDays} ngày`,
+        `=> Số tiền hoàn lại: ${c.refundExact.toLocaleString('vi-VN')} đ${c.refundRounded1k !== c.refundExact ? ` (Làm tròn: ${c.refundRounded1k.toLocaleString('vi-VN')} đ)` : ''}`,
+      ];
+      copyTextQuiet(lines.join('\n'), 'nội dung báo hoàn tiền cho khách');
     });
 
     loadAccountsState();

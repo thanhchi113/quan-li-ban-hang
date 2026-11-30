@@ -388,6 +388,87 @@ function buildAccountsSheetOps(accounts, sheetName = ACCOUNTS_SHEET_NAME) {
   };
 }
 
+function calculateProRataRefund({
+  salePriceVnd = 0,
+  buyDateISO = '',
+  endDateISO = '',
+  totalDaysInput = null,
+  usedUntilISO = '',
+  usedDaysInput = null,
+} = {}) {
+  const hasTotalInput = totalDaysInput !== null && totalDaysInput !== undefined && String(totalDaysInput).trim() !== '';
+  const totalDays = hasTotalInput
+    ? Math.round(Number(totalDaysInput))
+    : (buyDateISO && endDateISO ? diffDaysISO(endDateISO, buyDateISO) : null);
+
+  if (!Number.isFinite(totalDays) || totalDays <= 0) {
+    return {
+      valid: false,
+      reason: 'invalid_total_days',
+      totalDays: 0,
+      usedDays: 0,
+      remainingDays: 0,
+      usedAmount: 0,
+      refundExact: 0,
+      refundRounded1k: 0,
+    };
+  }
+
+  const hasUsedInput = usedDaysInput !== null && usedDaysInput !== undefined && String(usedDaysInput).trim() !== '';
+  const rawUsedDays = hasUsedInput
+    ? Math.round(Number(usedDaysInput))
+    : (buyDateISO && usedUntilISO ? diffDaysISO(usedUntilISO, buyDateISO) : null);
+
+  if (rawUsedDays === null || !Number.isFinite(rawUsedDays)) {
+    return {
+      valid: false,
+      reason: 'missing_used_days',
+      totalDays,
+      usedDays: 0,
+      remainingDays: totalDays,
+      usedAmount: 0,
+      refundExact: 0,
+      refundRounded1k: 0,
+    };
+  }
+
+  if (rawUsedDays < 0) {
+    return {
+      valid: false,
+      reason: 'used_before_buy',
+      rawUsedDays,
+      totalDays,
+      usedDays: 0,
+      remainingDays: totalDays,
+      usedAmount: 0,
+      refundExact: 0,
+      refundRounded1k: 0,
+    };
+  }
+
+  const usedDays = Math.min(totalDays, rawUsedDays);
+  const remainingDays = Math.max(0, totalDays - usedDays);
+  const price = Math.max(0, Math.round(Number(salePriceVnd) || 0));
+  const refundExact = Math.round((price * remainingDays) / totalDays);
+  const usedAmount = Math.max(0, price - refundExact);
+  const refundRounded1k = Math.round(refundExact / 1000) * 1000;
+  const dailyRate = Math.round(price / totalDays);
+
+  return {
+    valid: true,
+    isExpired: rawUsedDays >= totalDays,
+    rawUsedDays,
+    totalDays,
+    usedDays,
+    remainingDays,
+    dailyRate,
+    usedAmount,
+    refundExact,
+    refundRounded1k,
+    remainRatio: remainingDays / totalDays,
+  };
+}
+
 module.exports = {
   ACCOUNTS_SHEET_NAME,
   todayVN,
@@ -402,6 +483,7 @@ module.exports = {
   buildReminderPlans,
   sanitizeAccountCell,
   buildAccountsSheetOps,
+  calculateProRataRefund,
   hashPassword,
   verifyPassword,
   createSessionToken,
