@@ -23,7 +23,7 @@ Hệ thống quản lý bán hàng online, theo dõi gia hạn dịch vụ, đ�
    - Cửa sổ nhỏ tạo đơn mới linh hoạt, có thể thu gọn / mở rộng.
    - Xem chi tiết khách hàng qua modal dạng popup và cho phép chỉnh sửa thông tin nhanh.
    - Thống kê tự động đếm số đơn hàng theo ngày hoặc theo khoảng thời gian tùy chọn.
-   - **Tính tiền hoàn khách (Pro-rata):** Nhập ngày mua và ngày ngưng sử dụng (hoặc số ngày đã dùng) để tính chính xác số tiền hoàn lại theo số ngày còn lại, hỗ trợ chọn nhanh từ sổ đơn hàng.
+   - **Tính tiền hoàn khách (Pro-rata) & Mục Hoàn tiền:** Nhập ngày mua và ngày ngưng sử dụng (hoặc số ngày đã dùng) để tính số tiền hoàn tương ứng, lưu vào **Mục Hoàn tiền** (đồng bộ 1 chiều sang tab `HoanTien`) và tự trừ vào Doanh thu - Lợi nhuận với nút **Bật / Tắt** nhanh cho toàn mục hoặc từng khoản.
 
 3. **Kho lưu trữ Tài khoản, Mật khẩu & 2FA:**
    - Tab riêng **Kho tài khoản & 2FA** để lưu Dịch vụ, Hạng tài khoản (`Pro`, `Plus`, `Family`...), Tài khoản, Mật khẩu, Chuỗi 2FA gốc, Ngày kích hoạt, Thời gian sử dụng / Ngày hết hạn, Thành viên nhóm gia đình (tự gợi ý từ Mail Fam đơn hàng) và Ghi chú ngay sau cổng đăng nhập Web.

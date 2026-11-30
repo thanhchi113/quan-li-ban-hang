@@ -9,11 +9,13 @@ const crypto = require('node:crypto');
 const { execFile } = require('node:child_process');
 const {
   ACCOUNTS_SHEET_NAME,
+  REFUNDS_SHEET_NAME,
   todayVN,
   parseSheetRows,
   buildBatchRowWrite,
   buildReminderPlans,
   buildAccountsSheetOps,
+  buildRefundsSheetOps,
   hashPassword,
   verifyPassword,
   createSessionToken,
@@ -839,6 +841,29 @@ const server = http.createServer(async (req, res) => {
           );
         }
         return { totalSynced: rows.length, sheetName: ACCOUNTS_SHEET_NAME };
+      });
+      return sendJson(res, 200, { ok: true, ...result });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/refunds/sync-all') {
+      const body = await readJsonBody(req);
+      const refunds = Array.isArray(body.refunds) ? body.refunds : [];
+      const result = await withLock(async () => {
+        const { rows, ops } = buildRefundsSheetOps(refunds);
+        try {
+          await executeBatchOps(ops);
+          await runCli(GSHEETS_BIN, [
+            'mutate',
+            'clear',
+            SPREADSHEET_ID,
+            `'${REFUNDS_SHEET_NAME}'!A${2 + rows.length}:L1000`,
+          ]);
+        } catch (err) {
+          throw new Error(
+            `Không ghi được tab ${REFUNDS_SHEET_NAME} qua CLI (hãy đảm bảo tab "${REFUNDS_SHEET_NAME}" đã tồn tại trên Sheet hoặc dùng Google Apps Script): ${err.message}`
+          );
+        }
+        return { totalSynced: rows.length, sheetName: REFUNDS_SHEET_NAME };
       });
       return sendJson(res, 200, { ok: true, ...result });
     }

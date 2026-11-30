@@ -2597,6 +2597,21 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+
+    /* Refund Ledger */
+    .filter-cards.ref-filter-cards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    table.ref-table {
+      min-width: 920px;
+    }
+    col.cr-stt { width: 46px; }
+    col.cr-sub { width: 22%; }
+    col.cr-buy { width: 17%; }
+    col.cr-use { width: 17%; }
+    col.cr-amt { width: 14%; }
+    col.cr-tog { width: 14%; }
+    col.cr-act { width: 134px; }
     .acc-secret-wrap {
       display: flex;
       align-items: center;
@@ -2842,6 +2857,14 @@
         <span class="queue-badge num" id="navAccountsBadge" style="background:var(--active);color:var(--text);">0</span>
       </button>
 
+      <button type="button" class="nav-item" data-workspace-view="refunds" id="navViewRefunds">
+        <span class="nav-item-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v10"/></svg>
+          <span>Mục Hoàn tiền</span>
+        </span>
+        <span class="queue-badge num" id="navRefundsBadge" style="background:var(--pill-negative-bg);color:var(--pill-negative-ink);">0</span>
+      </button>
+
       <div class="nav-group-label">Tác vụ nhanh</div>
       <button type="button" class="nav-item" id="navBtnNewOrder">
         <span class="nav-item-left">
@@ -3005,12 +3028,16 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
               <span>Thêm tài khoản</span>
             </button>
+            <button type="button" class="btn primary" id="btnTopNewRefund" style="display:none;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Ghi hoàn tiền</span>
+            </button>
           </div>
         </div>
 
         <div id="toast" role="status" aria-live="polite"></div>
 
-        <!-- Thanh chuyển đổi 6 màn hình làm việc (Workspace Screen Tabs) -->
+        <!-- Thanh chuyển đổi 7 màn hình làm việc (Workspace Screen Tabs) -->
         <nav class="workspace-tabs" id="workspaceTabBar" aria-label="Chuyển đổi màn hình chức năng">
           <button type="button" class="ws-tab-btn" data-workspace-view="overview" aria-selected="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -3035,6 +3062,11 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
             <span>Thống kê đơn bán &amp; Biểu đồ</span>
           </button>
+          <button type="button" class="ws-tab-btn" data-workspace-view="refunds" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v10"/></svg>
+            <span>Mục Hoàn tiền</span>
+            <span class="ws-badge mono" id="wsBadgeRefunds" style="background:var(--pill-negative-bg);color:var(--pill-negative-ink);">0</span>
+          </button>
           <button type="button" class="ws-tab-btn" data-workspace-view="accounts" aria-selected="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
             <span>Kho tài khoản &amp; 2FA</span>
@@ -3045,9 +3077,12 @@
         <!-- Colorful Divided KPI Strip -->
         <section class="kpi-strip" id="kpiStripSection" aria-label="Chỉ số tổng hợp từ Google Sheet">
           <div class="kpi-cell lead">
-            <div class="kpi-label"><span class="kpi-dot"></span>Tổng doanh thu (D5)</div>
+            <div class="kpi-label" style="justify-content:space-between;">
+              <span style="display:inline-flex;align-items:center;gap:6px;"><span class="kpi-dot"></span>Tổng doanh thu (D5)</span>
+              <button type="button" class="acc-mini-btn" id="btnKpiToggleRefunds" title="Bật hoặc tắt trừ mục hoàn tiền vào Doanh thu & Lợi nhuận">Trừ hoàn: BẬT</button>
+            </div>
             <div class="kpi-val mono" id="kpiRev">67.165.000<small>đ</small></div>
-            <div class="kpi-note">Tự cộng từ cột Giá bán (G8:G)</div>
+            <div class="kpi-note" id="kpiRevNote">Tự cộng từ cột Giá bán (G8:G)</div>
           </div>
           <div class="kpi-cell k-profit">
             <div class="kpi-label"><span class="kpi-dot"></span>Lợi nhuận ròng (J5)</div>
@@ -3135,6 +3170,7 @@
               <p class="panel-meta" id="statPeriodSummary">Biểu đồ đoạn thẳng thể hiện số lượng đơn hàng, doanh thu và lợi nhuận theo từng ngày, tháng, năm</p>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn" id="btnStatsToggleRefunds" title="Bật hoặc tắt trừ các khoản hoàn tiền vào thống kê Doanh thu & Lợi nhuận">Trừ hoàn tiền: BẬT</button>
               <button type="button" class="btn accent-outline" id="btnFilterTableByPeriod">Mở lọc trên Sổ đơn</button>
               <button type="button" class="btn text-btn" id="btnClearDateFilter" style="display:none;">Bỏ lọc ngày</button>
             </div>
@@ -3400,6 +3436,87 @@
                 </tr>
               </thead>
               <tbody id="ordersBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Refund Ledger Section (Web -> Tab HoanTien) -->
+        <section class="panel" id="refundLedgerSection" style="display:none;">
+          <div class="panel-head" style="gap:12px;">
+            <div>
+              <h2>Mục Hoàn tiền khách hàng (Tính vào Doanh thu &amp; Lợi nhuận)</h2>
+              <span class="panel-meta" id="refTableMeta">Chưa có khoản hoàn tiền nào · Lưu trên Web &amp; đồng bộ 1 chiều sang tab HoanTien</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn" id="btnToggleDeductRefundsMain" title="Bật hoặc tắt trừ các khoản hoàn tiền vào Doanh thu và Lợi nhuận">Tính vào DT - Lợi nhuận: ĐANG BẬT</button>
+              <button type="button" class="btn primary" id="btnOpenNewRefundSection">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Thêm khoản hoàn tiền</span>
+              </button>
+              <button type="button" class="btn accent-outline" id="btnPushRefundsToSheet">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Đẩy Hoàn tiền lên Sheet</span>
+              </button>
+              <button type="button" class="btn" id="btnExportRefunds" title="Xuất toàn bộ mục hoàn tiền ra file JSON để sao lưu">
+                <span>Xuất Backup (.json)</span>
+              </button>
+              <button type="button" class="btn" id="btnImportRefunds" title="Nhập lại từ file JSON backup đã xuất">
+                <span>Nhập Backup</span>
+              </button>
+              <input type="file" id="importRefundsFileInput" accept=".json,application/json" hidden />
+            </div>
+          </div>
+
+          <div class="filter-cards ref-filter-cards" role="group" aria-label="Bộ lọc mục hoàn tiền">
+            <button type="button" class="f-card" data-ref-fcard="all" aria-pressed="true">
+              <span class="f-card-label">Tất cả khoản hoàn</span>
+              <span class="f-card-val mono" id="refFcAll">0</span>
+            </button>
+            <button type="button" class="f-card" data-ref-fcard="enabled" aria-pressed="false">
+              <span class="f-card-label">Đang bật (Trừ DT - Lãi)</span>
+              <span class="f-card-val mono" id="refFcEnabled">0</span>
+            </button>
+            <button type="button" class="f-card" data-ref-fcard="disabled" aria-pressed="false">
+              <span class="f-card-label">Đang tắt (Không trừ)</span>
+              <span class="f-card-val mono" id="refFcDisabled">0</span>
+            </button>
+          </div>
+
+          <div class="table-toolbar">
+            <div class="toolbar-left" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <select id="refSortSelect" class="select-control" aria-label="Sắp xếp mục hoàn tiền">
+                <option value="newest">Ngày hoàn: Mới nhất trước</option>
+                <option value="oldest">Ngày hoàn: Cũ nhất trước</option>
+                <option value="amountDesc">Tiền hoàn: Cao xuống thấp</option>
+                <option value="amountAsc">Tiền hoàn: Thấp lên cao</option>
+              </select>
+            </div>
+            <span class="panel-meta">Bấm nút Bật/Tắt trên từng dòng hoặc nút tổng ở góc trên để cộng/trừ ngay vào Doanh thu &amp; Lợi nhuận</span>
+          </div>
+
+          <div class="table-container">
+            <table class="ref-table">
+              <colgroup>
+                <col class="cr-stt" />
+                <col class="cr-sub" />
+                <col class="cr-buy" />
+                <col class="cr-use" />
+                <col class="cr-amt" />
+                <col class="cr-tog" />
+                <col class="cr-act" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="c-center">STT</th>
+                  <th>Khách hàng &amp; Gói</th>
+                  <th>Ngày mua &amp; Giá gốc</th>
+                  <th>Ngày hoàn &amp; Đã dùng</th>
+                  <th class="num">Số tiền hoàn</th>
+                  <th class="c-center">Tính vào DT - Lãi</th>
+                  <th class="num" style="padding-right:14px;">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="refundsBody"></tbody>
             </table>
           </div>
         </section>
@@ -4116,6 +4233,7 @@
       </header>
 
       <div class="drawer-body" style="display:grid;gap:12px;">
+        <input type="hidden" id="refIdInput" />
         <div class="composer-section">
           <div class="composer-sec-head">
             <span class="composer-sec-title">1. Chọn đơn khách hàng hoặc nhập gói mua</span>
@@ -4246,18 +4364,53 @@
             <span class="mono" id="refLineRemain" style="font-weight:700;color:var(--positive);">-</span>
           </div>
         </div>
+
+        <div class="composer-section">
+          <div class="composer-sec-head">
+            <span class="composer-sec-title">3. Ghi vào Mục Hoàn tiền (Trừ Doanh thu - Lợi nhuận)</span>
+            <span class="panel-meta" style="font-size:11.5px;">Có thể bật/tắt tính vào DT - Lãi bất kỳ lúc nào</span>
+          </div>
+
+          <div class="field">
+            <label for="refActualAmountInput">
+              <span>Số tiền hoàn thực tế (VNĐ) *</span>
+              <span style="display:inline-flex;gap:5px;align-items:center;">
+                <span class="mono" id="refActualAmountPreview" style="color:var(--negative);font-size:11px;font-weight:700;">0 đ</span>
+                <button type="button" class="acc-mini-btn" id="btnRefUseExact">Chính xác</button>
+                <button type="button" class="acc-mini-btn" id="btnRefUseRounded">Chẵn nghìn</button>
+              </span>
+            </label>
+            <input id="refActualAmountInput" class="mono" inputmode="numeric" placeholder="Tự lấy theo công thức hoặc tự nhập số tiền hoàn..." />
+          </div>
+
+          <div class="field">
+            <label for="refNoteInput"><span>Ghi chú / Lý do hoàn</span></label>
+            <input id="refNoteInput" placeholder="VD: Lỗi nhóm gia đình, đã CK hoàn khách..." autocomplete="off" />
+          </div>
+
+          <div class="field f-full">
+            <label style="display:flex;align-items:center;gap:8px;margin:0;color:var(--text);font-size:12.5px;font-weight:500;cursor:pointer;justify-content:flex-start;">
+              <input type="checkbox" id="refEnabledCheckbox" checked style="width:16px;height:16px;accent-color:var(--accent);" />
+              <span>Trừ khoản hoàn tiền này vào Doanh thu &amp; Lợi nhuận (bật hoặc tắt khi cần)</span>
+            </label>
+          </div>
+        </div>
       </div>
 
       <footer class="drawer-foot">
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn text-btn" id="btnRefDeleteInModal" style="display:none;color:var(--negative,#dc2626);">
+            <span>Xóa khoản hoàn</span>
+          </button>
           <button type="button" class="btn" id="btnRefCopyNumber">Copy số tiền hoàn</button>
           <button type="button" class="btn" id="btnRefCopyRounded">Copy số chẵn nghìn</button>
+          <button type="button" class="btn" id="btnRefCopyMessage">Copy báo khách</button>
         </div>
         <div style="display:flex;gap:8px;align-items:center;margin-left:auto;">
           <button type="button" class="btn" id="btnCloseRefundFoot">Đóng</button>
-          <button type="button" class="btn primary" id="btnRefCopyMessage" style="padding:0 16px;font-weight:600;">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <span>Copy chi tiết báo khách</span>
+          <button type="button" class="btn primary" id="btnRefSaveRecord" style="padding:0 16px;font-weight:600;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>+ Lưu vào Mục Hoàn tiền</span>
           </button>
         </div>
       </footer>
@@ -9890,7 +10043,7 @@
     }
 
     function switchWorkspaceView(viewName, { scroll = true } = {}) {
-      const validViews = ['overview', 'orders', 'reminders', 'unsynced', 'stats', 'accounts'];
+      const validViews = ['overview', 'orders', 'reminders', 'unsynced', 'stats', 'refunds', 'accounts'];
       if (!validViews.includes(viewName)) viewName = 'overview';
       currentWorkspaceView = viewName;
       try { localStorage.setItem('qlbh_workspace_view', viewName); } catch (e) {}
@@ -9912,23 +10065,30 @@
       const pairSec = document.getElementById('pairGridSection');
       const statsSec = document.getElementById('salesStatsSection');
       const ledgerSec = document.getElementById('orderLedgerSection');
+      const refundsSec = document.getElementById('refundLedgerSection');
       const accountsSec = document.getElementById('accountVaultSection');
       const titleH1 = document.querySelector('.title-row h1');
       const btnSyncUpcoming = document.getElementById('btnSyncUpcoming');
       const btnSyncAllUnsynced = document.getElementById('btnSyncAllUnsynced');
       const btnToggleComposer = document.getElementById('btnToggleComposer');
       const btnTopNewAccount = document.getElementById('btnTopNewAccount');
+      const btnTopNewRefund = document.getElementById('btnTopNewRefund');
       const searchInputEl = document.getElementById('searchInput');
 
       const isAccountsView = viewName === 'accounts';
-      if (btnSyncUpcoming) btnSyncUpcoming.style.display = isAccountsView ? 'none' : '';
-      if (btnSyncAllUnsynced) btnSyncAllUnsynced.style.display = isAccountsView ? 'none' : '';
-      if (btnToggleComposer) btnToggleComposer.style.display = isAccountsView ? 'none' : '';
+      const isRefundsView = viewName === 'refunds';
+      const hideOrderBtns = isAccountsView || isRefundsView;
+      if (btnSyncUpcoming) btnSyncUpcoming.style.display = hideOrderBtns ? 'none' : '';
+      if (btnSyncAllUnsynced) btnSyncAllUnsynced.style.display = hideOrderBtns ? 'none' : '';
+      if (btnToggleComposer) btnToggleComposer.style.display = hideOrderBtns ? 'none' : '';
       if (btnTopNewAccount) btnTopNewAccount.style.display = isAccountsView ? '' : 'none';
+      if (btnTopNewRefund) btnTopNewRefund.style.display = isRefundsView ? '' : 'none';
       if (searchInputEl) {
         searchInputEl.placeholder = isAccountsView
           ? 'Tìm dịch vụ, hạng (Pro...), tài khoản, thành viên gia đình, 2FA, ghi chú...'
-          : 'Tìm khách hàng, mặt hàng, SĐT, email, ghi chú...';
+          : isRefundsView
+            ? 'Tìm khách hàng, mặt hàng, ngày hoàn, ghi chú...'
+            : 'Tìm khách hàng, mặt hàng, SĐT, email, ghi chú...';
       }
 
       if (viewName === 'overview') {
@@ -9939,6 +10099,7 @@
         if (pairSec) pairSec.style.display = '';
         if (statsSec) statsSec.style.display = '';
         if (ledgerSec) ledgerSec.style.display = '';
+        if (refundsSec) refundsSec.style.display = 'none';
         if (accountsSec) accountsSec.style.display = 'none';
         setFilterMode('all');
       } else if (viewName === 'orders') {
@@ -9949,6 +10110,7 @@
         if (pairSec) pairSec.style.display = 'none';
         if (statsSec) statsSec.style.display = 'none';
         if (ledgerSec) ledgerSec.style.display = '';
+        if (refundsSec) refundsSec.style.display = 'none';
         if (accountsSec) accountsSec.style.display = 'none';
         setFilterMode('all');
       } else if (viewName === 'reminders') {
@@ -9959,6 +10121,7 @@
         if (pairSec) pairSec.style.display = '';
         if (statsSec) statsSec.style.display = 'none';
         if (ledgerSec) ledgerSec.style.display = '';
+        if (refundsSec) refundsSec.style.display = 'none';
         if (accountsSec) accountsSec.style.display = 'none';
         setFilterMode('soon30');
       } else if (viewName === 'unsynced') {
@@ -9969,6 +10132,7 @@
         if (pairSec) pairSec.style.display = 'none';
         if (statsSec) statsSec.style.display = 'none';
         if (ledgerSec) ledgerSec.style.display = '';
+        if (refundsSec) refundsSec.style.display = 'none';
         if (accountsSec) accountsSec.style.display = 'none';
         setFilterMode('unsynced');
       } else if (viewName === 'stats') {
@@ -9979,8 +10143,20 @@
         if (pairSec) pairSec.style.display = 'none';
         if (statsSec) statsSec.style.display = '';
         if (ledgerSec) ledgerSec.style.display = 'none';
+        if (refundsSec) refundsSec.style.display = 'none';
         if (accountsSec) accountsSec.style.display = 'none';
         updateSalesStats();
+      } else if (viewName === 'refunds') {
+        if (titleH1) titleH1.textContent = 'Mục Hoàn tiền khách hàng (Tính vào Doanh thu - Lợi nhuận)';
+        if (kpiSec) kpiSec.style.display = '';
+        if (remBanner) remBanner.style.display = 'none';
+        if (unsyncedBanner) unsyncedBanner.style.display = 'none';
+        if (pairSec) pairSec.style.display = 'none';
+        if (statsSec) statsSec.style.display = 'none';
+        if (ledgerSec) ledgerSec.style.display = 'none';
+        if (refundsSec) refundsSec.style.display = '';
+        if (accountsSec) accountsSec.style.display = 'none';
+        if (typeof renderRefundsTable === 'function') renderRefundsTable();
       } else if (viewName === 'accounts') {
         if (titleH1) titleH1.textContent = 'Kho lưu trữ Tài khoản, Mật khẩu & 2FA';
         if (kpiSec) kpiSec.style.display = 'none';
@@ -9989,6 +10165,7 @@
         if (pairSec) pairSec.style.display = 'none';
         if (statsSec) statsSec.style.display = 'none';
         if (ledgerSec) ledgerSec.style.display = 'none';
+        if (refundsSec) refundsSec.style.display = 'none';
         if (accountsSec) accountsSec.style.display = '';
         renderAccountsTable();
       }
@@ -10021,6 +10198,15 @@
         monthCounts.set(ym, (monthCounts.get(ym) || 0) + 1);
         yearCounts.set(y, (yearCounts.get(y) || 0) + 1);
         dayCounts.set(o.buyDateISO, (dayCounts.get(o.buyDateISO) || 0) + 1);
+      }
+      if (typeof refundsState !== 'undefined' && Array.isArray(refundsState)) {
+        for (const r of refundsState) {
+          if (!r || !r.refundDate || !/^\d{4}-\d{2}-\d{2}$/.test(r.refundDate)) continue;
+          const ym = r.refundDate.slice(0, 7);
+          const y = r.refundDate.slice(0, 4);
+          if (!monthCounts.has(ym)) monthCounts.set(ym, 0);
+          if (!yearCounts.has(y)) yearCounts.set(y, 0);
+        }
       }
 
       const monthSel = document.getElementById('statMonthSelect');
@@ -10166,7 +10352,7 @@
 
       // Tạo tọa độ các điểm cho biểu đồ đoạn thẳng
       const orderPoints = buckets.map((b, i) => ({ x: getX(i), y: getYOrders(b.count), b }));
-      const revPoints = buckets.map((b, i) => ({ x: getX(i), y: getYRev(b.revVnd), b }));
+      const revPoints = buckets.map((b, i) => ({ x: getX(i), y: getYRev(Math.max(0, b.revVnd)), b }));
       const profitPoints = buckets.map((b, i) => ({ x: getX(i), y: getYRev(Math.max(0, b.profitVnd)), b }));
 
       const buildLinePath = (pts) => pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
@@ -10185,7 +10371,7 @@
         barsHtml = buckets
           .map((b, i) => {
             const x = getX(i) - barW / 2;
-            const y = getYRev(b.revVnd);
+            const y = getYRev(Math.max(0, b.revVnd));
             const h = Math.max(0, padT + plotH - y);
             const isSelected = highlightKey === b.key || selectedChartBucketKey === b.key;
             return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${h.toFixed(1)}" rx="3" fill="var(--chart-2)" opacity="${isSelected ? '0.85' : '0.32'}" style="cursor:pointer;" onclick="selectChartBucket('${esc(b.key)}')" />`;
@@ -10259,7 +10445,7 @@
 
           return `
             <g class="chart-node-group" onclick="selectChartBucket('${esc(b.key)}')">
-              <title>${esc(b.fullLabel)}: ${b.count} đơn · Doanh thu: ${formatMoneyVND(b.revVnd)} đ · Lãi: ${formatMoneyVND(b.profitVnd)} đ</title>
+              <title>${esc(b.fullLabel)}: ${b.count} đơn · Doanh thu: ${b.revVnd.toLocaleString('vi-VN')} đ · Lãi: ${b.profitVnd.toLocaleString('vi-VN')} đ${b.refundVnd > 0 ? ` · Hoàn: -${b.refundVnd.toLocaleString('vi-VN')} đ` : ''}</title>
               ${isHigh ? `<line x1="${pt.x.toFixed(1)}" y1="${padT}" x2="${pt.x.toFixed(1)}" y2="${padT + plotH}" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="3 3" />` : ''}
               <circle class="chart-node-circle" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${circleR}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2" />
               ${valBadge ? `<text x="${pt.x.toFixed(1)}" y="${(pt.y - 9).toFixed(1)}" text-anchor="middle" fill="${isHigh ? 'var(--warning)' : 'var(--text)'}" font-size="11" font-weight="700" class="mono">${valBadge}</text>` : ''}
@@ -10303,7 +10489,10 @@
         shortLabel,
         fullLabel,
         orders: [],
+        refunds: [],
         count: 0,
+        refundCount: 0,
+        refundVnd: 0,
         revVnd: 0,
         costVnd: 0,
         profitVnd: 0
@@ -10318,6 +10507,20 @@
         b.costVnd += cost;
         b.profitVnd += (rev - cost);
       };
+
+      const applyRefundToBucket = (b, r) => {
+        const amt = Math.max(0, Math.round(Number(r.refundAmount) || 0));
+        if (amt <= 0) return;
+        b.refunds.push(r);
+        b.refundCount += 1;
+        b.refundVnd += amt;
+        b.revVnd -= amt;
+        b.profitVnd -= amt;
+      };
+
+      const activeRefunds = (typeof deductRefundsEnabled !== 'undefined' && deductRefundsEnabled && typeof refundsState !== 'undefined' && Array.isArray(refundsState))
+        ? refundsState.filter((r) => r && r.enabled !== false && Math.round(Number(r.refundAmount) || 0) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(r.refundDate || '')))
+        : [];
 
       if (currentPreset === 'byMonth') {
         const ym = document.getElementById('statMonthSelect')?.value || todayISO.slice(0, 7);
@@ -10338,6 +10541,9 @@
         }
         for (const o of orders) {
           if (o.buyDateISO && map.has(o.buyDateISO)) addOrderToBucket(map.get(o.buyDateISO), o);
+        }
+        for (const r of activeRefunds) {
+          if (map.has(r.refundDate)) applyRefundToBucket(map.get(r.refundDate), r);
         }
       } else if (currentPreset === 'byYear') {
         const yr = document.getElementById('statYearSelect')?.value || todayISO.slice(0, 4);
@@ -10360,6 +10566,12 @@
             if (map.has(ym)) addOrderToBucket(map.get(ym), o);
           }
         }
+        for (const r of activeRefunds) {
+          if (r.refundDate.startsWith(yr + '-')) {
+            const ym = r.refundDate.slice(0, 7);
+            if (map.has(ym)) applyRefundToBucket(map.get(ym), r);
+          }
+        }
       } else if (currentPreset === 'allYears') {
         fromISO = '2020-01-01';
         toISO = '2035-12-31';
@@ -10370,6 +10582,9 @@
         const yearsSet = new Set([todayISO.slice(0, 4)]);
         for (const o of orders) {
           if (o.buyDateISO && /^\d{4}/.test(o.buyDateISO)) yearsSet.add(o.buyDateISO.slice(0, 4));
+        }
+        for (const r of activeRefunds) {
+          yearsSet.add(r.refundDate.slice(0, 4));
         }
         const sortedY = [...yearsSet].sort();
         const map = new Map();
@@ -10383,6 +10598,10 @@
             const yr = o.buyDateISO.slice(0, 4);
             if (map.has(yr)) addOrderToBucket(map.get(yr), o);
           }
+        }
+        for (const r of activeRefunds) {
+          const yr = r.refundDate.slice(0, 4);
+          if (map.has(yr)) applyRefundToBucket(map.get(yr), r);
         }
       } else if (currentPreset === 'singleDay' || currentPreset === 'today' || currentPreset === 'yesterday') {
         if (currentPreset === 'today') {
@@ -10409,6 +10628,9 @@
         }
         for (const o of orders) {
           if (o.buyDateISO && map.has(o.buyDateISO)) addOrderToBucket(map.get(o.buyDateISO), o);
+        }
+        for (const r of activeRefunds) {
+          if (map.has(r.refundDate)) applyRefundToBucket(map.get(r.refundDate), r);
         }
       } else {
         // last7, last30, customRange
@@ -10438,6 +10660,9 @@
           for (const o of orders) {
             if (o.buyDateISO && map.has(o.buyDateISO)) addOrderToBucket(map.get(o.buyDateISO), o);
           }
+          for (const r of activeRefunds) {
+            if (map.has(r.refundDate)) applyRefundToBucket(map.get(r.refundDate), r);
+          }
         } else {
           // Nhóm theo tháng nếu khoảng ngày > 62 ngày
           const map = new Map();
@@ -10452,6 +10677,17 @@
               addOrderToBucket(map.get(ym), o);
             }
           }
+          for (const r of activeRefunds) {
+            if (r.refundDate >= fromISO && r.refundDate <= toISO) {
+              const ym = r.refundDate.slice(0, 7);
+              if (!map.has(ym)) {
+                const [yr, mo] = ym.split('-');
+                const b = createBucket(ym, `${mo}/${yr.slice(2)}`, `Tháng ${mo}/${yr}`);
+                map.set(ym, b);
+              }
+              applyRefundToBucket(map.get(ym), r);
+            }
+          }
           buckets = [...map.values()].sort((a, b) => a.key.localeCompare(b.key));
         }
       }
@@ -10460,16 +10696,21 @@
 
       // Xác định tập đơn hàng của kỳ đang chọn (hoặc điểm đang click trên biểu đồ)
       let matched = orders.filter((o) => o.buyDateISO && o.buyDateISO >= fromISO && o.buyDateISO <= toISO);
+      let matchedRefunds = activeRefunds.filter((r) => r.refundDate >= fromISO && r.refundDate <= toISO);
       let activeBucketObj = null;
       if (selectedChartBucketKey) {
         activeBucketObj = buckets.find(b => b.key === selectedChartBucketKey) || null;
         if (activeBucketObj) {
           matched = activeBucketObj.orders;
+          matchedRefunds = activeBucketObj.refunds || [];
         } else {
           selectedChartBucketKey = null;
         }
       } else if (highlightBucketKey) {
         activeBucketObj = buckets.find(b => b.key === highlightBucketKey) || null;
+        if (activeBucketObj) {
+          matchedRefunds = activeBucketObj.refunds || [];
+        }
       }
 
       let totalRevVnd = 0;
@@ -10498,8 +10739,21 @@
         statsByChan.set(ch, curC);
       }
 
-      const profitVnd = totalRevVnd - totalCostVnd;
-      const avgRevVnd = matched.length ? Math.round(totalRevVnd / matched.length) : 0;
+      let periodRefundVnd = 0;
+      for (const r of matchedRefunds) {
+        const amt = Math.max(0, Math.round(Number(r.refundAmount) || 0));
+        periodRefundVnd += amt;
+        const p = String(r.product || '').trim().toLowerCase();
+        if (p && statsByProd.has(p)) {
+          const curP = statsByProd.get(p);
+          curP.rev -= amt;
+          curP.profit -= amt;
+        }
+      }
+
+      const netRevVnd = totalRevVnd - periodRefundVnd;
+      const profitVnd = netRevVnd - totalCostVnd;
+      const avgRevVnd = matched.length ? Math.round(netRevVnd / matched.length) : 0;
       const avgProfitVnd = matched.length ? Math.round(profitVnd / matched.length) : 0;
       const pct = orders.length ? Math.round((matched.length / orders.length) * 100) : 0;
 
@@ -10507,14 +10761,17 @@
       const peakBucket = [...buckets].sort((a, b) => b.count - a.count || b.revVnd - a.revVnd)[0];
 
       const effectiveLabel = activeBucketObj ? activeBucketObj.fullLabel : periodLabel;
+      const refundNote = periodRefundVnd > 0 ? ` · Đã trừ hoàn -${periodRefundVnd.toLocaleString('vi-VN')} đ (${matchedRefunds.length} khoản)` : '';
       document.getElementById('statPeriodSummary').textContent =
-        `${effectiveLabel}: có ${matched.length} đơn hàng · Doanh thu ${totalRevVnd.toLocaleString('vi-VN')} đ · Lợi nhuận ${profitVnd.toLocaleString('vi-VN')} đ`;
+        `${effectiveLabel}: có ${matched.length} đơn hàng · Doanh thu ${netRevVnd.toLocaleString('vi-VN')} đ · Lợi nhuận ${profitVnd.toLocaleString('vi-VN')} đ${refundNote}`;
 
       document.getElementById('statCountVal').innerHTML = `${matched.length}<small>đơn</small>`;
       document.getElementById('statCountSub').textContent = `${pct}% tổng sổ (${orders.length} đơn)`;
 
-      document.getElementById('statRevVal').innerHTML = `${totalRevVnd.toLocaleString('vi-VN')}<small>đ</small>`;
-      document.getElementById('statRevSub').textContent = `Từ ${matched.length} đơn bán ra`;
+      document.getElementById('statRevVal').innerHTML = `${netRevVnd.toLocaleString('vi-VN')}<small>đ</small>`;
+      document.getElementById('statRevSub').textContent = periodRefundVnd > 0
+        ? `Gốc ${totalRevVnd.toLocaleString('vi-VN')} đ (hoàn -${periodRefundVnd.toLocaleString('vi-VN')} đ)`
+        : `Từ ${matched.length} đơn bán ra`;
 
       const costEl = document.getElementById('statCostVal');
       if (costEl) {
@@ -10522,8 +10779,12 @@
         document.getElementById('statCostSub').textContent = `Chi phí nhập của ${matched.length} đơn`;
       }
 
-      document.getElementById('statProfitVal').innerHTML = `${profitVnd.toLocaleString('vi-VN')}<small>đ</small>`;
-      document.getElementById('statProfitSub').textContent = `Tỷ suất lãi: ${totalRevVnd ? Math.round((profitVnd / totalRevVnd) * 100) : 0}% doanh thu`;
+      const statProfitEl = document.getElementById('statProfitVal');
+      statProfitEl.innerHTML = `${profitVnd.toLocaleString('vi-VN')}<small>đ</small>`;
+      statProfitEl.style.color = profitVnd < 0 ? 'var(--negative)' : '';
+      document.getElementById('statProfitSub').textContent = periodRefundVnd > 0
+        ? `Đã trừ vốn & hoàn -${periodRefundVnd.toLocaleString('vi-VN')} đ`
+        : `Tỷ suất lãi: ${netRevVnd ? Math.round((profitVnd / netRevVnd) * 100) : 0}% doanh thu`;
 
       document.getElementById('statAvgVal').innerHTML = `${avgRevVnd.toLocaleString('vi-VN')}<small>đ</small>`;
       document.getElementById('statCostTotal').textContent = `Lãi TB: ${avgProfitVnd.toLocaleString('vi-VN')} đ / đơn`;
@@ -10554,9 +10815,10 @@
           : `(Bấm vào điểm bất kỳ trên biểu đồ đoạn thẳng để lọc riêng mốc đó)`;
         ptNums.innerHTML = `
           <span>Số đơn: <strong>${matched.length} đơn</strong></span>
-          <span>Doanh thu: <strong style="color:var(--accent);">${totalRevVnd.toLocaleString('vi-VN')} đ</strong></span>
+          <span>Doanh thu: <strong style="color:var(--accent);">${netRevVnd.toLocaleString('vi-VN')} đ</strong></span>
           <span>Giá vốn: <strong>${totalCostVnd.toLocaleString('vi-VN')} đ</strong></span>
-          <span>Lợi nhuận: <strong style="color:var(--positive);">${profitVnd.toLocaleString('vi-VN')} đ</strong></span>
+          ${periodRefundVnd > 0 ? `<span>Hoàn tiền: <strong style="color:var(--negative);">-${periodRefundVnd.toLocaleString('vi-VN')} đ</strong></span>` : ''}
+          <span>Lợi nhuận: <strong style="color:${profitVnd < 0 ? 'var(--negative)' : 'var(--positive)'};">${profitVnd.toLocaleString('vi-VN')} đ</strong></span>
         `;
       }
 
@@ -10565,19 +10827,21 @@
       const tlFoot = document.getElementById('statTimelineBreakdownFoot');
       const tlMeta = document.getElementById('statTimelineMeta');
       if (tlBody && tlFoot) {
-        const nonEmptyBuckets = buckets.filter(b => b.count > 0);
+        const nonEmptyBuckets = buckets.filter(b => b.count > 0 || b.refundCount > 0);
         const rowsToShow = nonEmptyBuckets.length > 0 ? [...buckets].reverse() : buckets;
-        if (tlMeta) tlMeta.textContent = `${nonEmptyBuckets.length}/${buckets.length} mốc có đơn`;
+        if (tlMeta) tlMeta.textContent = `${nonEmptyBuckets.length}/${buckets.length} mốc có phát sinh`;
         tlBody.innerHTML = rowsToShow
           .map((b) => {
             const isSel = selectedChartBucketKey === b.key || highlightBucketKey === b.key;
+            const hasActivity = b.count > 0 || b.refundCount > 0;
+            const profCol = b.profitVnd < 0 ? 'var(--negative)' : 'var(--positive)';
             return `
-              <tr style="cursor:pointer;${isSel ? 'background:var(--accent-tint);font-weight:600;' : (b.count === 0 ? 'opacity:0.55;' : '')}" onclick="selectChartBucket('${esc(b.key)}')">
-                <td>${esc(b.fullLabel)}</td>
+              <tr style="cursor:pointer;${isSel ? 'background:var(--accent-tint);font-weight:600;' : (!hasActivity ? 'opacity:0.55;' : '')}" onclick="selectChartBucket('${esc(b.key)}')">
+                <td>${esc(b.fullLabel)}${b.refundVnd > 0 ? ` <span style="font-size:11px;color:var(--negative);">(-${b.refundVnd.toLocaleString('vi-VN')} đ)</span>` : ''}</td>
                 <td class="num mono"><strong>${b.count}</strong> đơn</td>
                 <td class="num mono">${b.revVnd.toLocaleString('vi-VN')} đ</td>
                 <td class="num mono">${b.costVnd.toLocaleString('vi-VN')} đ</td>
-                <td class="num mono" style="color:var(--positive);font-weight:600;">${b.profitVnd.toLocaleString('vi-VN')} đ</td>
+                <td class="num mono" style="color:${profCol};font-weight:600;">${b.profitVnd.toLocaleString('vi-VN')} đ</td>
               </tr>
             `;
           })
@@ -10592,7 +10856,7 @@
             <td class="num mono">${sumCount} đơn</td>
             <td class="num mono">${sumRev.toLocaleString('vi-VN')} đ</td>
             <td class="num mono">${sumCost.toLocaleString('vi-VN')} đ</td>
-            <td class="num mono" style="color:var(--positive);">${sumProf.toLocaleString('vi-VN')} đ</td>
+            <td class="num mono" style="color:${sumProf < 0 ? 'var(--negative)' : 'var(--positive)'};">${sumProf.toLocaleString('vi-VN')} đ</td>
           </tr>
         `;
       }
@@ -10846,13 +11110,47 @@
         unsyncDesc.textContent = `Hiện có ${unsynced.length} đơn hàng còn hạn chưa được đặt lịch nhắc trên Google Calendar Điện thoại (Đã đồng bộ ${orders.length - unsynced.length} đơn).`;
       }
 
-      const revFormatted = formatMoneyVND(appState.kpis?.revenue || 0);
-      const profitFormatted = formatMoneyVND(appState.kpis?.profit || 0);
-      const costFormatted = formatMoneyVND(appState.kpis?.totalCost || 0);
+      let grossRevVnd = 0;
+      let totalCostVnd = 0;
+      if (orders.length > 0) {
+        for (const o of orders) {
+          grossRevVnd += parseToVndAmount(o.salePrice);
+          totalCostVnd += parseToVndAmount(o.costPrice);
+        }
+      } else {
+        grossRevVnd = parseToVndAmount(appState.kpis?.revenue || 0);
+        totalCostVnd = parseToVndAmount(appState.kpis?.totalCost || 0);
+      }
+      const grossProfitVnd = grossRevVnd - totalCostVnd;
 
-      document.getElementById('kpiRev').innerHTML = `${revFormatted}<small>đ</small>`;
-      document.getElementById('kpiProfit').innerHTML = `${profitFormatted}<small>đ</small>`;
-      document.getElementById('kpiCostNote').textContent = `Tổng chi phí nhập: ${costFormatted} đ`;
+      const enabledRefundVnd = (typeof refundsState !== 'undefined' && Array.isArray(refundsState))
+        ? refundsState.reduce((sum, r) => sum + (r && r.enabled !== false ? Math.max(0, Math.round(Number(r.refundAmount) || 0)) : 0), 0)
+        : 0;
+      const isDeductingRefunds = typeof deductRefundsEnabled !== 'undefined' ? deductRefundsEnabled : true;
+      const appliedRefundVnd = isDeductingRefunds ? enabledRefundVnd : 0;
+      const netRevVnd = grossRevVnd - appliedRefundVnd;
+      const netProfitVnd = grossProfitVnd - appliedRefundVnd;
+
+      document.getElementById('kpiRev').innerHTML = `${netRevVnd.toLocaleString('vi-VN')}<small>đ</small>`;
+      const kpiProfitEl = document.getElementById('kpiProfit');
+      kpiProfitEl.innerHTML = `${netProfitVnd.toLocaleString('vi-VN')}<small>đ</small>`;
+      kpiProfitEl.style.color = netProfitVnd < 0 ? 'var(--negative)' : '';
+
+      const kpiRevNoteEl = document.getElementById('kpiRevNote');
+      if (kpiRevNoteEl) {
+        if (isDeductingRefunds && enabledRefundVnd > 0) {
+          kpiRevNoteEl.textContent = `Đã trừ hoàn: -${enabledRefundVnd.toLocaleString('vi-VN')} đ (Gốc: ${grossRevVnd.toLocaleString('vi-VN')} đ)`;
+        } else if (!isDeductingRefunds && enabledRefundVnd > 0) {
+          kpiRevNoteEl.textContent = `Đang tắt trừ hoàn (${enabledRefundVnd.toLocaleString('vi-VN')} đ)`;
+        } else {
+          kpiRevNoteEl.textContent = 'Tự cộng từ cột Giá bán (G8:G)';
+        }
+      }
+      document.getElementById('kpiCostNote').textContent = (isDeductingRefunds && enabledRefundVnd > 0)
+        ? `Giá vốn: ${totalCostVnd.toLocaleString('vi-VN')} đ · Hoàn: -${enabledRefundVnd.toLocaleString('vi-VN')} đ`
+        : `Tổng chi phí nhập: ${totalCostVnd.toLocaleString('vi-VN')} đ`;
+
+      if (typeof updateRefundToggleButtonsUI === 'function') updateRefundToggleButtonsUI();
       const totalOrdersCount = (appState.kpis && appState.kpis.totalOrders) ? appState.kpis.totalOrders : String((orders || []).length);
       document.getElementById('kpiOrders').innerHTML = `${esc(totalOrdersCount)}<small>đơn</small>`;
       document.getElementById('kpiRowNote').textContent = `Dòng ghi kế tiếp: #${appState.nextEmptyRow}`;
@@ -10919,6 +11217,10 @@
       if (typeof updateAccountsBadges === 'function') updateAccountsBadges();
       if (currentWorkspaceView === 'accounts' && typeof renderAccountsTable === 'function') {
         renderAccountsTable();
+      }
+      if (typeof updateRefundsBadges === 'function') updateRefundsBadges();
+      if (currentWorkspaceView === 'refunds' && typeof renderRefundsTable === 'function') {
+        renderRefundsTable();
       }
     }
 
@@ -11398,6 +11700,12 @@
                 accMsg = ` & ${accSync.totalSynced ?? accountsState.length} tài khoản sang tab KhoTaiKhoan`;
               }
             }
+            if (Array.isArray(refundsState) && refundsState.length > 0) {
+              const refSync = await syncRefundsToSheet({ silent: true });
+              if (refSync && refSync.ok) {
+                accMsg += ` & ${refSync.totalSynced ?? refundsState.length} khoản hoàn sang tab HoanTien`;
+              }
+            }
             const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             const syncStamp = document.getElementById('syncStamp');
             if (syncStamp) syncStamp.textContent = `Web → Sheet: ${timeStr}`;
@@ -11418,6 +11726,9 @@
             if (res && res.ok) {
               if (Array.isArray(accountsState) && accountsState.length > 0) {
                 await syncAccountsToSheet({ silent: true });
+              }
+              if (Array.isArray(refundsState) && refundsState.length > 0) {
+                await syncRefundsToSheet({ silent: true });
               }
               const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
               const syncStamp = document.getElementById('syncStamp');
@@ -13335,6 +13646,10 @@
         renderAccountsTable();
         return;
       }
+      if (currentWorkspaceView === 'refunds') {
+        renderRefundsTable();
+        return;
+      }
       if (currentWorkspaceView === 'stats' && e.target.value.trim()) {
         switchWorkspaceView('orders', { scroll: false });
       }
@@ -14491,11 +14806,377 @@
     });
 
     // =========================================================================
-    // CÔNG CỤ TÍNH TIỀN HOÀN KHÁCH THEO NGÀY MUA & NGÀY SỬ DỤNG
+    // MỤC HOÀN TIỀN & CÔNG CỤ TÍNH HOÀN TIỀN (TÍNH VÀO DOANH THU - LỢI NHUẬN)
     // =========================================================================
+    const REFUNDS_STORAGE_KEY = 'qlbh_refunds_data';
+    const DEDUCT_REFUNDS_KEY = 'qlbh_deduct_refunds';
+    let refundsState = [];
+    let deductRefundsEnabled = localStorage.getItem(DEDUCT_REFUNDS_KEY) !== '0';
+    let activeRefFilter = 'all';
     let refDurationUnit = 'months';
     let refOrderLookupMap = new Map();
     let lastRefundCalc = null;
+    let refCustomAmountEdited = false;
+    let refSelectedOrderProduct = '';
+
+    function parseRefundVndInput(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      if (typeof val === 'number') {
+        if (!Number.isFinite(val)) return 0;
+        return val > 0 && val < 10000 ? Math.round(val * 1000) : Math.round(val);
+      }
+      const s = String(val).trim().replace(/\s+/g, '').replace(/đ|vnđ|vnd/gi, '');
+      if (!s) return 0;
+      const hasSeparator = /[.,]/.test(s);
+      const rawNum = parseFloat(s.replace(/\./g, '').replace(/,/g, ''));
+      if (!Number.isFinite(rawNum) || rawNum <= 0) return 0;
+      if (!hasSeparator && rawNum < 10000) return Math.round(rawNum * 1000);
+      return Math.round(rawNum);
+    }
+
+    function normalizeRefundRecord(r) {
+      const buyDate = parseDateToISO(r.buyDate || '');
+      const endDate = parseDateToISO(r.endDate || '');
+      const refundDate = parseDateToISO(r.refundDate || '') || getTodayISO();
+      const salePriceVnd = parseRefundVndInput(r.salePriceVnd ?? r.salePrice ?? 0);
+      const refundAmount = parseRefundVndInput(r.refundAmount ?? r.amount ?? 0);
+      return {
+        id: String(r.id || ('ref_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7))),
+        subject: String(r.subject || '').trim(),
+        product: String(r.product || '').trim(),
+        salePriceVnd,
+        buyDate,
+        endDate,
+        duration: String(r.duration || '').trim(),
+        totalDays: Math.max(0, Math.round(Number(r.totalDays) || 0)),
+        refundDate,
+        usedDays: Math.max(0, Math.round(Number(r.usedDays) || 0)),
+        refundAmount,
+        enabled: r.enabled !== false,
+        note: String(r.note || '').trim(),
+        orderRowNumber: r.orderRowNumber ? Number(r.orderRowNumber) : null,
+        updatedAt: String(r.updatedAt || new Date().toISOString().slice(0, 10)),
+      };
+    }
+
+    function loadRefundsState() {
+      try {
+        const raw = localStorage.getItem(REFUNDS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            refundsState = parsed.map((r) => normalizeRefundRecord(r || {}));
+          }
+        }
+      } catch (e) {
+        console.warn('Lỗi đọc mục hoàn tiền:', e);
+        refundsState = [];
+      }
+      updateRefundsBadges();
+      updateRefundToggleButtonsUI();
+    }
+
+    function saveRefundsLocal() {
+      try {
+        localStorage.setItem(REFUNDS_STORAGE_KEY, JSON.stringify(refundsState));
+      } catch (e) {
+        console.warn('Lỗi lưu mục hoàn tiền:', e);
+      }
+      updateRefundsBadges();
+    }
+
+    function updateRefundToggleButtonsUI() {
+      const on = Boolean(deductRefundsEnabled);
+      const kpiBtn = document.getElementById('btnKpiToggleRefunds');
+      if (kpiBtn) {
+        kpiBtn.textContent = on ? 'Trừ hoàn: BẬT' : 'Trừ hoàn: TẮT';
+        kpiBtn.style.borderColor = on ? 'var(--accent)' : 'var(--border)';
+        kpiBtn.style.color = on ? 'var(--accent)' : 'var(--muted)';
+        kpiBtn.style.background = on ? 'var(--accent-tint)' : 'var(--surface)';
+      }
+      const statsBtn = document.getElementById('btnStatsToggleRefunds');
+      if (statsBtn) {
+        statsBtn.textContent = on ? 'Trừ hoàn tiền: BẬT' : 'Trừ hoàn tiền: TẮT';
+        statsBtn.classList.toggle('accent-outline', on);
+      }
+      const mainBtn = document.getElementById('btnToggleDeductRefundsMain');
+      if (mainBtn) {
+        mainBtn.textContent = on ? 'Tính vào DT - Lợi nhuận: ĐANG BẬT' : 'Tính vào DT - Lợi nhuận: ĐANG TẮT';
+        mainBtn.classList.toggle('accent-outline', on);
+      }
+    }
+
+    function setDeductRefundsEnabled(nextVal) {
+      deductRefundsEnabled = Boolean(nextVal);
+      try {
+        localStorage.setItem(DEDUCT_REFUNDS_KEY, deductRefundsEnabled ? '1' : '0');
+      } catch (e) {}
+      updateRefundToggleButtonsUI();
+      renderAll();
+      showToast(deductRefundsEnabled
+        ? 'Đã BẬT tính mục hoàn tiền vào Doanh thu & Lợi nhuận!'
+        : 'Đã TẮT trừ mục hoàn tiền (hiển thị doanh thu & lợi nhuận gốc).');
+    }
+
+    function updateRefundsBadges() {
+      const total = refundsState.length;
+      const enabledList = refundsState.filter((r) => r.enabled !== false);
+      const disabledCount = total - enabledList.length;
+
+      const navBadge = document.getElementById('navRefundsBadge');
+      if (navBadge) navBadge.textContent = String(enabledList.length);
+      const wsBadge = document.getElementById('wsBadgeRefunds');
+      if (wsBadge) wsBadge.textContent = String(enabledList.length);
+
+      const fcAll = document.getElementById('refFcAll');
+      if (fcAll) fcAll.textContent = String(total);
+      const fcEn = document.getElementById('refFcEnabled');
+      if (fcEn) fcEn.textContent = String(enabledList.length);
+      const fcDis = document.getElementById('refFcDisabled');
+      if (fcDis) fcDis.textContent = String(disabledCount);
+    }
+
+    function renderRefundsTable() {
+      updateRefundsBadges();
+      updateRefundToggleButtonsUI();
+      const tbody = document.getElementById('refundsBody');
+      if (!tbody) return;
+
+      const q = (currentWorkspaceView === 'refunds' ? (document.getElementById('searchInput')?.value || '') : '').trim().toLowerCase();
+      const sortMode = document.getElementById('refSortSelect')?.value || 'newest';
+
+      let filtered = refundsState.filter((r) => {
+        if (activeRefFilter === 'enabled' && r.enabled === false) return false;
+        if (activeRefFilter === 'disabled' && r.enabled !== false) return false;
+        if (q) {
+          const hay = [r.subject, r.product, r.refundDate, r.buyDate, r.note, String(r.refundAmount)].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (sortMode === 'oldest') {
+        filtered = [...filtered].reverse();
+      } else if (sortMode === 'amountDesc') {
+        filtered = [...filtered].sort((a, b) => (b.refundAmount || 0) - (a.refundAmount || 0));
+      } else if (sortMode === 'amountAsc') {
+        filtered = [...filtered].sort((a, b) => (a.refundAmount || 0) - (b.refundAmount || 0));
+      } else {
+        filtered = [...filtered].sort((a, b) => (b.refundDate || '').localeCompare(a.refundDate || ''));
+      }
+
+      const enabledSum = refundsState.reduce((s, r) => s + (r.enabled !== false ? (r.refundAmount || 0) : 0), 0);
+      const metaEl = document.getElementById('refTableMeta');
+      if (metaEl) {
+        const statusText = deductRefundsEnabled
+          ? `Đang trừ -${enabledSum.toLocaleString('vi-VN')} đ vào Doanh thu & Lợi nhuận`
+          : `Đang TẮT trừ vào DT - Lãi (Tổng các khoản đang bật: ${enabledSum.toLocaleString('vi-VN')} đ)`;
+        metaEl.textContent = `Hiển thị ${filtered.length}/${refundsState.length} khoản · ${statusText}`;
+      }
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">${refundsState.length ? 'Không có khoản hoàn tiền nào khớp bộ lọc hiện tại.' : 'Mục hoàn tiền đang trống. Bấm "+ Thêm khoản hoàn tiền" hoặc tính từ chi tiết đơn hàng rồi bấm Lưu.'}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((r, idx) => {
+          const safeId = esc(r.id);
+          const isOn = r.enabled !== false;
+          const isActiveCalc = isOn && deductRefundsEnabled;
+          return `
+            <tr onclick="openRefundModal(null, '${safeId}')" style="${!isOn ? 'opacity:0.65;' : ''}">
+              <td class="c-center mono" style="color:var(--muted);font-weight:600;">${idx + 1}</td>
+              <td>
+                <div style="font-weight:600;color:var(--text);">${esc(r.subject || 'Khoản hoàn tiền')}</div>
+                <div style="display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap;">
+                  ${r.product ? productTagHtml(r.product, '') : ''}
+                  ${r.note ? `<span class="acc-sub-line" style="margin-top:0;max-width:200px;" title="${esc(r.note)}">${esc(r.note)}</span>` : ''}
+                </div>
+              </td>
+              <td>
+                <div class="mono" style="font-size:12.5px;font-weight:600;">${r.salePriceVnd ? `${r.salePriceVnd.toLocaleString('vi-VN')} đ` : '-'}</div>
+                <div class="acc-sub-line mono">${r.buyDate ? `Mua: ${formatDateShortVN(r.buyDate)}` : '-'}${r.totalDays ? ` · ${r.totalDays}N` : ''}</div>
+              </td>
+              <td>
+                <div class="mono" style="font-size:12.5px;font-weight:600;">${r.refundDate ? formatDateShortVN(r.refundDate) : '-'}</div>
+                <div class="acc-sub-line mono">Đã dùng: ${r.usedDays} ngày</div>
+              </td>
+              <td class="num mono" style="font-weight:700;color:${isActiveCalc ? 'var(--negative)' : 'var(--muted)'};">
+                -${(r.refundAmount || 0).toLocaleString('vi-VN')} đ
+              </td>
+              <td class="c-center">
+                <button type="button" class="pill ${isOn ? 'pos' : ''}" onclick="event.stopPropagation();toggleRefundItemEnabled('${safeId}')" style="cursor:pointer;border:0;" title="Bấm để bật hoặc tắt trừ khoản này vào Doanh thu & Lợi nhuận">
+                  ${isOn ? 'Bật (Đang trừ)' : 'Tắt (Không trừ)'}
+                </button>
+              </td>
+              <td class="c-actions-cell">
+                <div class="row-actions">
+                  <button type="button" class="btn text-btn" onclick="event.stopPropagation();openRefundModal(null, '${safeId}')" style="padding:0 6px;">Sửa</button>
+                  <button type="button" class="btn text-btn" onclick="event.stopPropagation();deleteRefundRecord('${safeId}')" style="color:var(--negative,#dc2626);padding:0 6px;">Xóa</button>
+                </div>
+              </td>
+            </tr>`;
+        })
+        .join('');
+    }
+
+    function setRefundFilterMode(mode) {
+      activeRefFilter = mode || 'all';
+      document.querySelectorAll('.f-card[data-ref-fcard]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.refFcard === activeRefFilter));
+      });
+      renderRefundsTable();
+    }
+
+    function toggleRefundItemEnabled(id) {
+      const idx = refundsState.findIndex((r) => r.id === id);
+      if (idx === -1) return;
+      refundsState[idx].enabled = !(refundsState[idx].enabled !== false);
+      refundsState[idx].updatedAt = getTodayISO();
+      saveRefundsLocal();
+      renderAll();
+      showToast(refundsState[idx].enabled
+        ? `Đã BẬT trừ khoản "${refundsState[idx].subject || 'Hoàn tiền'}" vào Doanh thu & Lợi nhuận!`
+        : `Đã TẮT trừ khoản "${refundsState[idx].subject || 'Hoàn tiền'}" khỏi Doanh thu & Lợi nhuận!`);
+      syncRefundsToSheet({ silent: true });
+    }
+
+    async function deleteRefundRecord(id) {
+      const rec = refundsState.find((r) => r.id === id);
+      if (!rec) return;
+      const confirmed = await showAppConfirm({
+        title: 'Xóa khoản hoàn tiền',
+        subtitle: rec.subject || formatDateShortVN(rec.refundDate),
+        message: `Bạn có chắc chắn muốn xóa khoản hoàn tiền "${rec.subject || 'Không tên'}" (${(rec.refundAmount || 0).toLocaleString('vi-VN')} đ) không?\n\nDoanh thu & Lợi nhuận sẽ tự tính lại ngay lập tức.`,
+        confirmText: 'Xác nhận xóa',
+        cancelText: 'Giữ lại',
+      });
+      if (!confirmed) return;
+
+      refundsState = refundsState.filter((r) => r.id !== id);
+      saveRefundsLocal();
+      closeRefundModal();
+      renderAll();
+      showToast('Đã xóa khoản hoàn tiền và cập nhật lại Doanh thu & Lợi nhuận!');
+      syncRefundsToSheet({ silent: true });
+    }
+
+    function exportRefundsBackup() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        app: 'quan-li-ban-hang',
+        version: 1,
+        deductRefundsEnabled,
+        refunds: refundsState,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `muc-hoan-tien-${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Đã xuất file backup gồm ${refundsState.length} khoản hoàn tiền!`);
+    }
+
+    function handleImportRefundsFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target?.result || '[]'));
+          const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.refunds) ? parsed.refunds : null);
+          if (!incoming) {
+            showToast('File backup không đúng định dạng JSON mục hoàn tiền!', true);
+            return;
+          }
+          const cleaned = incoming
+            .filter((r) => r && (Number(r.refundAmount) > 0 || String(r.subject || '').trim()))
+            .map((r) => normalizeRefundRecord(r));
+          if (!cleaned.length) {
+            showToast('File backup không có khoản hoàn tiền hợp lệ nào!', true);
+            return;
+          }
+          const confirmed = await showAppConfirm({
+            title: `Nhập ${cleaned.length} khoản hoàn tiền từ Backup`,
+            subtitle: file.name,
+            message: `Bạn muốn gộp ${cleaned.length} khoản hoàn tiền từ file "${file.name}" vào danh sách hiện tại (${refundsState.length} khoản) không?`,
+            confirmText: 'Nhập vào mục Hoàn tiền',
+            cancelText: 'Hủy',
+          });
+          if (!confirmed) return;
+
+          const byId = new Map(refundsState.map((r) => [r.id, r]));
+          for (const item of cleaned) {
+            byId.set(item.id, item);
+          }
+          refundsState = [...byId.values()];
+          saveRefundsLocal();
+          renderAll();
+          showToast(`Đã nhập ${cleaned.length} khoản hoàn tiền!`);
+          syncRefundsToSheet({ silent: true });
+        } catch (err) {
+          showToast(`Không đọc được file backup: ${err.message}`, true);
+        }
+      };
+      reader.readAsText(file, 'utf8');
+    }
+
+    async function syncRefundsToSheet({ silent = false } = {}) {
+      const btn = document.getElementById('btnPushRefundsToSheet');
+      if (!silent && btn) btn.disabled = true;
+      const gasUrl = (localStorage.getItem('qlbh_gas_url') || '').trim();
+
+      try {
+        if (!silent) {
+          showToast(`Đang đẩy ${refundsState.length} khoản hoàn tiền sang tab HoanTien trên Google Sheet...`);
+        }
+        if (gasUrl) {
+          const gasRes = await postToGas(gasUrl, { action: 'syncAllRefunds', refunds: refundsState });
+          if (gasRes && gasRes.ok) {
+            const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const syncStamp = document.getElementById('syncStamp');
+            if (syncStamp) syncStamp.textContent = `Web → Sheet: ${timeStr}`;
+            if (!silent) {
+              showToast(`Đã đẩy ${gasRes.totalSynced ?? refundsState.length} khoản hoàn tiền lên tab HoanTien thành công!`);
+            }
+            return gasRes;
+          }
+          const errText = String((gasRes && gasRes.error) || 'Lỗi đồng bộ Google Apps Script');
+          if (!silent) {
+            if (errText.includes('syncAllRefunds') || errText.includes('không hỗ trợ')) {
+              showToast('Hãy cập nhật mã GoogleAppsScript.js mới lên Apps Script (Triển khai bản mới) để tự động ghi tab HoanTien trên Google Sheet!', true);
+            } else {
+              showToast(`Lỗi đẩy mục Hoàn tiền lên Sheet: ${errText}`, true);
+            }
+          }
+          return gasRes;
+        }
+
+        const isGhPages = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
+        if (!isGhPages || localStorage.getItem('qlbh_backend_url')) {
+          const res = await callBackendApi('/api/refunds/sync-all', 'POST', { refunds: refundsState }, 10000);
+          if (res && res.ok) {
+            if (!silent) showToast(`Đã đẩy ${res.totalSynced ?? refundsState.length} khoản hoàn tiền lên tab HoanTien!`);
+            return res;
+          }
+        }
+
+        if (!silent) {
+          showToast('Chưa cấu hình Google Apps Script URL. Vui lòng dán link Web App để đẩy mục Hoàn tiền lên Google Sheet!', true);
+          openSecurityDrawer();
+        }
+        return null;
+      } catch (err) {
+        if (!silent) showToast(`Lỗi đồng bộ mục Hoàn tiền: ${err.message}`, true);
+        return null;
+      } finally {
+        if (!silent && btn) btn.disabled = false;
+      }
+    }
 
     function getRefundOrderSuggestions() {
       refOrderLookupMap.clear();
@@ -14561,9 +15242,17 @@
       };
     }
 
+    function updateRefActualAmountPreview() {
+      const inp = document.getElementById('refActualAmountInput');
+      const prev = document.getElementById('refActualAmountPreview');
+      if (!inp || !prev) return;
+      const vnd = parseRefundVndInput(inp.value);
+      prev.textContent = `${vnd.toLocaleString('vi-VN')} đ`;
+    }
+
     function recalculateRefundUI(source = 'auto') {
       const priceRaw = document.getElementById('refSalePriceInput')?.value.trim() || '';
-      const priceVnd = parseToVndAmount(priceRaw);
+      const priceVnd = parseRefundVndInput(priceRaw);
       const pricePreview = document.getElementById('refSalePricePreview');
       if (pricePreview) pricePreview.textContent = `${priceVnd.toLocaleString('vi-VN')} đ`;
 
@@ -14642,6 +15331,7 @@
       const lineTotalEl = document.getElementById('refLineTotal');
       const lineUsedEl = document.getElementById('refLineUsed');
       const lineRemainEl = document.getElementById('refLineRemain');
+      const actualInp = document.getElementById('refActualAmountInput');
 
       if (!calc.valid) {
         const msgMap = {
@@ -14666,6 +15356,10 @@
         if (lineTotalEl) lineTotalEl.textContent = '-';
         if (lineUsedEl) lineUsedEl.textContent = '-';
         if (lineRemainEl) lineRemainEl.textContent = '-';
+        if (actualInp && !refCustomAmountEdited) {
+          actualInp.value = '';
+          updateRefActualAmountPreview();
+        }
         return;
       }
 
@@ -14696,11 +15390,16 @@
         lineRemainEl.textContent = `${calc.remainingDays} ngày (${calc.refundExact.toLocaleString('vi-VN')} đ)`;
         lineRemainEl.style.color = calc.remainingDays > 0 ? 'var(--positive)' : 'var(--negative)';
       }
+      if (actualInp && !refCustomAmountEdited) {
+        actualInp.value = calc.refundExact > 0 ? String(calc.refundExact) : '0';
+        updateRefActualAmountPreview();
+      }
     }
 
     function populateRefundFromOrder(order) {
       if (!order) return;
       const todayISO = appState?.today || getTodayISO();
+      refSelectedOrderProduct = String(order.product || '').trim();
       const subjectParts = [order.customerName, order.product].filter(Boolean);
       document.getElementById('refSubjectInput').value = subjectParts.join(' - ');
       const priceVnd = parseToVndAmount(order.salePrice);
@@ -14716,26 +15415,61 @@
         document.getElementById('refEndDateInput').value = endISO;
       }
       document.getElementById('refUsedDateInput').value = todayISO;
+      refCustomAmountEdited = false;
       recalculateRefundUI(endISO ? 'endDate' : 'auto');
     }
 
-    function openRefundModal(order = null) {
+    function openRefundModal(order = null, refundId = null) {
       const backdrop = document.getElementById('refundModalBackdrop');
       if (!backdrop) return;
       const todayISO = appState?.today || getTodayISO();
       document.getElementById('refOrderSearchInput').value = '';
-      if (order) {
+      document.getElementById('refIdInput').value = '';
+      document.getElementById('refNoteInput').value = '';
+      document.getElementById('refEnabledCheckbox').checked = true;
+      document.getElementById('btnRefDeleteInModal').style.display = 'none';
+      document.getElementById('btnRefSaveRecord').textContent = '+ Lưu vào Mục Hoàn tiền';
+      document.getElementById('refundModalTitle').textContent = 'Tính & Ghi khoản Hoàn tiền';
+      refSelectedOrderProduct = '';
+      refCustomAmountEdited = false;
+
+      const existing = refundId ? refundsState.find((r) => r.id === refundId) : null;
+      if (existing) {
+        document.getElementById('refIdInput').value = existing.id;
+        document.getElementById('refSubjectInput').value = existing.subject || '';
+        document.getElementById('refSalePriceInput').value = existing.salePriceVnd ? String(existing.salePriceVnd) : '';
+        document.getElementById('refBuyDateInput').value = existing.buyDate || todayISO;
+        document.getElementById('refUsedDateInput').value = existing.refundDate || todayISO;
+        document.getElementById('refNoteInput').value = existing.note || '';
+        document.getElementById('refEnabledCheckbox').checked = existing.enabled !== false;
+        document.getElementById('btnRefDeleteInModal').style.display = 'inline-flex';
+        document.getElementById('btnRefSaveRecord').textContent = 'Lưu thay đổi hoàn tiền';
+        document.getElementById('refundModalTitle').textContent = `Sửa khoản hoàn · ${existing.subject || formatDateShortVN(existing.refundDate)}`;
+        refSelectedOrderProduct = existing.product || '';
+
+        const durSpec = parseDurationSpec(existing.duration || (existing.totalDays ? `${existing.totalDays} ngày` : '12'));
+        setRefDurationUnit(durSpec.unit === 'days' ? 'days' : 'months', durSpec.value > 0 ? durSpec.value : '');
+        if (existing.endDate) {
+          document.getElementById('refEndDateInput').value = existing.endDate;
+        }
+        refCustomAmountEdited = true;
+        document.getElementById('refActualAmountInput').value = existing.refundAmount ? String(existing.refundAmount) : '0';
+        updateRefActualAmountPreview();
+        recalculateRefundUI(existing.endDate ? 'endDate' : 'auto');
+      } else if (order) {
         populateRefundFromOrder(order);
       } else {
         document.getElementById('refSubjectInput').value = '';
         document.getElementById('refSalePriceInput').value = '';
         document.getElementById('refBuyDateInput').value = todayISO;
         document.getElementById('refUsedDateInput').value = todayISO;
+        document.getElementById('refActualAmountInput').value = '';
+        updateRefActualAmountPreview();
         setRefDurationUnit('months', 12);
         recalculateRefundUI('auto');
       }
       backdrop.hidden = false;
-      (order ? document.getElementById('refUsedDateInput') : document.getElementById('refSalePriceInput')).focus();
+      (existing || order ? document.getElementById('refActualAmountInput') : document.getElementById('refSalePriceInput')).focus();
     }
 
     function closeRefundModal() {
@@ -14743,7 +15477,62 @@
       if (backdrop) backdrop.hidden = true;
     }
 
-    // Bind Refund Calculator Events
+    function saveRefundRecordFromModal() {
+      const id = document.getElementById('refIdInput').value.trim();
+      const subject = document.getElementById('refSubjectInput').value.trim() || 'Khoản hoàn tiền khách';
+      const salePriceVnd = parseRefundVndInput(document.getElementById('refSalePriceInput').value);
+      const buyDate = document.getElementById('refBuyDateInput').value.trim();
+      const endDate = document.getElementById('refEndDateInput').value.trim();
+      const refundDate = document.getElementById('refUsedDateInput').value.trim() || getTodayISO();
+      const rawDur = document.getElementById('refDurationInput').value.trim();
+      const duration = rawDur ? (refDurationUnit === 'days' ? `${rawDur} ngày` : rawDur) : '';
+      const totalDays = lastRefundCalc?.totalDays || (buyDate && endDate ? Math.max(0, calculateDaysDiff(endDate, buyDate) || 0) : 0);
+      const usedDays = Math.max(0, Math.round(Number(document.getElementById('refUsedDaysInput').value) || 0));
+      const actualTyped = document.getElementById('refActualAmountInput').value.trim();
+      const refundAmount = actualTyped !== '' ? parseRefundVndInput(actualTyped) : (lastRefundCalc?.valid ? lastRefundCalc.refundExact : 0);
+      const note = document.getElementById('refNoteInput').value.trim();
+      const enabled = Boolean(document.getElementById('refEnabledCheckbox').checked);
+
+      if (refundAmount <= 0) {
+        showToast('Vui lòng nhập Số tiền hoàn thực tế lớn hơn 0 đ!', true);
+        return;
+      }
+
+      const record = normalizeRefundRecord({
+        id: id || ('ref_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
+        subject,
+        product: refSelectedOrderProduct,
+        salePriceVnd,
+        buyDate,
+        endDate,
+        duration,
+        totalDays,
+        refundDate,
+        usedDays,
+        refundAmount,
+        enabled,
+        note,
+        updatedAt: getTodayISO(),
+      });
+
+      if (id) {
+        const idx = refundsState.findIndex((r) => r.id === id);
+        if (idx !== -1) refundsState[idx] = record;
+        else refundsState.unshift(record);
+      } else {
+        refundsState.unshift(record);
+      }
+
+      saveRefundsLocal();
+      closeRefundModal();
+      renderAll();
+      showToast(id
+        ? `Đã cập nhật khoản hoàn "${record.subject}" (-${record.refundAmount.toLocaleString('vi-VN')} đ)!`
+        : `Đã lưu khoản hoàn "${record.subject}" (-${record.refundAmount.toLocaleString('vi-VN')} đ) vào Mục Hoàn tiền!`);
+      syncRefundsToSheet({ silent: true });
+    }
+
+    // Bind Refund Ledger & Calculator Events
     bindCustomCombobox('refOrderComboWrap', 'refOrderSearchInput', 'refOrderComboMenu', getRefundOrderSuggestions);
     document.getElementById('refOrderSearchInput')?.addEventListener('input', (e) => {
       const matched = refOrderLookupMap.get(e.target.value);
@@ -14753,10 +15542,33 @@
       }
     });
     document.getElementById('btnOpenRefundCalc')?.addEventListener('click', () => openRefundModal(null));
+    document.getElementById('btnTopNewRefund')?.addEventListener('click', () => openRefundModal(null));
+    document.getElementById('btnOpenNewRefundSection')?.addEventListener('click', () => openRefundModal(null));
     document.getElementById('navBtnRefundCalc')?.addEventListener('click', () => {
       document.getElementById('sidebar')?.classList.remove('open');
       openRefundModal(null);
     });
+    document.getElementById('btnKpiToggleRefunds')?.addEventListener('click', () => setDeductRefundsEnabled(!deductRefundsEnabled));
+    document.getElementById('btnStatsToggleRefunds')?.addEventListener('click', () => setDeductRefundsEnabled(!deductRefundsEnabled));
+    document.getElementById('btnToggleDeductRefundsMain')?.addEventListener('click', () => setDeductRefundsEnabled(!deductRefundsEnabled));
+    document.querySelectorAll('.f-card[data-ref-fcard]').forEach((btn) => {
+      btn.addEventListener('click', () => setRefundFilterMode(btn.dataset.refFcard));
+    });
+    document.getElementById('refSortSelect')?.addEventListener('change', renderRefundsTable);
+    document.getElementById('btnPushRefundsToSheet')?.addEventListener('click', () => syncRefundsToSheet({ silent: false }));
+    document.getElementById('btnExportRefunds')?.addEventListener('click', exportRefundsBackup);
+    document.getElementById('btnImportRefunds')?.addEventListener('click', () => {
+      const inp = document.getElementById('importRefundsFileInput');
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    });
+    document.getElementById('importRefundsFileInput')?.addEventListener('change', (e) => {
+      const file = e.target?.files?.[0];
+      if (file) handleImportRefundsFile(file);
+    });
+
     document.getElementById('btnDrawerRefund')?.addEventListener('click', () => {
       const rowNumber = Number(document.getElementById('eRowNumber')?.value || 0);
       const baseOrder = (appState.orders || []).find((x) => x.rowNumber === rowNumber) || {};
@@ -14821,6 +15633,27 @@
     });
     document.getElementById('refUsedDateInput')?.addEventListener('change', () => recalculateRefundUI('usedDate'));
     document.getElementById('refUsedDaysInput')?.addEventListener('input', () => recalculateRefundUI('usedDays'));
+    document.getElementById('refActualAmountInput')?.addEventListener('input', () => {
+      refCustomAmountEdited = true;
+      updateRefActualAmountPreview();
+    });
+    document.getElementById('btnRefUseExact')?.addEventListener('click', () => {
+      if (!lastRefundCalc || !lastRefundCalc.valid) return;
+      refCustomAmountEdited = false;
+      document.getElementById('refActualAmountInput').value = String(lastRefundCalc.refundExact);
+      updateRefActualAmountPreview();
+    });
+    document.getElementById('btnRefUseRounded')?.addEventListener('click', () => {
+      if (!lastRefundCalc || !lastRefundCalc.valid) return;
+      refCustomAmountEdited = true;
+      document.getElementById('refActualAmountInput').value = String(lastRefundCalc.refundRounded1k);
+      updateRefActualAmountPreview();
+    });
+    document.getElementById('btnRefSaveRecord')?.addEventListener('click', saveRefundRecordFromModal);
+    document.getElementById('btnRefDeleteInModal')?.addEventListener('click', () => {
+      const id = document.getElementById('refIdInput')?.value;
+      if (id) deleteRefundRecord(id);
+    });
 
     document.getElementById('btnRefCopyNumber')?.addEventListener('click', () => {
       if (!lastRefundCalc || !lastRefundCalc.valid) {
@@ -14853,6 +15686,7 @@
     });
 
     loadAccountsState();
+    loadRefundsState();
     initCustomDatePicker();
     loadOrders();
   </script>

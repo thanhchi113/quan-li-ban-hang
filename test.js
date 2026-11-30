@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const {
   ACCOUNTS_SHEET_NAME,
+  REFUNDS_SHEET_NAME,
   isoToSerialDate,
   parseSheetDate,
   addDaysISO,
@@ -13,6 +14,8 @@ const {
   sanitizeAccountCell,
   buildAccountsSheetOps,
   calculateProRataRefund,
+  summarizeRefundImpact,
+  buildRefundsSheetOps,
   hashPassword,
   verifyPassword,
   createSessionToken,
@@ -208,5 +211,59 @@ const refBeforeBuy = calculateProRataRefund({
 });
 assert.equal(refBeforeBuy.valid, false);
 assert.equal(refBeforeBuy.reason, 'used_before_buy');
+
+// 9. Refund ledger impact toggle & HoanTien sheet ops
+const sampleRefunds = [
+  {
+    id: 'r1',
+    refundDate: '2026-11-28',
+    subject: 'Minh Lý - Gemini Pro',
+    product: 'gemini',
+    salePriceVnd: 620000,
+    buyDate: '2026-08-07',
+    totalDays: 365,
+    usedDays: 115,
+    refundAmount: 425000,
+    enabled: true,
+    note: 'Hoàn theo ngày',
+    updatedAt: '2026-11-30',
+  },
+  {
+    id: 'r2',
+    refundDate: '2026-10-15',
+    subject: 'Khách B - Netflix',
+    product: 'netflix',
+    salePriceVnd: 150000,
+    buyDate: '2026-10-01',
+    totalDays: 30,
+    usedDays: 14,
+    refundAmount: 80000,
+    enabled: false,
+    note: 'Tạm tắt không trừ',
+    updatedAt: '2026-11-30',
+  },
+];
+const impOn = summarizeRefundImpact(sampleRefunds, { deductRefunds: true });
+assert.equal(impOn.totalCount, 2);
+assert.equal(impOn.totalRefundVnd, 505000);
+assert.equal(impOn.enabledCount, 1);
+assert.equal(impOn.enabledRefundVnd, 425000);
+assert.equal(impOn.appliedDeductionVnd, 425000);
+
+const impOff = summarizeRefundImpact(sampleRefunds, { deductRefunds: false });
+assert.equal(impOff.enabledRefundVnd, 425000);
+assert.equal(impOff.appliedDeductionVnd, 0);
+
+const impRange = summarizeRefundImpact(sampleRefunds, { deductRefunds: true, fromISO: '2026-11-01', toISO: '2026-11-30' });
+assert.equal(impRange.totalCount, 1);
+assert.equal(impRange.appliedDeductionVnd, 425000);
+
+const refOps = buildRefundsSheetOps(sampleRefunds);
+assert.equal(refOps.sheetName, REFUNDS_SHEET_NAME);
+assert.equal(refOps.rows.length, 2);
+assert.equal(refOps.ops[0].range, "'HoanTien'!A1:L3");
+assert.equal(refOps.ops[0].data[1][1], '28-11-2026');
+assert.equal(refOps.ops[0].data[1][9], 'Bật');
+assert.equal(refOps.ops[0].data[2][9], 'Tắt');
 
 console.log('ALL TESTS PASSED');

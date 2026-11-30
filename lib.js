@@ -6,6 +6,7 @@ const EXCEL_EPOCH_UTC = Date.UTC(1899, 11, 30);
 const MS_PER_DAY = 86400000;
 const ALLOWED_CHANNELS = new Set(['', 'Zalo', 'Facebook']);
 const ACCOUNTS_SHEET_NAME = 'KhoTaiKhoan';
+const REFUNDS_SHEET_NAME = 'HoanTien';
 
 function todayVN(now = new Date()) {
   const vn = new Date(now.getTime() + 7 * 3600 * 1000);
@@ -469,8 +470,81 @@ function calculateProRataRefund({
   };
 }
 
+function summarizeRefundImpact(refunds, { deductRefunds = true, fromISO = '', toISO = '' } = {}) {
+  const list = Array.isArray(refunds) ? refunds : [];
+  let totalCount = 0;
+  let totalRefundVnd = 0;
+  let enabledCount = 0;
+  let enabledRefundVnd = 0;
+
+  for (const r of list) {
+    if (!r) continue;
+    const amt = Math.max(0, Math.round(Number(r.refundAmount) || 0));
+    if (amt <= 0) continue;
+    const refDate = String(r.refundDate || '').trim();
+    if (fromISO && (!refDate || refDate < fromISO)) continue;
+    if (toISO && (!refDate || refDate > toISO)) continue;
+    totalCount += 1;
+    totalRefundVnd += amt;
+    if (r.enabled !== false) {
+      enabledCount += 1;
+      enabledRefundVnd += amt;
+    }
+  }
+
+  return {
+    totalCount,
+    totalRefundVnd,
+    enabledCount,
+    enabledRefundVnd,
+    appliedDeductionVnd: deductRefunds ? enabledRefundVnd : 0,
+  };
+}
+
+function buildRefundsSheetOps(refunds, sheetName = REFUNDS_SHEET_NAME) {
+  const headerRow = [
+    'STT',
+    'Ngày hoàn',
+    'Khách hàng / Gói',
+    'Mặt hàng',
+    'Giá mua gốc (VNĐ)',
+    'Ngày mua',
+    'Tổng ngày gói',
+    'Số ngày đã dùng',
+    'Số tiền hoàn (VNĐ)',
+    'Tính vào DT-Lãi',
+    'Ghi chú',
+    'Cập nhật lúc',
+  ];
+  const valid = (Array.isArray(refunds) ? refunds : []).filter(
+    (r) => r && (Math.round(Number(r.refundAmount) || 0) > 0 || String(r.subject || '').trim() !== '')
+  );
+  const rows = valid.map((r, idx) => [
+    String(idx + 1),
+    sanitizeAccountCell(formatAccountDateVN(r.refundDate)),
+    sanitizeAccountCell(r.subject),
+    sanitizeAccountCell(r.product),
+    sanitizeAccountCell(r.salePriceVnd ? String(Math.round(Number(r.salePriceVnd) || 0)) : ''),
+    sanitizeAccountCell(formatAccountDateVN(r.buyDate)),
+    sanitizeAccountCell(r.totalDays ? String(r.totalDays) : ''),
+    sanitizeAccountCell(r.usedDays !== undefined && r.usedDays !== null && r.usedDays !== '' ? String(r.usedDays) : ''),
+    sanitizeAccountCell(r.refundAmount ? String(Math.round(Number(r.refundAmount) || 0)) : '0'),
+    r.enabled !== false ? 'Bật' : 'Tắt',
+    sanitizeAccountCell(r.note),
+    sanitizeAccountCell(r.updatedAt || ''),
+  ]);
+  const matrix = [headerRow, ...rows];
+  return {
+    sheetName,
+    headerRow,
+    rows,
+    ops: [{ op: 'write', range: `'${sheetName}'!A1:L${matrix.length}`, data: matrix }],
+  };
+}
+
 module.exports = {
   ACCOUNTS_SHEET_NAME,
+  REFUNDS_SHEET_NAME,
   todayVN,
   isoToSerialDate,
   formatISOToVN,
@@ -484,6 +558,8 @@ module.exports = {
   sanitizeAccountCell,
   buildAccountsSheetOps,
   calculateProRataRefund,
+  summarizeRefundImpact,
+  buildRefundsSheetOps,
   hashPassword,
   verifyPassword,
   createSessionToken,

@@ -20,6 +20,7 @@
 
 const SHEET_NAME = 'Trang tính1';
 const ACCOUNTS_SHEET_NAME = 'KhoTaiKhoan';
+const REFUNDS_SHEET_NAME = 'HoanTien';
 
 function getSpreadsheet() {
   return SpreadsheetApp.getActiveSpreadsheet();
@@ -63,6 +64,12 @@ function doPost(e) {
     if (action === 'syncAllAccounts') {
       const accounts = Array.isArray(payload.accounts) ? payload.accounts : [];
       const result = syncAllAccounts(accounts);
+      return jsonResponse({ ok: true, ...result });
+    }
+
+    if (action === 'syncAllRefunds') {
+      const refunds = Array.isArray(payload.refunds) ? payload.refunds : [];
+      const result = syncAllRefunds(refunds);
       return jsonResponse({ ok: true, ...result });
     }
 
@@ -370,6 +377,78 @@ function syncAllAccounts(accounts) {
     totalSynced: matrix.length,
     sheetName: ACCOUNTS_SHEET_NAME,
     message: 'Đã đồng bộ ' + matrix.length + ' tài khoản lên tab ' + ACCOUNTS_SHEET_NAME + '!'
+  };
+}
+
+function getOrCreateRefundsSheet() {
+  const ss = getSpreadsheet();
+  let sheet = ss.getSheetByName(REFUNDS_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(REFUNDS_SHEET_NAME);
+  }
+  const headers = [[
+    'STT',
+    'Ngày hoàn',
+    'Khách hàng / Gói',
+    'Mặt hàng',
+    'Giá mua gốc (VNĐ)',
+    'Ngày mua',
+    'Tổng ngày gói',
+    'Số ngày đã dùng',
+    'Số tiền hoàn (VNĐ)',
+    'Tính vào DT-Lãi',
+    'Ghi chú',
+    'Cập nhật lúc'
+  ]];
+  const headerRange = sheet.getRange(1, 1, 1, 12);
+  headerRange.setValues(headers);
+  headerRange.setFontWeight('bold');
+  headerRange.setBackground('#fef2f2');
+  sheet.setFrozenRows(1);
+  return sheet;
+}
+
+function syncAllRefunds(refunds) {
+  const sheet = getOrCreateRefundsSheet();
+  const valid = (Array.isArray(refunds) ? refunds : []).filter(function (r) {
+    return r && (Number(r.refundAmount) > 0 || String(r.subject || '').trim());
+  });
+
+  const matrix = [];
+  for (let i = 0; i < valid.length; i++) {
+    const r = valid[i];
+    matrix.push([
+      String(i + 1),
+      r.refundDate ? formatDateVN(r.refundDate) : '',
+      String(r.subject || ''),
+      String(r.product || ''),
+      r.salePriceVnd ? String(Math.round(Number(r.salePriceVnd) || 0)) : '',
+      r.buyDate ? formatDateVN(r.buyDate) : '',
+      r.totalDays ? String(r.totalDays) : '',
+      r.usedDays !== undefined && r.usedDays !== null && r.usedDays !== '' ? String(r.usedDays) : '',
+      r.refundAmount ? String(Math.round(Number(r.refundAmount) || 0)) : '0',
+      r.enabled !== false ? 'Bật' : 'Tắt',
+      String(r.note || ''),
+      String(r.updatedAt || '')
+    ]);
+  }
+
+  if (matrix.length > 0) {
+    const dataRange = sheet.getRange(2, 1, matrix.length, 12);
+    dataRange.setNumberFormat('@');
+    dataRange.setValues(matrix);
+  }
+
+  const lastRow = sheet.getLastRow();
+  const writtenEndRow = 1 + matrix.length;
+  if (lastRow > writtenEndRow) {
+    sheet.getRange(writtenEndRow + 1, 1, lastRow - writtenEndRow, 12).clearContent();
+  }
+
+  return {
+    totalSynced: matrix.length,
+    sheetName: REFUNDS_SHEET_NAME,
+    message: 'Đã đồng bộ ' + matrix.length + ' khoản hoàn tiền lên tab ' + REFUNDS_SHEET_NAME + '!'
   };
 }
 
