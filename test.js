@@ -121,16 +121,48 @@ assert.equal(sanitizeAccountCell('JBSWY3DPEHPK3PXP'), 'JBSWY3DPEHPK3PXP');
 assert.equal(sanitizeAccountCell('   '), '');
 
 const accOps = buildAccountsSheetOps([
-  { service: 'Gmail', username: 'test@gmail.com', password: '048291', twoFa: 'JBSWY3DPEHPK3PXP', note: 'Mail phụ', updatedAt: '2026-11-26' },
-  { service: '', username: '', password: '', twoFa: '', note: '' },
-  { service: 'ChatGPT', username: 'plus@example.com', password: '=Pass@123', twoFa: '', note: 'Team', updatedAt: '2026-11-26' },
+  {
+    service: 'Gemini',
+    tier: 'Pro',
+    username: 'badaoqn255@gmail.com',
+    password: '048291',
+    twoFa: 'JBSWY3DPEHPK3PXP',
+    activatedAt: '2026-08-07',
+    duration: '12',
+    expiresAt: '2027-08-07',
+    familyMembers: 'Hồng Thủy, Kiệt Võ',
+    note: 'Nhóm chính',
+    updatedAt: '2026-11-26',
+  },
+  { service: '', tier: '', username: '', password: '', twoFa: '', activatedAt: '', duration: '', expiresAt: '', familyMembers: '', note: '' },
+  {
+    service: 'ChatGPT',
+    tier: 'Plus',
+    username: 'plus@example.com',
+    password: '=Pass@123',
+    twoFa: '',
+    activatedAt: '2026-11-01',
+    duration: '30 ngày',
+    expiresAt: '2026-12-01',
+    familyMembers: '',
+    note: 'Team',
+    updatedAt: '2026-11-26',
+  },
 ]);
 assert.equal(accOps.sheetName, ACCOUNTS_SHEET_NAME);
 assert.equal(accOps.rows.length, 2);
-assert.equal(accOps.ops[0].range, "'KhoTaiKhoan'!A1:G3");
-assert.equal(accOps.ops[0].data[0][4], 'Chuỗi 2FA');
+assert.equal(accOps.ops[0].range, "'KhoTaiKhoan'!A1:L3");
+assert.equal(accOps.ops[0].data[0][2], 'Hạng TK');
+assert.equal(accOps.ops[0].data[0][5], 'Chuỗi 2FA');
+assert.equal(accOps.ops[0].data[0][9], 'Nhóm gia đình');
 assert.equal(accOps.ops[0].data[1][0], '1');
-assert.equal(accOps.ops[0].data[1][3], "'048291");
-assert.equal(accOps.ops[0].data[2][3], "'=Pass@123");
+assert.equal(accOps.ops[0].data[1][2], 'Pro');
+assert.equal(accOps.ops[0].data[1][4], "'048291");
+assert.equal(accOps.ops[0].data[1][6], "'07-08-2026");
+assert.equal(accOps.ops[0].data[1][7], '12 tháng');
+assert.equal(accOps.ops[0].data[1][8], "'07-08-2027");
+assert.equal(accOps.ops[0].data[1][9], 'Hồng Thủy, Kiệt Võ');
+assert.equal(accOps.ops[0].data[2][4], "'=Pass@123");
+assert.equal(accOps.ops[0].data[2][7], '30 ngày');
 
 console.log('ALL TESTS PASSED');

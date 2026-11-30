@@ -294,8 +294,21 @@ function getOrCreateAccountsSheet() {
   if (!sheet) {
     sheet = ss.insertSheet(ACCOUNTS_SHEET_NAME);
   }
-  const headers = [['STT', 'Dịch vụ', 'Tài khoản', 'Mật khẩu', 'Chuỗi 2FA', 'Ghi chú', 'Cập nhật lúc']];
-  const headerRange = sheet.getRange(1, 1, 1, 7);
+  const headers = [[
+    'STT',
+    'Dịch vụ',
+    'Hạng TK',
+    'Tài khoản',
+    'Mật khẩu',
+    'Chuỗi 2FA',
+    'Ngày kích hoạt',
+    'Thời gian sử dụng',
+    'Ngày hết hạn',
+    'Nhóm gia đình',
+    'Ghi chú',
+    'Cập nhật lúc'
+  ]];
+  const headerRange = sheet.getRange(1, 1, 1, 12);
   headerRange.setValues(headers);
   headerRange.setFontWeight('bold');
   headerRange.setBackground('#eef2ff');
@@ -308,9 +321,14 @@ function syncAllAccounts(accounts) {
   const valid = (Array.isArray(accounts) ? accounts : []).filter(function (a) {
     return a && (
       String(a.service || '').trim() ||
+      String(a.tier || '').trim() ||
       String(a.username || '').trim() ||
       String(a.password || '').trim() ||
       String(a.twoFa || '').trim() ||
+      String(a.activatedAt || '').trim() ||
+      String(a.duration || '').trim() ||
+      String(a.expiresAt || '').trim() ||
+      String(a.familyMembers || '').trim() ||
       String(a.note || '').trim()
     );
   });
@@ -318,19 +336,26 @@ function syncAllAccounts(accounts) {
   const matrix = [];
   for (let i = 0; i < valid.length; i++) {
     const a = valid[i];
+    const rawDur = String(a.duration || '').trim();
+    const durLabel = rawDur ? (/^\d+$/.test(rawDur) ? rawDur + ' tháng' : rawDur) : '';
     matrix.push([
       String(i + 1),
       String(a.service || ''),
+      String(a.tier || ''),
       String(a.username || ''),
       String(a.password || ''),
       String(a.twoFa || ''),
+      a.activatedAt ? formatDateVN(a.activatedAt) : '',
+      durLabel,
+      a.expiresAt ? formatDateVN(a.expiresAt) : '',
+      String(a.familyMembers || ''),
       String(a.note || ''),
       String(a.updatedAt || '')
     ]);
   }
 
   if (matrix.length > 0) {
-    const dataRange = sheet.getRange(2, 1, matrix.length, 7);
+    const dataRange = sheet.getRange(2, 1, matrix.length, 12);
     dataRange.setNumberFormat('@');
     dataRange.setValues(matrix);
   }
@@ -338,7 +363,7 @@ function syncAllAccounts(accounts) {
   const lastRow = sheet.getLastRow();
   const writtenEndRow = 1 + matrix.length;
   if (lastRow > writtenEndRow) {
-    sheet.getRange(writtenEndRow + 1, 1, lastRow - writtenEndRow, 7).clearContent();
+    sheet.getRange(writtenEndRow + 1, 1, lastRow - writtenEndRow, 12).clearContent();
   }
 
   return {

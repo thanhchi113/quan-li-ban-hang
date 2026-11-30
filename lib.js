@@ -321,23 +321,61 @@ function sanitizeAccountCell(val) {
   return s;
 }
 
+function formatAccountDuration(val) {
+  const s = String(val ?? '').trim();
+  if (!s) return '';
+  return /^\d+$/.test(s) ? `${s} tháng` : s;
+}
+
+function formatAccountDateVN(val) {
+  const s = String(val ?? '').trim();
+  if (!s) return '';
+  const iso = parseSheetDate(s);
+  return iso ? formatISOToVN(iso) : s;
+}
+
 function buildAccountsSheetOps(accounts, sheetName = ACCOUNTS_SHEET_NAME) {
-  const headerRow = ['STT', 'Dịch vụ', 'Tài khoản', 'Mật khẩu', 'Chuỗi 2FA', 'Ghi chú', 'Cập nhật lúc'];
+  const headerRow = [
+    'STT',
+    'Dịch vụ',
+    'Hạng TK',
+    'Tài khoản',
+    'Mật khẩu',
+    'Chuỗi 2FA',
+    'Ngày kích hoạt',
+    'Thời gian sử dụng',
+    'Ngày hết hạn',
+    'Nhóm gia đình',
+    'Ghi chú',
+    'Cập nhật lúc',
+  ];
   const valid = (Array.isArray(accounts) ? accounts : []).filter(
     (a) =>
       a &&
-      (String(a.service || '').trim() ||
-        String(a.username || '').trim() ||
-        String(a.password || '').trim() ||
-        String(a.twoFa || '').trim() ||
-        String(a.note || '').trim())
+      [
+        a.service,
+        a.tier,
+        a.username,
+        a.password,
+        a.twoFa,
+        a.activatedAt,
+        a.duration,
+        a.expiresAt,
+        a.familyMembers,
+        a.note,
+      ].some((v) => String(v || '').trim() !== '')
   );
   const rows = valid.map((a, idx) => [
     String(idx + 1),
     sanitizeAccountCell(a.service),
+    sanitizeAccountCell(a.tier),
     sanitizeAccountCell(a.username),
     sanitizeAccountCell(a.password),
     sanitizeAccountCell(a.twoFa),
+    sanitizeAccountCell(formatAccountDateVN(a.activatedAt)),
+    sanitizeAccountCell(formatAccountDuration(a.duration)),
+    sanitizeAccountCell(formatAccountDateVN(a.expiresAt)),
+    sanitizeAccountCell(a.familyMembers),
     sanitizeAccountCell(a.note),
     sanitizeAccountCell(a.updatedAt || ''),
   ]);
@@ -346,7 +384,7 @@ function buildAccountsSheetOps(accounts, sheetName = ACCOUNTS_SHEET_NAME) {
     sheetName,
     headerRow,
     rows,
-    ops: [{ op: 'write', range: `'${sheetName}'!A1:G${matrix.length}`, data: matrix }],
+    ops: [{ op: 'write', range: `'${sheetName}'!A1:L${matrix.length}`, data: matrix }],
   };
 }
 

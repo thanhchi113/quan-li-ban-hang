@@ -25,7 +25,7 @@ Hệ thống quản lý bán hàng online, theo dõi gia hạn dịch vụ, đ�
    - Thống kê tự động đếm số đơn hàng theo ngày hoặc theo khoảng thời gian tùy chọn.
 
 3. **Kho lưu trữ Tài khoản, Mật khẩu & 2FA:**
-   - Tab riêng **Kho tài khoản & 2FA** để lưu Dịch vụ, Tài khoản, Mật khẩu, Chuỗi 2FA gốc và Ghi chú ngay sau cổng đăng nhập Web.
+   - Tab riêng **Kho tài khoản & 2FA** để lưu Dịch vụ, Hạng tài khoản (`Pro`, `Plus`, `Family`...), Tài khoản, Mật khẩu, Chuỗi 2FA gốc, Ngày kích hoạt, Thời gian sử dụng / Ngày hết hạn, Thành viên nhóm gia đình (tự gợi ý từ Mail Fam đơn hàng) và Ghi chú ngay sau cổng đăng nhập Web.
    - Che mặc định mật khẩu & 2FA trên bảng, hỗ trợ Hiện/Ẩn và Copy 1 chạm, kèm **Xuất / Nhập Backup (.json)**.
    - Đồng bộ **1 chiều Web → Google Sheet** sang tab riêng `KhoTaiKhoan` khi cập nhật [`GoogleAppsScript.js`](GoogleAppsScript.js).
 

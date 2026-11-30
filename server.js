@@ -831,7 +831,7 @@ const server = http.createServer(async (req, res) => {
             'mutate',
             'clear',
             SPREADSHEET_ID,
-            `'${ACCOUNTS_SHEET_NAME}'!A${2 + rows.length}:G1000`,
+            `'${ACCOUNTS_SHEET_NAME}'!A${2 + rows.length}:L1000`,
           ]);
         } catch (err) {
           throw new Error(

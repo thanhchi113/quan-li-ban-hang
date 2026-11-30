@@ -2554,19 +2554,49 @@
     }
 
     /* Account & 2FA Vault */
-    .filter-cards.acc-filter-cards {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
     table.acc-table {
-      min-width: 860px;
+      min-width: 980px;
     }
-    col.ca-stt { width: 52px; }
+    col.ca-stt { width: 46px; }
     col.ca-srv { width: 14%; }
-    col.ca-user { width: 22%; }
-    col.ca-pass { width: 18%; }
-    col.ca-2fa { width: 20%; }
-    col.ca-note { width: 15%; }
-    col.ca-act { width: 148px; }
+    col.ca-user { width: 18%; }
+    col.ca-pass { width: 14%; }
+    col.ca-2fa { width: 14%; }
+    col.ca-time { width: 16%; }
+    col.ca-fam { width: 15%; }
+    col.ca-act { width: 138px; }
+    .acc-tier-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--pill-info-bg);
+      color: var(--pill-info-ink);
+      white-space: nowrap;
+    }
+    .acc-sub-line {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 3px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .acc-fam-wrap {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+    .acc-fam-preview {
+      font-size: 12px;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .acc-secret-wrap {
       display: flex;
       align-items: center;
@@ -3367,7 +3397,7 @@
         <section class="panel" id="accountVaultSection" style="display:none;">
           <div class="panel-head" style="gap:12px;">
             <div>
-              <h2>Kho lưu trữ Tài khoản, Mật khẩu &amp; 2FA (Web → Tab KhoTaiKhoan)</h2>
+              <h2>Kho lưu trữ Tài khoản, Gói cước, Nhóm gia đình &amp; 2FA (Web → Tab KhoTaiKhoan)</h2>
               <span class="panel-meta" id="accTableMeta">Hiển thị 0 tài khoản · Lưu trên Web &amp; đẩy 1 chiều sang tab KhoTaiKhoan trên Google Sheet</span>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -3396,6 +3426,14 @@
               <span class="f-card-label">Tất cả tài khoản</span>
               <span class="f-card-val mono" id="accFcAll">0</span>
             </button>
+            <button type="button" class="f-card" data-acc-fcard="hasFam" aria-pressed="false">
+              <span class="f-card-label">Có nhóm gia đình</span>
+              <span class="f-card-val mono" id="accFcHasFam">0</span>
+            </button>
+            <button type="button" class="f-card" data-acc-fcard="expiring" aria-pressed="false">
+              <span class="f-card-label">Sắp / Đã hết hạn (≤30N)</span>
+              <span class="f-card-val mono" id="accFcExpiring">0</span>
+            </button>
             <button type="button" class="f-card" data-acc-fcard="has2fa" aria-pressed="false">
               <span class="f-card-label">Có chuỗi 2FA</span>
               <span class="f-card-val mono" id="accFcHas2fa">0</span>
@@ -3411,8 +3449,13 @@
               <select id="accServiceSelect" class="select-control" aria-label="Lọc theo dịch vụ">
                 <option value="all">Tất cả dịch vụ (0)</option>
               </select>
+              <select id="accTierSelect" class="select-control" aria-label="Lọc theo hạng tài khoản">
+                <option value="all">Tất cả hạng TK</option>
+              </select>
               <select id="accSortSelect" class="select-control" aria-label="Sắp xếp kho tài khoản">
                 <option value="updatedDesc">Thứ tự: Mới cập nhật nhất</option>
+                <option value="expSoon">Hạn dùng: Gần hết hạn nhất</option>
+                <option value="actDesc">Kích hoạt: Mới nhất trước</option>
                 <option value="oldest">Thứ tự: Cũ nhất trước</option>
                 <option value="serviceAsc">Dịch vụ: A → Z</option>
                 <option value="userAsc">Tài khoản: A → Z</option>
@@ -3433,17 +3476,19 @@
                 <col class="ca-user" />
                 <col class="ca-pass" />
                 <col class="ca-2fa" />
-                <col class="ca-note" />
+                <col class="ca-time" />
+                <col class="ca-fam" />
                 <col class="ca-act" />
               </colgroup>
               <thead>
                 <tr>
                   <th class="c-center">STT</th>
-                  <th>Dịch vụ</th>
+                  <th>Dịch vụ &amp; Hạng</th>
                   <th>Tài khoản</th>
                   <th>Mật khẩu</th>
                   <th>Chuỗi 2FA gốc</th>
-                  <th>Ghi chú</th>
+                  <th>Kích hoạt &amp; Thời hạn</th>
+                  <th>Nhóm gia đình</th>
                   <th class="num" style="padding-right:14px;">Thao tác</th>
                 </tr>
               </thead>
@@ -3852,7 +3897,7 @@
 
   <!-- ACCOUNT, PASSWORD & 2FA VAULT DRAWER MODAL -->
   <div class="drawer-backdrop" id="accountModalBackdrop" hidden>
-    <aside class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="accModalTitle" style="width:620px;">
+    <aside class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="accModalTitle">
       <header class="drawer-head">
         <div class="composer-head-left">
           <div class="composer-head-badge">
@@ -3870,13 +3915,13 @@
         <button type="button" class="win-btn" id="btnCloseAccModal" aria-label="Đóng">×</button>
       </header>
 
-      <form id="accountForm" class="drawer-body">
+      <form id="accountForm" class="drawer-body" style="display:grid;gap:12px;">
         <input type="hidden" id="accIdInput" />
 
-        <div class="composer-section" style="grid-template-columns:1fr;">
+        <div class="composer-section">
           <div class="composer-sec-head">
-            <span class="composer-sec-title">1. Dịch vụ &amp; Thông tin đăng nhập</span>
-            <span class="panel-meta" style="font-size:11.5px;">Chọn nhanh hoặc tự gõ tên dịch vụ</span>
+            <span class="composer-sec-title">1. Dịch vụ, Hạng gói &amp; Thông tin đăng nhập</span>
+            <span class="panel-meta" style="font-size:11.5px;">Chọn nhanh hoặc tự gõ tên dịch vụ &amp; hạng</span>
           </div>
 
           <div class="field">
@@ -3900,6 +3945,26 @@
           </div>
 
           <div class="field">
+            <label for="accTierInput"><span>Hạng tài khoản / Gói</span></label>
+            <div class="combo-wrap" id="accTierComboWrap">
+              <input id="accTierInput" placeholder="Pro, Plus, Ultra, Family, Team..." autocomplete="off" />
+              <svg class="combo-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              <div class="combo-menu" id="accTierComboMenu"></div>
+            </div>
+            <div class="chip-row">
+              <button type="button" class="mini-chip" data-acctier="Pro">Pro</button>
+              <button type="button" class="mini-chip" data-acctier="Plus">Plus</button>
+              <button type="button" class="mini-chip" data-acctier="Ultra">Ultra</button>
+              <button type="button" class="mini-chip" data-acctier="Family">Family</button>
+              <button type="button" class="mini-chip" data-acctier="Team">Team</button>
+              <button type="button" class="mini-chip" data-acctier="Premium">Premium</button>
+              <button type="button" class="mini-chip" data-acctier="Business">Business</button>
+              <button type="button" class="mini-chip" data-acctier="Edu">Edu</button>
+              <button type="button" class="mini-chip" data-acctier="Free">Free</button>
+            </div>
+          </div>
+
+          <div class="field">
             <label for="accUsernameInput" style="display:flex;justify-content:space-between;align-items:center;">
               <span>Tài khoản / Email *</span>
               <button type="button" class="acc-mini-btn" id="btnAccCopyUserField">Copy</button>
@@ -3918,17 +3983,77 @@
             <input id="accPasswordInput" type="password" class="mono" placeholder="Nhập mật khẩu tài khoản..." autocomplete="new-password" />
           </div>
 
-          <div class="field">
+          <div class="field f-full">
             <label for="accTwoFaInput" style="display:flex;justify-content:space-between;align-items:center;">
               <span>Chuỗi 2FA gốc</span>
               <button type="button" class="acc-mini-btn" id="btnAccCopy2FaField">Copy</button>
             </label>
             <input id="accTwoFaInput" class="mono" placeholder="Nhập chuỗi secret 2FA hoặc mã dự phòng..." autocomplete="off" />
           </div>
+        </div>
+
+        <div class="composer-section">
+          <div class="composer-sec-head">
+            <span class="composer-sec-title">2. Thời hạn kích hoạt &amp; Nhóm gia đình (nếu có)</span>
+            <div class="dur-unit-switch" role="group" aria-label="Đơn vị thời gian sử dụng">
+              <button type="button" class="dur-unit-btn active" data-accdur-unit="months" id="accUnitMonthsBtn">Theo tháng</button>
+              <button type="button" class="dur-unit-btn" data-accdur-unit="days" id="accUnitDaysBtn">Theo ngày</button>
+            </div>
+          </div>
 
           <div class="field">
-            <label for="accNoteInput"><span>Ghi chú</span></label>
-            <textarea id="accNoteInput" rows="3" placeholder="Mail khôi phục, SĐT, hạn dùng, ghi chú thêm..."></textarea>
+            <label for="accActivatedAtInput"><span>Thời gian kích hoạt</span></label>
+            <input id="accActivatedAtInput" type="date" class="mono" />
+          </div>
+
+          <div class="field">
+            <label for="accDurationInput">
+              <span id="accDurationLabelText">Thời gian sử dụng (Tháng)</span>
+              <span class="mono" id="accDurationHint" style="color:var(--accent);font-size:11px;">Tùy chọn</span>
+            </label>
+            <div class="dur-input-wrap">
+              <input id="accDurationInput" type="number" class="mono" min="1" max="3650" placeholder="VD: 12" />
+              <span class="dur-unit-suffix" id="accDurUnitSuffix">tháng</span>
+            </div>
+            <div class="chip-row" id="accMonthChips">
+              <button type="button" class="mini-chip" data-accm="1" data-accunit="months">1 tháng</button>
+              <button type="button" class="mini-chip" data-accm="3" data-accunit="months">3 tháng</button>
+              <button type="button" class="mini-chip" data-accm="6" data-accunit="months">6 tháng</button>
+              <button type="button" class="mini-chip" data-accm="12" data-accunit="months">12 tháng</button>
+              <button type="button" class="mini-chip" data-accm="18" data-accunit="months">18 tháng</button>
+              <button type="button" class="mini-chip" data-accm="24" data-accunit="months">24 tháng</button>
+            </div>
+            <div class="chip-row" id="accDayChips" style="display:none;">
+              <button type="button" class="mini-chip" data-accm="7" data-accunit="days">7 ngày</button>
+              <button type="button" class="mini-chip" data-accm="14" data-accunit="days">14 ngày</button>
+              <button type="button" class="mini-chip" data-accm="30" data-accunit="days">30 ngày</button>
+              <button type="button" class="mini-chip" data-accm="60" data-accunit="days">60 ngày</button>
+              <button type="button" class="mini-chip" data-accm="90" data-accunit="days">90 ngày</button>
+            </div>
+          </div>
+
+          <div class="field f-full">
+            <label for="accExpiresAtInput">
+              <span>Ngày hết hạn (Tự tính theo Ngày kích hoạt + Thời gian sử dụng, hoặc chọn riêng)</span>
+              <span class="mono" style="color:var(--positive);font-weight:700;" id="accPreviewEnd">-</span>
+            </label>
+            <input id="accExpiresAtInput" type="date" class="mono" />
+          </div>
+
+          <div class="field f-full">
+            <label for="accFamilyInput" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>Thành viên nhóm gia đình (nếu có) <span class="mono" id="accFamilyCountBadge" style="color:var(--accent);font-weight:700;"></span></span>
+              <span style="display:inline-flex;gap:6px;">
+                <button type="button" class="acc-mini-btn" id="btnAccSyncFamFromOrders" style="display:none;color:var(--accent);border-color:var(--accent);">+ Lấy từ Mail Fam</button>
+                <button type="button" class="acc-mini-btn" id="btnAccCopyFamilyField">Copy</button>
+              </span>
+            </label>
+            <textarea id="accFamilyInput" rows="3" placeholder="Mỗi dòng 1 người hoặc ngăn cách bằng dấu phẩy (VD: Hồng Thủy - susucarot73@gmail.com)... Để trống nếu không có nhóm gia đình."></textarea>
+          </div>
+
+          <div class="field f-full">
+            <label for="accNoteInput"><span>Ghi chú bổ sung</span></label>
+            <textarea id="accNoteInput" rows="2" placeholder="Mail khôi phục, SĐT đăng ký, ghi chú thêm..."></textarea>
           </div>
         </div>
       </form>
@@ -9618,7 +9743,7 @@
       if (btnTopNewAccount) btnTopNewAccount.style.display = isAccountsView ? '' : 'none';
       if (searchInputEl) {
         searchInputEl.placeholder = isAccountsView
-          ? 'Tìm dịch vụ, tài khoản, 2FA, ghi chú...'
+          ? 'Tìm dịch vụ, hạng (Pro...), tài khoản, thành viên gia đình, 2FA, ghi chú...'
           : 'Tìm khách hàng, mặt hàng, SĐT, email, ghi chú...';
       }
 
@@ -13172,7 +13297,9 @@
         'cBuyDate',
         'cCustomEnd',
         'eBuyDate',
-        'eCustomEnd'
+        'eCustomEnd',
+        'accActivatedAtInput',
+        'accExpiresAtInput'
       ];
 
       targetIds.forEach((id) => {
@@ -13325,13 +13452,94 @@
     }
 
     // =========================================================================
-    // KHO LƯU TRỮ TÀI KHOẢN, MẬT KHẨU & 2FA (WEB -> TAB KhoTaiKhoan TRÊN SHEET)
+    // KHO LƯU TRỮ TÀI KHOẢN, GÓI CƯỚC, NHÓM GIA ĐÌNH & 2FA (WEB -> TAB KhoTaiKhoan)
     // =========================================================================
     const ACCOUNTS_STORAGE_KEY = 'qlbh_accounts_data';
     let accountsState = [];
     let activeAccFilter = 'all';
     let revealedAccSecrets = new Set();
     let revealAllAccSecrets = false;
+    let accDurationUnit = 'months';
+
+    function normalizeAccountRecord(a) {
+      const activatedAt = parseDateToISO(a.activatedAt || '');
+      const duration = String(a.duration || '').trim();
+      let expiresAt = parseDateToISO(a.expiresAt || '');
+      if (!expiresAt && activatedAt && duration) {
+        const spec = parseDurationSpec(duration);
+        if (spec.value > 0) {
+          const calc = computeEndPreview(activatedAt, String(spec.value), '', spec.unit);
+          if (calc && calc !== '-') expiresAt = calc;
+        }
+      }
+      return {
+        id: String(a.id || ('acc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7))),
+        service: String(a.service || '').trim(),
+        tier: String(a.tier || '').trim(),
+        username: String(a.username || '').trim(),
+        password: String(a.password || ''),
+        twoFa: String(a.twoFa || '').trim(),
+        activatedAt,
+        duration,
+        expiresAt,
+        familyMembers: String(a.familyMembers || '').trim(),
+        note: String(a.note || '').trim(),
+        updatedAt: String(a.updatedAt || new Date().toISOString().slice(0, 10)),
+      };
+    }
+
+    function parseFamilyMembersList(raw) {
+      return String(raw || '')
+        .split(/[\r\n;,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+
+    function getFamMembersFromOrders(username) {
+      const key = String(username || '').trim().toLowerCase();
+      if (!key) return [];
+      const seen = new Set();
+      const out = [];
+      for (const o of (appState?.orders || [])) {
+        if (!o || o.renewedByRow) continue;
+        if (String(o.famEmail || '').trim().toLowerCase() !== key) continue;
+        const label = o.customerEmail
+          ? `${o.customerName || 'Khách'} (${o.customerEmail})`
+          : (o.customerName || o.phone || '');
+        const clean = String(label || '').trim();
+        if (clean && !seen.has(clean.toLowerCase())) {
+          seen.add(clean.toLowerCase());
+          out.push(clean);
+        }
+      }
+      return out;
+    }
+
+    function getAccountDaysLeft(acc) {
+      if (!acc || !acc.expiresAt || !/^\d{4}-\d{2}-\d{2}$/.test(acc.expiresAt)) return null;
+      return calculateDaysDiff(acc.expiresAt, appState?.today || getTodayISO());
+    }
+
+    function formatAccDurationDisplay(dur) {
+      const s = String(dur || '').trim();
+      if (!s) return '';
+      return /^\d+$/.test(s) ? `${s} tháng` : s;
+    }
+
+    function formatDateShortVN(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return String(iso || '');
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function accExpiryPillHtml(daysLeft) {
+      if (daysLeft === null) return '';
+      if (daysLeft < 0) return `<span class="pill neg">Quá hạn ${Math.abs(daysLeft)}N</span>`;
+      if (daysLeft === 0) return `<span class="pill neg">Hết hạn hôm nay</span>`;
+      if (daysLeft <= 7) return `<span class="pill neg">Còn ${daysLeft}N</span>`;
+      if (daysLeft <= 30) return `<span class="pill warn">Còn ${daysLeft}N</span>`;
+      return `<span class="pill pos">Còn ${daysLeft}N</span>`;
+    }
 
     function loadAccountsState() {
       try {
@@ -13339,15 +13547,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) {
-            accountsState = parsed.map((a) => ({
-              id: String(a.id || ('acc_' + Math.random().toString(36).slice(2, 10))),
-              service: String(a.service || '').trim(),
-              username: String(a.username || '').trim(),
-              password: String(a.password || ''),
-              twoFa: String(a.twoFa || '').trim(),
-              note: String(a.note || '').trim(),
-              updatedAt: String(a.updatedAt || new Date().toISOString().slice(0, 10)),
-            }));
+            accountsState = parsed.map((a) => normalizeAccountRecord(a || {}));
           }
         }
       } catch (e) {
@@ -13382,8 +13582,28 @@
       return out.sort((a, b) => a.localeCompare(b, 'vi'));
     }
 
+    function getAccountTierSuggestions() {
+      const defaults = ['Pro', 'Plus', 'Ultra', 'Family', 'Team', 'Premium', 'Business', 'Edu', 'Free'];
+      const fromAcc = accountsState.map((a) => a.tier).filter(Boolean);
+      const seen = new Set();
+      const out = [];
+      for (const item of [...defaults, ...fromAcc]) {
+        const key = item.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push(item);
+        }
+      }
+      return out;
+    }
+
     function updateAccountsBadges() {
       const total = accountsState.length;
+      const hasFam = accountsState.filter((a) => parseFamilyMembersList(a.familyMembers).length > 0).length;
+      const expiring = accountsState.filter((a) => {
+        const d = getAccountDaysLeft(a);
+        return d !== null && d <= 30;
+      }).length;
       const has2fa = accountsState.filter((a) => Boolean(a.twoFa)).length;
       const no2fa = total - has2fa;
 
@@ -13394,6 +13614,10 @@
 
       const fcAll = document.getElementById('accFcAll');
       if (fcAll) fcAll.textContent = String(total);
+      const fcHasFam = document.getElementById('accFcHasFam');
+      if (fcHasFam) fcHasFam.textContent = String(hasFam);
+      const fcExpiring = document.getElementById('accFcExpiring');
+      if (fcExpiring) fcExpiring.textContent = String(expiring);
       const fcHas = document.getElementById('accFcHas2fa');
       if (fcHas) fcHas.textContent = String(has2fa);
       const fcNo = document.getElementById('accFcNo2fa');
@@ -13407,6 +13631,16 @@
           `<option value="all">Tất cả dịch vụ (${services.length})</option>` +
           services.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
         if ([...srvSel.options].some((opt) => opt.value === curVal)) srvSel.value = curVal;
+      }
+
+      const tierSel = document.getElementById('accTierSelect');
+      if (tierSel) {
+        const curTier = tierSel.value || 'all';
+        const tiers = [...new Set(accountsState.map((a) => a.tier).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+        tierSel.innerHTML =
+          `<option value="all">Tất cả hạng TK (${tiers.length})</option>` +
+          tiers.map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+        if ([...tierSel.options].some((opt) => opt.value === curTier)) tierSel.value = curTier;
       }
     }
 
@@ -13434,20 +13668,32 @@
       renderAccountsTable();
     }
 
+    function buildAccountCopyAllText(acc) {
+      const famList = parseFamilyMembersList(acc.familyMembers);
+      return [
+        acc.service ? `Dịch vụ: ${acc.service}` : '',
+        acc.tier ? `Hạng: ${acc.tier}` : '',
+        acc.username ? `Tài khoản: ${acc.username}` : '',
+        acc.password ? `Mật khẩu: ${acc.password}` : '',
+        acc.twoFa ? `2FA: ${acc.twoFa}` : '',
+        acc.activatedAt ? `Kích hoạt: ${formatDateShortVN(acc.activatedAt)}` : '',
+        acc.duration ? `Thời hạn: ${formatAccDurationDisplay(acc.duration)}` : '',
+        acc.expiresAt ? `Hết hạn: ${formatDateShortVN(acc.expiresAt)}` : '',
+        famList.length ? `Nhóm gia đình (${famList.length}): ${famList.join(', ')}` : '',
+        acc.note ? `Ghi chú: ${acc.note}` : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
+    }
+
     function copyAccountById(id, field) {
       const acc = accountsState.find((a) => a.id === id);
       if (!acc) return;
       if (field === 'username') return copyTextQuiet(acc.username, 'Tài khoản');
       if (field === 'password') return copyTextQuiet(acc.password, 'Mật khẩu');
       if (field === 'twoFa') return copyTextQuiet(acc.twoFa, 'Chuỗi 2FA');
-      const parts = [
-        acc.service ? `Dịch vụ: ${acc.service}` : '',
-        acc.username ? `Tài khoản: ${acc.username}` : '',
-        acc.password ? `Mật khẩu: ${acc.password}` : '',
-        acc.twoFa ? `2FA: ${acc.twoFa}` : '',
-        acc.note ? `Ghi chú: ${acc.note}` : '',
-      ].filter(Boolean);
-      return copyTextQuiet(parts.join(' | '), 'toàn bộ thông tin tài khoản');
+      if (field === 'family') return copyTextQuiet(parseFamilyMembersList(acc.familyMembers).join('\n'), 'Danh sách nhóm gia đình');
+      return copyTextQuiet(buildAccountCopyAllText(acc), 'toàn bộ thông tin tài khoản');
     }
 
     function renderAccountsTable() {
@@ -13457,14 +13703,32 @@
 
       const q = (currentWorkspaceView === 'accounts' ? (document.getElementById('searchInput')?.value || '') : '').trim().toLowerCase();
       const srvFilter = document.getElementById('accServiceSelect')?.value || 'all';
+      const tierFilter = document.getElementById('accTierSelect')?.value || 'all';
       const sortMode = document.getElementById('accSortSelect')?.value || 'updatedDesc';
 
       let filtered = accountsState.filter((a) => {
+        const famCount = parseFamilyMembersList(a.familyMembers).length;
+        const dLeft = getAccountDaysLeft(a);
+        if (activeAccFilter === 'hasFam' && famCount === 0) return false;
+        if (activeAccFilter === 'expiring' && !(dLeft !== null && dLeft <= 30)) return false;
         if (activeAccFilter === 'has2fa' && !a.twoFa) return false;
         if (activeAccFilter === 'no2fa' && a.twoFa) return false;
         if (srvFilter !== 'all' && a.service.toLowerCase() !== srvFilter.toLowerCase()) return false;
+        if (tierFilter !== 'all' && a.tier.toLowerCase() !== tierFilter.toLowerCase()) return false;
         if (q) {
-          const hay = [a.service, a.username, a.twoFa, a.note].join(' ').toLowerCase();
+          const hay = [
+            a.service,
+            a.tier,
+            a.username,
+            a.twoFa,
+            a.activatedAt,
+            formatAccDurationDisplay(a.duration),
+            a.expiresAt,
+            a.familyMembers,
+            a.note,
+          ]
+            .join(' ')
+            .toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -13472,6 +13736,17 @@
 
       if (sortMode === 'oldest') {
         filtered = [...filtered].reverse();
+      } else if (sortMode === 'expSoon') {
+        filtered = [...filtered].sort((a, b) => {
+          const da = getAccountDaysLeft(a);
+          const db = getAccountDaysLeft(b);
+          if (da === null && db === null) return 0;
+          if (da === null) return 1;
+          if (db === null) return -1;
+          return da - db;
+        });
+      } else if (sortMode === 'actDesc') {
+        filtered = [...filtered].sort((a, b) => (b.activatedAt || '').localeCompare(a.activatedAt || ''));
       } else if (sortMode === 'serviceAsc') {
         filtered = [...filtered].sort((a, b) => a.service.localeCompare(b.service, 'vi') || a.username.localeCompare(b.username, 'vi'));
       } else if (sortMode === 'userAsc') {
@@ -13484,7 +13759,7 @@
       }
 
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">${accountsState.length ? 'Không có tài khoản nào khớp bộ lọc hiện tại.' : 'Kho tài khoản đang trống. Bấm "+ Thêm tài khoản" hoặc "Nhập Backup" để bắt đầu lưu trữ.'}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">${accountsState.length ? 'Không có tài khoản nào khớp bộ lọc hiện tại.' : 'Kho tài khoản đang trống. Bấm "+ Thêm tài khoản" hoặc "Nhập Backup" để bắt đầu lưu trữ.'}</td></tr>`;
         return;
       }
 
@@ -13498,27 +13773,62 @@
                 <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();toggleAccSecret('${safeId}')">${isRev ? 'Ẩn' : 'Hiện'}</button>
                 <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','password')">Copy</button>
               </div>`
-            : `<span style="color:var(--muted);">—</span>`;
+            : `<span style="color:var(--muted);">-</span>`;
           const twoFaHtml = a.twoFa
             ? `<div class="acc-secret-wrap">
                 <span class="acc-secret-val mono">${esc(isRev ? a.twoFa : maskSecretText(a.twoFa, 12))}</span>
                 <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();toggleAccSecret('${safeId}')">${isRev ? 'Ẩn' : 'Hiện'}</button>
                 <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','twoFa')">Copy</button>
               </div>`
-            : `<span style="color:var(--muted);">—</span>`;
+            : `<span style="color:var(--muted);">-</span>`;
+
+          const durText = formatAccDurationDisplay(a.duration);
+          const actText = a.activatedAt ? `KH: ${formatDateShortVN(a.activatedAt)}` : '';
+          const expText = a.expiresAt ? `HH: ${formatDateShortVN(a.expiresAt)}` : '';
+          const dLeft = getAccountDaysLeft(a);
+          const timeHtml = (actText || durText || expText)
+            ? `<div style="display:grid;gap:3px;">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  ${durText ? `<span class="mono" style="font-size:12px;font-weight:600;color:var(--text);">${esc(durText)}</span>` : ''}
+                  ${accExpiryPillHtml(dLeft)}
+                </div>
+                ${(actText || expText) ? `<div class="acc-sub-line mono">${esc([actText, expText].filter(Boolean).join(' · '))}</div>` : ''}
+              </div>`
+            : `<span style="color:var(--muted);">-</span>`;
+
+          const famList = parseFamilyMembersList(a.familyMembers);
+          const famHtml = famList.length
+            ? `<div class="acc-fam-wrap" title="${esc(famList.join('\n'))}">
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <span class="pill pos" style="height:20px;font-size:11px;padding:0 6px;">${famList.length} thành viên</span>
+                  <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','family')">Copy</button>
+                </div>
+                <div class="acc-fam-preview">${esc(famList.join(', '))}</div>
+              </div>`
+            : (a.note
+                ? `<div class="acc-sub-line" title="${esc(a.note)}">${esc(a.note)}</div>`
+                : `<span style="color:var(--muted);">-</span>`);
+
           return `
             <tr onclick="openAccountModal('${safeId}')">
               <td class="c-center mono" style="color:var(--muted);font-weight:600;">${idx + 1}</td>
-              <td>${productTagHtml(a.service || '-', '')}</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  ${productTagHtml(a.service || '-', '')}
+                  ${a.tier ? `<span class="acc-tier-badge">${esc(a.tier)}</span>` : ''}
+                </div>
+                ${famList.length && a.note ? `<div class="acc-sub-line" title="${esc(a.note)}">${esc(a.note)}</div>` : ''}
+              </td>
               <td>
                 <div class="acc-secret-wrap" title="${esc(a.username)}">
-                  <span class="acc-secret-val mono">${esc(a.username || '—')}</span>
+                  <span class="acc-secret-val mono">${esc(a.username || '-')}</span>
                   ${a.username ? `<button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','username')">Copy</button>` : ''}
                 </div>
               </td>
               <td>${passHtml}</td>
               <td>${twoFaHtml}</td>
-              <td title="${esc(a.note || '')}" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);">${esc(a.note || '—')}</td>
+              <td>${timeHtml}</td>
+              <td>${famHtml}</td>
               <td class="c-actions-cell">
                 <div class="row-actions">
                   <button type="button" class="btn text-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','all')" style="color:var(--accent);font-weight:600;padding:0 6px;">Copy đủ</button>
@@ -13539,6 +13849,86 @@
       renderAccountsTable();
     }
 
+    function setAccDurationUnit(unit, defaultVal = null) {
+      accDurationUnit = unit === 'days' ? 'days' : 'months';
+      document.querySelectorAll('[data-accdur-unit]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.accdurUnit === accDurationUnit);
+      });
+      const suffix = document.getElementById('accDurUnitSuffix');
+      if (suffix) suffix.textContent = accDurationUnit === 'days' ? 'ngày' : 'tháng';
+      const lbl = document.getElementById('accDurationLabelText');
+      if (lbl) lbl.textContent = accDurationUnit === 'days' ? 'Thời gian sử dụng (Ngày)' : 'Thời gian sử dụng (Tháng)';
+      const mChips = document.getElementById('accMonthChips');
+      const dChips = document.getElementById('accDayChips');
+      if (mChips) mChips.style.display = accDurationUnit === 'months' ? 'flex' : 'none';
+      if (dChips) dChips.style.display = accDurationUnit === 'days' ? 'flex' : 'none';
+      if (defaultVal !== null) {
+        const inp = document.getElementById('accDurationInput');
+        if (inp) inp.value = String(defaultVal);
+      }
+      updateAccDurationPreview({ syncEndDateInput: true });
+    }
+
+    function updateAccDurationPreview({ syncEndDateInput = true } = {}) {
+      const actISO = document.getElementById('accActivatedAtInput')?.value.trim() || '';
+      const durVal = document.getElementById('accDurationInput')?.value.trim() || '';
+      const expEl = document.getElementById('accExpiresAtInput');
+
+      document.querySelectorAll('.mini-chip[data-accm]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.accunit === accDurationUnit && b.dataset.accm === durVal);
+      });
+
+      const durHint = document.getElementById('accDurationHint');
+      if (durHint) {
+        durHint.textContent = durVal
+          ? (accDurationUnit === 'days' ? `${durVal} ngày` : `${durVal} tháng`)
+          : 'Tùy chọn';
+      }
+
+      if (syncEndDateInput && actISO && durVal && expEl) {
+        const computed = computeEndPreview(actISO, durVal, '', accDurationUnit);
+        if (computed && computed !== '-') {
+          expEl.value = computed;
+        }
+      }
+
+      const finalISO = expEl?.value.trim() || (actISO && durVal ? computeEndPreview(actISO, durVal, '', accDurationUnit) : '');
+      const previewEl = document.getElementById('accPreviewEnd');
+      if (previewEl) {
+        if (finalISO && finalISO !== '-' && /^\d{4}-\d{2}-\d{2}$/.test(finalISO)) {
+          const daysLeft = calculateDaysDiff(finalISO, appState?.today || getTodayISO());
+          const statusStr = daysLeft === null
+            ? ''
+            : (daysLeft < 0 ? ` · Quá hạn ${Math.abs(daysLeft)} ngày` : (daysLeft === 0 ? ' · Hết hạn hôm nay' : ` · Còn ${daysLeft} ngày`));
+          previewEl.textContent = `${formatDateShortVN(finalISO)}${statusStr}`;
+          previewEl.style.color = daysLeft !== null && daysLeft <= 7 ? 'var(--negative)' : 'var(--positive)';
+        } else {
+          previewEl.textContent = '-';
+          previewEl.style.color = 'var(--positive)';
+        }
+      }
+    }
+
+    function updateAccFamOrdersHint() {
+      const username = document.getElementById('accUsernameInput')?.value.trim() || '';
+      const famRaw = document.getElementById('accFamilyInput')?.value || '';
+      const countBadge = document.getElementById('accFamilyCountBadge');
+      const syncBtn = document.getElementById('btnAccSyncFamFromOrders');
+      const currentList = parseFamilyMembersList(famRaw);
+      if (countBadge) {
+        countBadge.textContent = currentList.length ? `(${currentList.length} người)` : '';
+      }
+      if (syncBtn) {
+        const matched = getFamMembersFromOrders(username);
+        if (matched.length > 0) {
+          syncBtn.style.display = 'inline-flex';
+          syncBtn.textContent = `+ Lấy từ Mail Fam (${matched.length})`;
+        } else {
+          syncBtn.style.display = 'none';
+        }
+      }
+    }
+
     function openAccountModal(id = null) {
       const backdrop = document.getElementById('accountModalBackdrop');
       const form = document.getElementById('accountForm');
@@ -13548,22 +13938,38 @@
       const acc = id ? accountsState.find((a) => a.id === id) : null;
       document.getElementById('accIdInput').value = acc ? acc.id : '';
       document.getElementById('accServiceInput').value = acc ? acc.service : '';
+      document.getElementById('accTierInput').value = acc ? acc.tier : '';
       document.getElementById('accUsernameInput').value = acc ? acc.username : '';
       document.getElementById('accPasswordInput').value = acc ? acc.password : '';
       document.getElementById('accTwoFaInput').value = acc ? acc.twoFa : '';
+      document.getElementById('accActivatedAtInput').value = acc ? acc.activatedAt : '';
+      document.getElementById('accExpiresAtInput').value = acc ? acc.expiresAt : '';
+      document.getElementById('accFamilyInput').value = acc ? acc.familyMembers : '';
       document.getElementById('accNoteInput').value = acc ? acc.note : '';
+
+      const durSpec = parseDurationSpec(acc ? acc.duration : '');
+      setAccDurationUnit(durSpec.unit === 'days' ? 'days' : 'months', durSpec.value > 0 ? durSpec.value : '');
+      if (acc && acc.expiresAt) {
+        document.getElementById('accExpiresAtInput').value = acc.expiresAt;
+        updateAccDurationPreview({ syncEndDateInput: false });
+      }
 
       const passInput = document.getElementById('accPasswordInput');
       const togglePassBtn = document.getElementById('btnAccTogglePassField');
       if (passInput) passInput.type = 'password';
       if (togglePassBtn) togglePassBtn.textContent = 'Hiện';
 
-      document.getElementById('accModalTitle').textContent = acc ? `Sửa tài khoản · ${acc.service || acc.username}` : 'Thêm tài khoản & 2FA';
+      const titleTag = [acc?.service, acc?.tier].filter(Boolean).join(' ');
+      document.getElementById('accModalTitle').textContent = acc ? `Sửa tài khoản · ${titleTag || acc.username}` : 'Thêm tài khoản & 2FA';
       document.getElementById('btnAccDeleteInModal').style.display = acc ? 'inline-flex' : 'none';
       document.querySelectorAll('.mini-chip[data-accsrv]').forEach((b) => {
-        b.classList.toggle('active', acc && b.dataset.accsrv.toLowerCase() === (acc.service || '').toLowerCase());
+        b.classList.toggle('active', Boolean(acc && b.dataset.accsrv.toLowerCase() === (acc.service || '').toLowerCase()));
+      });
+      document.querySelectorAll('.mini-chip[data-acctier]').forEach((b) => {
+        b.classList.toggle('active', Boolean(acc && b.dataset.acctier.toLowerCase() === (acc.tier || '').toLowerCase()));
       });
 
+      updateAccFamOrdersHint();
       backdrop.hidden = false;
       document.getElementById('accServiceInput').focus();
     }
@@ -13598,7 +14004,7 @@
       const payload = {
         exportedAt: new Date().toISOString(),
         app: 'quan-li-ban-hang',
-        version: 1,
+        version: 2,
         accounts: accountsState,
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -13625,16 +14031,8 @@
             return;
           }
           const cleaned = incoming
-            .filter((a) => a && (a.service || a.username || a.password || a.twoFa || a.note))
-            .map((a) => ({
-              id: String(a.id || ('acc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7))),
-              service: String(a.service || '').trim(),
-              username: String(a.username || '').trim(),
-              password: String(a.password || ''),
-              twoFa: String(a.twoFa || '').trim(),
-              note: String(a.note || '').trim(),
-              updatedAt: String(a.updatedAt || new Date().toISOString().slice(0, 10)),
-            }));
+            .filter((a) => a && (a.service || a.tier || a.username || a.password || a.twoFa || a.activatedAt || a.duration || a.expiresAt || a.familyMembers || a.note))
+            .map((a) => normalizeAccountRecord(a));
           if (!cleaned.length) {
             showToast('File backup không có tài khoản hợp lệ nào!', true);
             return;
@@ -13719,16 +14117,71 @@
 
     // Bind Account Vault Events
     bindCustomCombobox('accSrvComboWrap', 'accServiceInput', 'accSrvComboMenu', getAccountServiceSuggestions);
+    bindCustomCombobox('accTierComboWrap', 'accTierInput', 'accTierComboMenu', getAccountTierSuggestions);
     document.querySelectorAll('.mini-chip[data-accsrv]').forEach((b) => {
       b.addEventListener('click', () => {
         document.getElementById('accServiceInput').value = b.dataset.accsrv;
         document.querySelectorAll('.mini-chip[data-accsrv]').forEach((x) => x.classList.toggle('active', x === b));
       });
     });
+    document.querySelectorAll('.mini-chip[data-acctier]').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.getElementById('accTierInput').value = b.dataset.acctier;
+        document.querySelectorAll('.mini-chip[data-acctier]').forEach((x) => x.classList.toggle('active', x === b));
+      });
+    });
+    document.querySelectorAll('[data-accdur-unit]').forEach((btn) => {
+      btn.addEventListener('click', () => setAccDurationUnit(btn.dataset.accdurUnit));
+    });
+    document.querySelectorAll('.mini-chip[data-accm]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const actEl = document.getElementById('accActivatedAtInput');
+        if (actEl && !actEl.value) {
+          actEl.value = appState?.today || getTodayISO();
+        }
+        setAccDurationUnit(b.dataset.accunit || 'months', b.dataset.accm);
+      });
+    });
+    document.getElementById('accActivatedAtInput')?.addEventListener('change', () => updateAccDurationPreview({ syncEndDateInput: true }));
+    document.getElementById('accDurationInput')?.addEventListener('input', () => updateAccDurationPreview({ syncEndDateInput: true }));
+    document.getElementById('accExpiresAtInput')?.addEventListener('change', (e) => {
+      const expISO = e.target.value;
+      const actISO = document.getElementById('accActivatedAtInput')?.value.trim() || '';
+      const durEl = document.getElementById('accDurationInput');
+      if (expISO && actISO && durEl && !durEl.value.trim()) {
+        const diffD = calculateDaysDiff(expISO, actISO);
+        if (diffD !== null && diffD > 0) {
+          setAccDurationUnit('days', diffD);
+        }
+      }
+      updateAccDurationPreview({ syncEndDateInput: false });
+    });
+    document.getElementById('accUsernameInput')?.addEventListener('input', updateAccFamOrdersHint);
+    document.getElementById('accFamilyInput')?.addEventListener('input', updateAccFamOrdersHint);
+    document.getElementById('btnAccSyncFamFromOrders')?.addEventListener('click', () => {
+      const username = document.getElementById('accUsernameInput')?.value.trim() || '';
+      const matched = getFamMembersFromOrders(username);
+      if (!matched.length) return;
+      const famEl = document.getElementById('accFamilyInput');
+      const existing = parseFamilyMembersList(famEl.value);
+      const seen = new Set(existing.map((x) => x.toLowerCase()));
+      const merged = [...existing];
+      for (const m of matched) {
+        if (!seen.has(m.toLowerCase())) {
+          seen.add(m.toLowerCase());
+          merged.push(m);
+        }
+      }
+      famEl.value = merged.join('\n');
+      updateAccFamOrdersHint();
+      showToast(`Đã lấy ${matched.length} thành viên từ Mail Fam trong đơn hàng!`);
+    });
+
     document.querySelectorAll('.f-card[data-acc-fcard]').forEach((btn) => {
       btn.addEventListener('click', () => setAccountFilterMode(btn.dataset.accFcard));
     });
     document.getElementById('accServiceSelect')?.addEventListener('change', renderAccountsTable);
+    document.getElementById('accTierSelect')?.addEventListener('change', renderAccountsTable);
     document.getElementById('accSortSelect')?.addEventListener('change', renderAccountsTable);
     document.getElementById('btnToggleRevealAllAcc')?.addEventListener('click', () => {
       revealAllAccSecrets = !revealAllAccSecrets;
@@ -13774,15 +14227,25 @@
     document.getElementById('btnAccCopyUserField')?.addEventListener('click', () => copyTextQuiet(document.getElementById('accUsernameInput')?.value.trim(), 'Tài khoản'));
     document.getElementById('btnAccCopyPassField')?.addEventListener('click', () => copyTextQuiet(document.getElementById('accPasswordInput')?.value, 'Mật khẩu'));
     document.getElementById('btnAccCopy2FaField')?.addEventListener('click', () => copyTextQuiet(document.getElementById('accTwoFaInput')?.value.trim(), 'Chuỗi 2FA'));
+    document.getElementById('btnAccCopyFamilyField')?.addEventListener('click', () => {
+      const fam = parseFamilyMembersList(document.getElementById('accFamilyInput')?.value || '').join('\n');
+      copyTextQuiet(fam, 'Danh sách nhóm gia đình');
+    });
     document.getElementById('btnAccCopyAllInModal')?.addEventListener('click', () => {
-      const parts = [
-        document.getElementById('accServiceInput')?.value.trim() ? `Dịch vụ: ${document.getElementById('accServiceInput').value.trim()}` : '',
-        document.getElementById('accUsernameInput')?.value.trim() ? `Tài khoản: ${document.getElementById('accUsernameInput').value.trim()}` : '',
-        document.getElementById('accPasswordInput')?.value ? `Mật khẩu: ${document.getElementById('accPasswordInput').value}` : '',
-        document.getElementById('accTwoFaInput')?.value.trim() ? `2FA: ${document.getElementById('accTwoFaInput').value.trim()}` : '',
-        document.getElementById('accNoteInput')?.value.trim() ? `Ghi chú: ${document.getElementById('accNoteInput').value.trim()}` : '',
-      ].filter(Boolean);
-      copyTextQuiet(parts.join(' | '), 'toàn bộ thông tin tài khoản');
+      const rawDur = document.getElementById('accDurationInput')?.value.trim() || '';
+      const draft = {
+        service: document.getElementById('accServiceInput')?.value.trim() || '',
+        tier: document.getElementById('accTierInput')?.value.trim() || '',
+        username: document.getElementById('accUsernameInput')?.value.trim() || '',
+        password: document.getElementById('accPasswordInput')?.value || '',
+        twoFa: document.getElementById('accTwoFaInput')?.value.trim() || '',
+        activatedAt: document.getElementById('accActivatedAtInput')?.value.trim() || '',
+        duration: rawDur ? (accDurationUnit === 'days' ? `${rawDur} ngày` : rawDur) : '',
+        expiresAt: document.getElementById('accExpiresAtInput')?.value.trim() || '',
+        familyMembers: document.getElementById('accFamilyInput')?.value.trim() || '',
+        note: document.getElementById('accNoteInput')?.value.trim() || '',
+      };
+      copyTextQuiet(buildAccountCopyAllText(draft), 'toàn bộ thông tin tài khoản');
     });
     document.getElementById('btnAccDeleteInModal')?.addEventListener('click', () => {
       const id = document.getElementById('accIdInput')?.value;
@@ -13792,30 +14255,45 @@
       e.preventDefault();
       const id = document.getElementById('accIdInput').value.trim();
       const service = document.getElementById('accServiceInput').value.trim();
+      const tier = document.getElementById('accTierInput').value.trim();
       const username = document.getElementById('accUsernameInput').value.trim();
       const password = document.getElementById('accPasswordInput').value;
       const twoFa = document.getElementById('accTwoFaInput').value.trim();
+      const activatedAt = document.getElementById('accActivatedAtInput').value.trim();
+      const rawDur = document.getElementById('accDurationInput').value.trim();
+      const duration = rawDur ? (accDurationUnit === 'days' ? `${rawDur} ngày` : rawDur) : '';
+      let expiresAt = document.getElementById('accExpiresAtInput').value.trim();
+      if (!expiresAt && activatedAt && rawDur) {
+        const computed = computeEndPreview(activatedAt, rawDur, '', accDurationUnit);
+        if (computed && computed !== '-') expiresAt = computed;
+      }
+      const familyMembers = parseFamilyMembersList(document.getElementById('accFamilyInput').value).join('\n');
       const note = document.getElementById('accNoteInput').value.trim();
       if (!service || !username) {
         showToast('Vui lòng nhập Dịch vụ và Tài khoản!', true);
         return;
       }
       const updatedAt = new Date().toISOString().slice(0, 10);
+      const record = {
+        id: id || ('acc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
+        service,
+        tier,
+        username,
+        password,
+        twoFa,
+        activatedAt,
+        duration,
+        expiresAt,
+        familyMembers,
+        note,
+        updatedAt,
+      };
       if (id) {
         const idx = accountsState.findIndex((a) => a.id === id);
-        if (idx !== -1) {
-          accountsState[idx] = { id, service, username, password, twoFa, note, updatedAt };
-        }
+        if (idx !== -1) accountsState[idx] = record;
+        else accountsState.unshift(record);
       } else {
-        accountsState.unshift({
-          id: 'acc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-          service,
-          username,
-          password,
-          twoFa,
-          note,
-          updatedAt,
-        });
+        accountsState.unshift(record);
       }
       saveAccountsLocal();
       renderAccountsTable();
