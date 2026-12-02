@@ -613,9 +613,75 @@ function stepJumpIndex(currentIndex, total, delta = 1) {
   return (((base + delta) % total) + total) % total;
 }
 
+const MISSED_REMINDER_DAYS_THRESHOLD = 3;
+
+function buildMissedReminderKey(order) {
+  if (!order || !order.rowNumber) return '';
+  const endKey = String(order.endDateISO || order.endDate || '').trim();
+  return `${order.rowNumber}:${endKey}`;
+}
+
+function classifyMissedReminders(orders, stateMap = {}, { thresholdDays = MISSED_REMINDER_DAYS_THRESHOLD } = {}) {
+  const activeItems = [];
+  const unremindedItems = [];
+  const overdueUnremindedItems = [];
+  const dueSoonUnremindedItems = [];
+  const remindedItems = [];
+  const dismissedItems = [];
+
+  for (const o of orders || []) {
+    if (!o || o.renewedByRow) continue;
+    if (o.daysLeft === null || o.daysLeft === undefined || o.daysLeft === '') continue;
+    const daysLeft = Number(o.daysLeft);
+    if (!Number.isFinite(daysLeft) || daysLeft > thresholdDays) continue;
+
+    const key = buildMissedReminderKey(o);
+    const rec = stateMap && key ? stateMap[key] : null;
+    const status = rec?.status === 'reminded'
+      ? 'reminded'
+      : rec?.status === 'dismissed'
+        ? 'dismissed'
+        : 'pending';
+
+    const item = {
+      order: o,
+      key,
+      rowNumber: o.rowNumber,
+      daysLeft,
+      isOverdue: daysLeft < 0,
+      status,
+      updatedAt: rec?.updatedAt || '',
+    };
+
+    if (status === 'dismissed') {
+      dismissedItems.push(item);
+      continue;
+    }
+
+    activeItems.push(item);
+    if (status === 'reminded') {
+      remindedItems.push(item);
+    } else {
+      unremindedItems.push(item);
+      if (daysLeft < 0) overdueUnremindedItems.push(item);
+      else dueSoonUnremindedItems.push(item);
+    }
+  }
+
+  return {
+    activeItems,
+    unremindedItems,
+    overdueUnremindedItems,
+    dueSoonUnremindedItems,
+    remindedItems,
+    dismissedItems,
+  };
+}
+
 module.exports = {
   ACCOUNTS_SHEET_NAME,
   REFUNDS_SHEET_NAME,
+  MISSED_REMINDER_DAYS_THRESHOLD,
   todayVN,
   isoToSerialDate,
   formatISOToVN,
@@ -635,6 +701,8 @@ module.exports = {
   matchOrderCustomerInfo,
   findCustomerMatches,
   stepJumpIndex,
+  buildMissedReminderKey,
+  classifyMissedReminders,
   hashPassword,
   verifyPassword,
   createSessionToken,

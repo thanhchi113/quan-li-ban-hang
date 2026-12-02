@@ -23,6 +23,7 @@ Hệ thống quản lý bán hàng online, theo dõi gia hạn dịch vụ, đ�
    - Cửa sổ nhỏ tạo đơn mới linh hoạt, có thể thu gọn / mở rộng.
    - Xem chi tiết khách hàng qua modal dạng popup và cho phép chỉnh sửa thông tin nhanh.
    - **Nhảy nhanh tới ô khách hàng & Chuyển khách trùng thông tin:** Điền email (`Mail khách`, `Mail Fam`), SĐT, tên khách hoặc ghi chú vào ô tìm kiếm để cuộn thẳng tới ô khách hàng tương ứng, làm nổi bật thông tin khớp và hiện nút **Khách khác** chuyển lần lượt giữa nhiều khách trùng thông tin.
+   - **Khách chưa nhắc hẹn (Bị trôi lịch):** Tab riêng liệt kê các đơn chưa gia hạn đã đến/quá mốc nhắc 3 ngày, cho phép tích đánh dấu **Đã nhắc**, copy lời nhắn nhắc, gia hạn nhanh hoặc **Xóa** khỏi danh sách nhắc nếu không cần nhắc nữa (giữ nguyên đơn gốc & doanh thu).
    - Thống kê tự động đếm số đơn hàng theo ngày hoặc theo khoảng thời gian tùy chọn.
    - **Tính tiền hoàn khách (Pro-rata) & Mục Hoàn tiền:** Nhập ngày mua và ngày ngưng sử dụng (hoặc số ngày đã dùng) để tính số tiền hoàn tương ứng, lưu vào **Mục Hoàn tiền** (đồng bộ 1 chiều sang tab `HoanTien`) và tự trừ vào Doanh thu - Lợi nhuận với nút **Bật / Tắt** nhanh cho toàn mục hoặc từng khoản.
 

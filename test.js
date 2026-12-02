@@ -342,4 +342,50 @@ assert.equal(stepJumpIndex(2, 3, -1), 1);
 assert.equal(stepJumpIndex(-1, 3, 1), 0);
 assert.equal(stepJumpIndex(0, 0, 1), -1);
 
+// 11. Missed reminders classification (mark reminded & dismiss without losing order)
+const {
+  MISSED_REMINDER_DAYS_THRESHOLD,
+  buildMissedReminderKey,
+  classifyMissedReminders,
+} = require('./lib');
+
+assert.equal(MISSED_REMINDER_DAYS_THRESHOLD, 3);
+const sampleMissedOrders = [
+  { rowNumber: 8, customerName: 'Quá hạn cũ', endDateISO: '2026-11-20', daysLeft: -12 },
+  { rowNumber: 9, customerName: 'Hạn hôm nay', endDateISO: '2026-12-02', daysLeft: 0 },
+  { rowNumber: 10, customerName: 'Trong mốc 3 ngày', endDateISO: '2026-12-04', daysLeft: 2 },
+  { rowNumber: 11, customerName: 'Đã gia hạn lại', endDateISO: '2026-11-10', daysLeft: -5, renewedByRow: 20 },
+  { rowNumber: 12, customerName: 'Còn xa hạn', endDateISO: '2026-12-25', daysLeft: 20 },
+];
+
+const resPending = classifyMissedReminders(sampleMissedOrders, {});
+assert.equal(resPending.activeItems.length, 3);
+assert.equal(resPending.unremindedItems.length, 3);
+assert.equal(resPending.overdueUnremindedItems.length, 1);
+assert.equal(resPending.dueSoonUnremindedItems.length, 2);
+
+const key8 = buildMissedReminderKey(sampleMissedOrders[0]);
+const key9 = buildMissedReminderKey(sampleMissedOrders[1]);
+const state1 = { [key8]: { status: 'reminded', updatedAt: '2026-12-02' } };
+const resReminded = classifyMissedReminders(sampleMissedOrders, state1);
+assert.equal(resReminded.unremindedItems.length, 2);
+assert.equal(resReminded.remindedItems.length, 1);
+assert.equal(resReminded.activeItems.length, 3);
+
+const state2 = {
+  ...state1,
+  [key9]: { status: 'dismissed', updatedAt: '2026-12-02' },
+};
+const resDismissed = classifyMissedReminders(sampleMissedOrders, state2);
+assert.equal(resDismissed.activeItems.length, 2);
+assert.equal(resDismissed.unremindedItems.length, 1);
+assert.equal(resDismissed.dismissedItems.length, 1);
+assert.equal(sampleMissedOrders.length, 5);
+
+const renewedRow9Orders = sampleMissedOrders.map((o) => (
+  o.rowNumber === 9 ? { ...o, endDateISO: '2027-12-02', daysLeft: -1 } : o
+));
+const resNewCycle = classifyMissedReminders(renewedRow9Orders, state2);
+assert.equal(resNewCycle.unremindedItems.some((it) => it.rowNumber === 9), true);
+
 console.log('ALL TESTS PASSED');

@@ -2870,6 +2870,37 @@
       flex: none;
       line-height: 1.4;
     }
+
+    /* Missed Reminders Section (Khach chua nhac hen / Bi troi lich) */
+    .filter-cards.missed-filter-cards {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    table.missed-table col.cm-check  { width: 9%; }
+    table.missed-table col.cm-cust   { width: 25%; }
+    table.missed-table col.cm-prod   { width: 15%; }
+    table.missed-table col.cm-due    { width: 18%; }
+    table.missed-table col.cm-status { width: 13%; }
+    table.missed-table col.cm-act    { width: 20%; }
+    .missed-check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      user-select: none;
+    }
+    input[type="checkbox"].missed-checkbox {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--positive);
+      cursor: pointer;
+      margin: 0;
+    }
+    tbody tr.is-reminded-row {
+      opacity: 0.78;
+    }
   </style>
 </head>
 <body>
@@ -2972,6 +3003,14 @@
           <span>Đơn cần nhắc hạn</span>
         </span>
         <span class="queue-badge num" id="navSoonBadge">0</span>
+      </button>
+
+      <button type="button" class="nav-item" data-workspace-view="missed" id="navViewMissed">
+        <span class="nav-item-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Khách chưa nhắc (Trôi lịch)</span>
+        </span>
+        <span class="queue-badge num" id="navMissedBadge" style="background:var(--pill-negative-bg);color:var(--pill-negative-ink);">0</span>
       </button>
 
       <button type="button" class="nav-item" data-workspace-view="unsynced" id="navViewUnsynced">
@@ -3206,6 +3245,11 @@
             <span>Đơn cần nhắc hạn</span>
             <span class="ws-badge mono" id="wsBadgeSoon">0</span>
           </button>
+          <button type="button" class="ws-tab-btn" data-workspace-view="missed" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span>Chưa nhắc (Trôi lịch)</span>
+            <span class="ws-badge mono" id="wsBadgeMissed" style="background:var(--pill-negative-bg);color:var(--pill-negative-ink);">0</span>
+          </button>
           <button type="button" class="ws-tab-btn" data-workspace-view="unsynced" aria-selected="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
             <span>Chưa đặt lịch ĐT</span>
@@ -3265,6 +3309,7 @@
               <button type="button" class="btn" onclick="setFilterMode('soon7')">Khẩn cấp ≤ 7 ngày (<span id="remBannerSoon7">0</span>)</button>
               <button type="button" class="btn primary" onclick="setFilterMode('soon30')">Sắp hết hạn ≤ 30 ngày (<span id="remBannerSoon30">0</span>)</button>
               <button type="button" class="btn" onclick="setFilterMode('expired')">Quá hạn chưa nối gói (<span id="remBannerExpired">0</span>)</button>
+              <button type="button" class="btn accent-outline" onclick="switchWorkspaceView('missed')">Khách bị trôi lịch (<span id="remBannerMissed">0</span>)</button>
             </div>
           </div>
         </section>
@@ -3298,7 +3343,10 @@
           <div class="panel">
             <div class="panel-head">
               <h2>Hàng đợi sắp hết hạn (≤ 30 ngày)</h2>
-              <span class="panel-meta">Bấm vào tên khách để xem chi tiết &amp; sửa</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn text-btn" id="btnUrgentOpenMissed" style="display:none;color:var(--negative,#dc2626);font-weight:600;" onclick="switchWorkspaceView('missed')">Trôi lịch chưa nhắc: 0 khách →</button>
+                <span class="panel-meta">Bấm vào tên khách để xem chi tiết &amp; sửa</span>
+              </div>
             </div>
             <div id="urgentList" class="urgent-rows"></div>
           </div>
@@ -3605,6 +3653,75 @@
                 </tr>
               </thead>
               <tbody id="ordersBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Missed Reminders Section (Khách chưa nhắc hẹn / Bị trôi lịch) -->
+        <section class="panel" id="missedRemindersSection" style="display:none;">
+          <div class="panel-head" style="gap:12px;">
+            <div>
+              <h2>Khách chưa nhắc hẹn (Bị trôi lịch)</h2>
+              <span class="panel-meta" id="missedTableMeta">Tổng hợp các đơn chưa gia hạn đã đến/quá mốc nhắc 3 ngày (Bấm đánh dấu Đã nhắc hoặc Xóa nếu không cần nhắc)</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn primary" id="btnMarkAllMissedReminded">Đánh dấu tất cả Đã nhắc</button>
+              <button type="button" class="btn" id="btnRestoreDismissedMissed" style="display:none;">Khôi phục mục đã xóa (0)</button>
+            </div>
+          </div>
+
+          <div class="filter-cards missed-filter-cards" role="group" aria-label="Bộ lọc khách chưa nhắc hẹn">
+            <button type="button" class="f-card" data-missed-fcard="all" aria-pressed="true">
+              <span class="f-card-label">Đang theo dõi (Chưa xóa)</span>
+              <span class="f-card-val mono" id="missedFcAll">0</span>
+            </button>
+            <button type="button" class="f-card" data-missed-fcard="pending" aria-pressed="false">
+              <span class="f-card-label">Chưa nhắc hẹn</span>
+              <span class="f-card-val mono" id="missedFcPending">0</span>
+            </button>
+            <button type="button" class="f-card" data-missed-fcard="overdue" aria-pressed="false">
+              <span class="f-card-label">Quá hạn bị trôi (&lt; 0N)</span>
+              <span class="f-card-val mono" id="missedFcOverdue">0</span>
+            </button>
+            <button type="button" class="f-card" data-missed-fcard="reminded" aria-pressed="false">
+              <span class="f-card-label">Đã đánh dấu nhắc</span>
+              <span class="f-card-val mono" id="missedFcReminded">0</span>
+            </button>
+          </div>
+
+          <div class="table-toolbar">
+            <div class="toolbar-left" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <select id="missedSortSelect" class="select-control" aria-label="Sắp xếp khách chưa nhắc hẹn">
+                <option value="pendingRecent">Ưu tiên: Chưa nhắc lên đầu · Mới trôi gần đây</option>
+                <option value="overdueDeep">Trôi lâu nhất trước (Quá hạn sâu → mới)</option>
+                <option value="dueSoonest">Sát hạn (0–3N) → Quá hạn lâu</option>
+                <option value="nameAsc">Tên khách: A → Z</option>
+              </select>
+            </div>
+            <span class="panel-meta">Tích vào ô &ldquo;Đã nhắc&rdquo; sau khi nhắn khách · Bấm &ldquo;Xóa&rdquo; nếu khách không cần nhắc nữa (giữ nguyên đơn gốc &amp; doanh thu)</span>
+          </div>
+
+          <div class="table-container">
+            <table class="missed-table">
+              <colgroup>
+                <col class="cm-check" />
+                <col class="cm-cust" />
+                <col class="cm-prod" />
+                <col class="cm-due" />
+                <col class="cm-status" />
+                <col class="cm-act" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="c-center">Đánh dấu</th>
+                  <th>Khách hàng &amp; Liên hệ</th>
+                  <th>Mặt hàng</th>
+                  <th>Hạn &amp; Mức trôi lịch</th>
+                  <th class="c-center">Trạng thái nhắc</th>
+                  <th class="num" style="padding-right:14px;">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="missedRemindersBody"></tbody>
             </table>
           </div>
         </section>
@@ -10325,7 +10442,7 @@
     }
 
     function switchWorkspaceView(viewName, { scroll = true } = {}) {
-      const validViews = ['overview', 'orders', 'reminders', 'unsynced', 'stats', 'refunds', 'accounts'];
+      const validViews = ['overview', 'orders', 'reminders', 'missed', 'unsynced', 'stats', 'refunds', 'accounts'];
       if (!validViews.includes(viewName)) viewName = 'overview';
       currentWorkspaceView = viewName;
       try { localStorage.setItem('qlbh_workspace_view', viewName); } catch (e) {}
@@ -10347,6 +10464,7 @@
       const pairSec = document.getElementById('pairGridSection');
       const statsSec = document.getElementById('salesStatsSection');
       const ledgerSec = document.getElementById('orderLedgerSection');
+      const missedSec = document.getElementById('missedRemindersSection');
       const refundsSec = document.getElementById('refundLedgerSection');
       const accountsSec = document.getElementById('accountVaultSection');
       const titleH1 = document.querySelector('.title-row h1');
@@ -10359,6 +10477,7 @@
 
       const isAccountsView = viewName === 'accounts';
       const isRefundsView = viewName === 'refunds';
+      const isMissedView = viewName === 'missed';
       const hideOrderBtns = isAccountsView || isRefundsView;
       if (btnSyncUpcoming) btnSyncUpcoming.style.display = hideOrderBtns ? 'none' : '';
       if (btnSyncAllUnsynced) btnSyncAllUnsynced.style.display = hideOrderBtns ? 'none' : '';
@@ -10370,7 +10489,9 @@
           ? 'Điền mail, dịch vụ, hạng, thành viên gia đình để nhảy tới ô...'
           : isRefundsView
             ? 'Điền tên khách, gói, ngày hoàn, ghi chú để nhảy tới ô...'
-            : 'Điền mail, SĐT, tên khách để nhảy tới ô khách hàng...';
+            : isMissedView
+              ? 'Điền mail, SĐT, tên khách trôi lịch để nhảy tới ô...'
+              : 'Điền mail, SĐT, tên khách để nhảy tới ô khách hàng...';
       }
 
       if (viewName === 'overview') {
@@ -10381,6 +10502,7 @@
         if (pairSec) pairSec.style.display = '';
         if (statsSec) statsSec.style.display = '';
         if (ledgerSec) ledgerSec.style.display = '';
+        if (missedSec) missedSec.style.display = 'none';
         if (refundsSec) refundsSec.style.display = 'none';
         if (accountsSec) accountsSec.style.display = 'none';
         setFilterMode('all');
@@ -10392,6 +10514,7 @@
         if (pairSec) pairSec.style.display = 'none';
         if (statsSec) statsSec.style.display = 'none';
         if (ledgerSec) ledgerSec.style.display = '';
+        if (missedSec) missedSec.style.display = 'none';
         if (refundsSec) refundsSec.style.display = 'none';
         if (accountsSec) accountsSec.style.display = 'none';
         setFilterMode('all');
@@ -10403,9 +10526,22 @@
         if (pairSec) pairSec.style.display = '';
         if (statsSec) statsSec.style.display = 'none';
         if (ledgerSec) ledgerSec.style.display = '';
+        if (missedSec) missedSec.style.display = 'none';
         if (refundsSec) refundsSec.style.display = 'none';
         if (accountsSec) accountsSec.style.display = 'none';
         setFilterMode('soon30');
+      } else if (viewName === 'missed') {
+        if (titleH1) titleH1.textContent = 'Khách chưa nhắc hẹn (Bị trôi lịch)';
+        if (kpiSec) kpiSec.style.display = 'none';
+        if (remBanner) remBanner.style.display = 'none';
+        if (unsyncedBanner) unsyncedBanner.style.display = 'none';
+        if (pairSec) pairSec.style.display = 'none';
+        if (statsSec) statsSec.style.display = 'none';
+        if (ledgerSec) ledgerSec.style.display = 'none';
+        if (missedSec) missedSec.style.display = '';
+        if (refundsSec) refundsSec.style.display = 'none';
+        if (accountsSec) accountsSec.style.display = 'none';
+        if (typeof renderMissedRemindersTable === 'function') renderMissedRemindersTable();
       } else if (viewName === 'unsynced') {
         if (titleH1) titleH1.textContent = 'Màn hình Đơn chưa đặt lịch nhắc Điện thoại';
         if (kpiSec) kpiSec.style.display = 'none';
@@ -10414,6 +10550,7 @@
         if (pairSec) pairSec.style.display = 'none';
         if (statsSec) statsSec.style.display = 'none';
         if (ledgerSec) ledgerSec.style.display = '';
+        if (missedSec) missedSec.style.display = 'none';
         if (refundsSec) refundsSec.style.display = 'none';
         if (accountsSec) accountsSec.style.display = 'none';
         setFilterMode('unsynced');
@@ -10425,6 +10562,7 @@
         if (pairSec) pairSec.style.display = 'none';
         if (statsSec) statsSec.style.display = '';
         if (ledgerSec) ledgerSec.style.display = 'none';
+        if (missedSec) missedSec.style.display = 'none';
         if (refundsSec) refundsSec.style.display = 'none';
         if (accountsSec) accountsSec.style.display = 'none';
         updateSalesStats();
@@ -10436,6 +10574,7 @@
         if (pairSec) pairSec.style.display = 'none';
         if (statsSec) statsSec.style.display = 'none';
         if (ledgerSec) ledgerSec.style.display = 'none';
+        if (missedSec) missedSec.style.display = 'none';
         if (refundsSec) refundsSec.style.display = '';
         if (accountsSec) accountsSec.style.display = 'none';
         if (typeof renderRefundsTable === 'function') renderRefundsTable();
@@ -10447,6 +10586,7 @@
         if (pairSec) pairSec.style.display = 'none';
         if (statsSec) statsSec.style.display = 'none';
         if (ledgerSec) ledgerSec.style.display = 'none';
+        if (missedSec) missedSec.style.display = 'none';
         if (refundsSec) refundsSec.style.display = 'none';
         if (accountsSec) accountsSec.style.display = '';
         renderAccountsTable();
@@ -11505,6 +11645,10 @@
       if (typeof updateRefundsBadges === 'function') updateRefundsBadges();
       if (currentWorkspaceView === 'refunds' && typeof renderRefundsTable === 'function') {
         renderRefundsTable();
+      }
+      if (typeof updateMissedRemindersBadges === 'function') updateMissedRemindersBadges();
+      if (currentWorkspaceView === 'missed' && typeof renderMissedRemindersTable === 'function') {
+        renderMissedRemindersTable();
       }
     }
 
@@ -12903,12 +13047,23 @@
       });
     }
 
+    function buildOrderReminderCopyText(o) {
+      if (!o) return '';
+      const endLabel = o.endDate || o.endDateISO || '';
+      if (o.daysLeft !== null && o.daysLeft !== undefined && o.daysLeft < 0) {
+        return `Chào ${o.customerName}, gói ${o.product} của bạn đã hết hạn từ ngày ${endLabel} (${Math.abs(o.daysLeft)} ngày trước). Bạn có muốn mình hỗ trợ gia hạn tiếp không ạ?`;
+      }
+      if (o.daysLeft === 0) {
+        return `Chào ${o.customerName}, gói ${o.product} của bạn hết hạn hôm nay (${endLabel}). Bạn có muốn mình hỗ trợ gia hạn tiếp không ạ?`;
+      }
+      return `Chào ${o.customerName}, gói ${o.product} của bạn sẽ hết hạn vào ngày ${endLabel}. Bạn có muốn mình hỗ trợ gia hạn tiếp không ạ?`;
+    }
+
     document.getElementById('btnDrawerCopy').addEventListener('click', async () => {
       const rowNumber = Number(document.getElementById('eRowNumber').value);
       const o = appState.orders.find((x) => x.rowNumber === rowNumber);
       if (!o) return;
-      const msg = `Chào ${o.customerName}, gói ${o.product} của bạn sẽ hết hạn vào ngày ${o.endDate}. Bạn có muốn mình hỗ trợ gia hạn tiếp không ạ?`;
-      await navigator.clipboard.writeText(msg);
+      await navigator.clipboard.writeText(buildOrderReminderCopyText(o));
       showToast(`Đã copy lời nhắn nhắc gia hạn cho ${o.customerName}.`);
     });
 
@@ -14021,6 +14176,15 @@
           sectionId: 'refundLedgerSection',
         };
       }
+      if (currentWorkspaceView === 'missed') {
+        const idx = lastMissedMatches.findIndex((m) => m.rowNumber === activeMissedJumpRow);
+        return {
+          mode: 'missed',
+          matches: lastMissedMatches,
+          currentIdx: idx,
+          sectionId: 'missedRemindersSection',
+        };
+      }
       const idx = lastOrderMatches.findIndex((m) => m.rowNumber === activeOrderJumpRow);
       return {
         mode: 'orders',
@@ -14181,6 +14345,23 @@
         }
         return;
       }
+      if (currentWorkspaceView === 'missed') {
+        activeMissedJumpRow = null;
+        if (q && activeMissedFilter !== 'all' && typeof getMissedClassified === 'function') {
+          const allActiveOrders = getMissedClassified().activeItems.map((it) => it.order);
+          if (findCustomerMatches(allActiveOrders, q).length > 0 && typeof setMissedFilterMode === 'function') {
+            activeMissedFilter = 'all';
+            document.querySelectorAll('.f-card[data-missed-fcard]').forEach((btn) => {
+              btn.setAttribute('aria-pressed', String(btn.dataset.missedFcard === 'all'));
+            });
+          }
+        }
+        if (typeof renderMissedRemindersTable === 'function') renderMissedRemindersTable();
+        if (q && lastMissedMatches.length) {
+          jumpScrollTimer = setTimeout(() => scrollToActiveJumpCell(), 120);
+        }
+        return;
+      }
 
       if (currentWorkspaceView === 'stats' && q) {
         switchWorkspaceView('orders', { scroll: false });
@@ -14216,6 +14397,12 @@
       if (ctx.mode === 'refunds') {
         activeRefJumpId = ctx.matches[nextIdx].id;
         renderRefundsTable();
+        scrollToActiveJumpCell();
+        return;
+      }
+      if (ctx.mode === 'missed') {
+        activeMissedJumpRow = ctx.matches[nextIdx].rowNumber;
+        if (typeof renderMissedRemindersTable === 'function') renderMissedRemindersTable();
         scrollToActiveJumpCell();
         return;
       }
@@ -14257,8 +14444,10 @@
       activeOrderJumpRow = null;
       activeAccJumpId = null;
       activeRefJumpId = null;
+      activeMissedJumpRow = null;
       if (currentWorkspaceView === 'accounts') renderAccountsTable();
       else if (currentWorkspaceView === 'refunds') renderRefundsTable();
+      else if (currentWorkspaceView === 'missed' && typeof renderMissedRemindersTable === 'function') renderMissedRemindersTable();
       else renderTable();
     }
 
@@ -16433,8 +16622,398 @@
       copyTextQuiet(lines.join('\n'), 'nội dung báo hoàn tiền cho khách');
     });
 
+    // ==========================================
+    // MISSED REMINDERS TRACKER (KHÁCH CHƯA NHẮC HẸN / TRÔI LỊCH)
+    // ==========================================
+    const MISSED_REMINDERS_STORAGE_KEY = 'qlbh_missed_reminder_state';
+    const MISSED_REMINDER_DAYS_THRESHOLD = 3;
+    var missedReminderState = {};
+    var activeMissedFilter = 'all';
+    var activeMissedJumpRow = null;
+    var lastMissedMatches = [];
+
+    function buildMissedReminderKey(order) {
+      if (!order || !order.rowNumber) return '';
+      const endKey = String(order.endDateISO || order.endDate || '').trim();
+      return `${order.rowNumber}:${endKey}`;
+    }
+
+    function classifyMissedReminders(orders, stateMap = {}, { thresholdDays = MISSED_REMINDER_DAYS_THRESHOLD } = {}) {
+      const activeItems = [];
+      const unremindedItems = [];
+      const overdueUnremindedItems = [];
+      const dueSoonUnremindedItems = [];
+      const remindedItems = [];
+      const dismissedItems = [];
+
+      for (const o of orders || []) {
+        if (!o || o.renewedByRow) continue;
+        if (o.daysLeft === null || o.daysLeft === undefined || o.daysLeft === '') continue;
+        const daysLeft = Number(o.daysLeft);
+        if (!Number.isFinite(daysLeft) || daysLeft > thresholdDays) continue;
+
+        const key = buildMissedReminderKey(o);
+        const rec = stateMap && key ? stateMap[key] : null;
+        const status = rec?.status === 'reminded'
+          ? 'reminded'
+          : rec?.status === 'dismissed'
+            ? 'dismissed'
+            : 'pending';
+
+        const item = {
+          order: o,
+          key,
+          rowNumber: o.rowNumber,
+          daysLeft,
+          isOverdue: daysLeft < 0,
+          status,
+          updatedAt: rec?.updatedAt || '',
+        };
+
+        if (status === 'dismissed') {
+          dismissedItems.push(item);
+          continue;
+        }
+
+        activeItems.push(item);
+        if (status === 'reminded') {
+          remindedItems.push(item);
+        } else {
+          unremindedItems.push(item);
+          if (daysLeft < 0) overdueUnremindedItems.push(item);
+          else dueSoonUnremindedItems.push(item);
+        }
+      }
+
+      return {
+        activeItems,
+        unremindedItems,
+        overdueUnremindedItems,
+        dueSoonUnremindedItems,
+        remindedItems,
+        dismissedItems,
+      };
+    }
+
+    function loadMissedReminderState() {
+      try {
+        const raw = localStorage.getItem(MISSED_REMINDERS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        missedReminderState = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+      } catch (e) {
+        missedReminderState = {};
+      }
+      updateMissedRemindersBadges();
+    }
+
+    function saveMissedReminderState() {
+      try {
+        localStorage.setItem(MISSED_REMINDERS_STORAGE_KEY, JSON.stringify(missedReminderState || {}));
+      } catch (e) {
+        console.warn('Lỗi lưu trạng thái khách chưa nhắc:', e);
+      }
+      updateMissedRemindersBadges();
+    }
+
+    function getMissedClassified() {
+      return classifyMissedReminders(appState.orders || [], missedReminderState, {
+        thresholdDays: MISSED_REMINDER_DAYS_THRESHOLD,
+      });
+    }
+
+    function updateMissedRemindersBadges() {
+      const info = getMissedClassified();
+      const pendingCount = info.unremindedItems.length;
+      const overdueCount = info.overdueUnremindedItems.length;
+
+      [
+        document.getElementById('navMissedBadge'),
+        document.getElementById('wsBadgeMissed'),
+      ].forEach((badge) => {
+        if (!badge) return;
+        badge.textContent = String(pendingCount);
+        badge.style.background = pendingCount > 0 ? 'var(--pill-negative-bg)' : 'var(--active)';
+        badge.style.color = pendingCount > 0 ? 'var(--pill-negative-ink)' : 'var(--text)';
+      });
+
+      const remBannerMissed = document.getElementById('remBannerMissed');
+      if (remBannerMissed) remBannerMissed.textContent = String(pendingCount);
+
+      const urgentMissedBtn = document.getElementById('btnUrgentOpenMissed');
+      if (urgentMissedBtn) {
+        if (pendingCount > 0) {
+          urgentMissedBtn.textContent = `Trôi lịch chưa nhắc: ${pendingCount} khách →`;
+          urgentMissedBtn.style.display = 'inline-flex';
+        } else {
+          urgentMissedBtn.style.display = 'none';
+        }
+      }
+
+      const fcAll = document.getElementById('missedFcAll');
+      if (fcAll) fcAll.textContent = String(info.activeItems.length);
+      const fcPen = document.getElementById('missedFcPending');
+      if (fcPen) fcPen.textContent = String(pendingCount);
+      const fcOver = document.getElementById('missedFcOverdue');
+      if (fcOver) fcOver.textContent = String(overdueCount);
+      const fcRem = document.getElementById('missedFcReminded');
+      if (fcRem) fcRem.textContent = String(info.remindedItems.length);
+
+      const markAllBtn = document.getElementById('btnMarkAllMissedReminded');
+      if (markAllBtn) {
+        markAllBtn.style.display = pendingCount > 0 ? 'inline-flex' : 'none';
+      }
+
+      const restoreBtn = document.getElementById('btnRestoreDismissedMissed');
+      if (restoreBtn) {
+        const disCount = info.dismissedItems.length;
+        restoreBtn.style.display = disCount > 0 ? 'inline-flex' : 'none';
+        restoreBtn.textContent = `Khôi phục mục đã xóa (${disCount})`;
+      }
+    }
+
+    function renderMissedRemindersTable() {
+      updateMissedRemindersBadges();
+      const tbody = document.getElementById('missedRemindersBody');
+      if (!tbody) return;
+
+      const info = getMissedClassified();
+      const qRaw = (currentWorkspaceView === 'missed' ? (document.getElementById('searchInput')?.value || '') : '').trim();
+      const sortMode = document.getElementById('missedSortSelect')?.value || 'pendingRecent';
+
+      let list = info.activeItems.filter((it) => {
+        if (activeMissedFilter === 'pending' && it.status !== 'pending') return false;
+        if (activeMissedFilter === 'overdue' && !(it.status === 'pending' && it.isOverdue)) return false;
+        if (activeMissedFilter === 'reminded' && it.status !== 'reminded') return false;
+        return true;
+      });
+
+      if (sortMode === 'overdueDeep') {
+        list = [...list].sort((a, b) => a.daysLeft - b.daysLeft);
+      } else if (sortMode === 'dueSoonest') {
+        list = [...list].sort((a, b) => b.daysLeft - a.daysLeft);
+      } else if (sortMode === 'nameAsc') {
+        list = [...list].sort((a, b) => (a.order.customerName || '').localeCompare(b.order.customerName || '', 'vi'));
+      } else {
+        list = [...list].sort((a, b) => {
+          const sa = a.status === 'pending' ? 0 : 1;
+          const sb = b.status === 'pending' ? 0 : 1;
+          if (sa !== sb) return sa - sb;
+          return b.daysLeft - a.daysLeft;
+        });
+      }
+
+      lastMissedMatches = qRaw
+        ? findCustomerMatches(list.map((it) => it.order), qRaw)
+        : [];
+      if (!qRaw || !lastMissedMatches.length) {
+        activeMissedJumpRow = null;
+      } else if (!lastMissedMatches.some((m) => m.rowNumber === activeMissedJumpRow)) {
+        activeMissedJumpRow = lastMissedMatches[0].rowNumber;
+      }
+
+      const matchMap = new Map();
+      let currentJumpIdx = -1;
+      lastMissedMatches.forEach((m, idx) => {
+        matchMap.set(m.rowNumber, { match: m, idx });
+        if (m.rowNumber === activeMissedJumpRow) currentJumpIdx = idx;
+      });
+
+      const metaEl = document.getElementById('missedTableMeta');
+      if (metaEl) {
+        const jumpNote = qRaw
+          ? ` · Khớp ${lastMissedMatches.length} khách${lastMissedMatches.length && currentJumpIdx >= 0 ? ` (Đang ở ${currentJumpIdx + 1}/${lastMissedMatches.length})` : ''}`
+          : '';
+        metaEl.textContent = `Hiển thị ${list.length} khách · Chưa nhắc: ${info.unremindedItems.length} (Quá hạn trôi lịch: ${info.overdueUnremindedItems.length}) · Đã nhắc: ${info.remindedItems.length}${jumpNote}`;
+      }
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">${info.activeItems.length ? 'Không có khách hàng nào trong bộ lọc này.' : 'Tuyệt vời! Hiện không còn khách nào bị trôi lịch chưa nhắc hẹn.'}</td></tr>`;
+        if (typeof updateJumpBarsUI === 'function') updateJumpBarsUI();
+        return;
+      }
+
+      tbody.innerHTML = list
+        .map((it) => {
+          const o = it.order;
+          const isRem = it.status === 'reminded';
+          const mInfo = matchMap.get(o.rowNumber) || null;
+          const isCurrentJump = Boolean(mInfo && o.rowNumber === activeMissedJumpRow);
+          const rowClasses = [
+            isRem ? 'is-reminded-row' : '',
+            mInfo ? 'is-jump-match' : '',
+            isCurrentJump ? 'is-jump-current' : '',
+          ].filter(Boolean).join(' ');
+
+          const nameHtml = qRaw && mInfo ? highlightSnippetHtml(o.customerName, qRaw) : esc(o.customerName);
+          const contactPieces = [
+            o.phone || '',
+            o.customerEmail || '',
+            o.famEmail ? `Fam: ${o.famEmail}` : '',
+          ].filter(Boolean);
+          const contactLine = contactPieces.join(' · ');
+          const subField = qRaw && mInfo ? mInfo.match.matchedFields.find((f) => f.key !== 'customerName') : null;
+          const posTagHtml = isCurrentJump
+            ? `<span class="jump-pos-tag mono">${mInfo.idx + 1}/${lastMissedMatches.length}</span>`
+            : '';
+
+          let overdueBadge = '';
+          if (it.daysLeft < 0) {
+            overdueBadge = `<span class="pill neg mono">Trôi ${Math.abs(it.daysLeft)} ngày</span>`;
+          } else if (it.daysLeft === 0) {
+            overdueBadge = `<span class="pill neg mono">Hết hạn hôm nay</span>`;
+          } else {
+            overdueBadge = `<span class="pill warn mono">Còn ${it.daysLeft} ngày</span>`;
+          }
+
+          const statusHtml = isRem
+            ? `<button type="button" class="pill pos" onclick="event.stopPropagation();toggleMissedReminded(${o.rowNumber})" style="cursor:pointer;border:0;" title="Bấm để bỏ đánh dấu Đã nhắc">Đã nhắc</button>`
+            : `<button type="button" class="pill ${it.isOverdue ? 'neg' : 'warn'}" onclick="event.stopPropagation();toggleMissedReminded(${o.rowNumber})" style="cursor:pointer;border:0;" title="Bấm để đánh dấu Đã nhắc">Chưa nhắc</button>`;
+
+          return `
+            <tr data-row-number="${o.rowNumber}" class="${rowClasses}" onclick="openDetailDrawer(${o.rowNumber})">
+              <td class="c-center" onclick="event.stopPropagation()">
+                <label class="missed-check-label" title="${isRem ? 'Bỏ đánh dấu đã nhắc' : 'Đánh dấu khách này đã được nhắc'}">
+                  <input type="checkbox" class="missed-checkbox" ${isRem ? 'checked' : ''} onchange="toggleMissedReminded(${o.rowNumber})" />
+                  <span>${isRem ? 'Đã nhắc' : 'Xong'}</span>
+                </label>
+              </td>
+              <td class="cust-td${isCurrentJump ? ' is-jump-cell' : ''}">
+                <div class="cust-cell-stack">
+                  <div class="cust-cell">
+                    <span class="avatar" style="${avatarStyle(o.customerName)}">${esc(initials(o.customerName))}</span>
+                    <span class="cust-name">${nameHtml}</span>
+                    ${channelBadgeHtml(o.channel, o.phone)}
+                    ${posTagHtml}
+                  </div>
+                  ${subField
+                    ? `<div class="cust-match-meta mono">${esc(subField.label)}: ${highlightSnippetHtml(subField.value, qRaw)}</div>`
+                    : (contactLine ? `<div class="acc-sub-line mono" title="${esc(contactLine)}">${esc(contactLine)}</div>` : '')}
+                </div>
+              </td>
+              <td>${productTagHtml(o.product, o.months)}</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  ${overdueBadge}
+                </div>
+                <div class="acc-sub-line mono">Hạn: ${esc(o.endDateISO || o.endDate || '—')} · STT #${esc(o.stt)}</div>
+              </td>
+              <td class="c-center">${statusHtml}</td>
+              <td class="c-actions-cell">
+                <div class="row-actions">
+                  <button type="button" class="btn text-btn" onclick="event.stopPropagation();copyMissedReminderMsg(${o.rowNumber})" title="Copy tin nhắn nhắc gia hạn" style="padding:0 7px;">Copy tin</button>
+                  <button type="button" class="btn text-btn" onclick="event.stopPropagation();renewFromMissedReminder(${o.rowNumber})" title="Mở bảng tạo đơn gia hạn mới cho khách" style="color:var(--accent);font-weight:600;padding:0 7px;">Gia hạn</button>
+                  <button type="button" class="btn text-btn" onclick="event.stopPropagation();dismissMissedReminder(${o.rowNumber})" title="Xóa khỏi mục nhắc hẹn (giữ nguyên đơn trong Sổ đơn hàng)" style="color:var(--negative,#dc2626);padding:0 7px;">Xóa</button>
+                </div>
+              </td>
+            </tr>`;
+        })
+        .join('');
+
+      if (typeof updateJumpBarsUI === 'function') updateJumpBarsUI();
+    }
+
+    function setMissedFilterMode(mode) {
+      activeMissedFilter = mode || 'all';
+      document.querySelectorAll('.f-card[data-missed-fcard]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.missedFcard === activeMissedFilter));
+      });
+      renderMissedRemindersTable();
+    }
+
+    function toggleMissedReminded(rowNumber) {
+      const o = (appState.orders || []).find((x) => x.rowNumber === rowNumber);
+      if (!o) return;
+      const key = buildMissedReminderKey(o);
+      if (!key) return;
+      const cur = missedReminderState[key];
+      if (cur && cur.status === 'reminded') {
+        delete missedReminderState[key];
+        saveMissedReminderState();
+        renderMissedRemindersTable();
+        showToast(`Đã chuyển "${o.customerName}" về trạng thái Chưa nhắc.`);
+      } else {
+        missedReminderState[key] = { status: 'reminded', updatedAt: getTodayISO() };
+        saveMissedReminderState();
+        renderMissedRemindersTable();
+        showToast(`Đã đánh dấu ĐÃ NHẮC cho khách "${o.customerName}"!`);
+      }
+    }
+
+    function dismissMissedReminder(rowNumber) {
+      const o = (appState.orders || []).find((x) => x.rowNumber === rowNumber);
+      if (!o) return;
+      const key = buildMissedReminderKey(o);
+      if (!key) return;
+      missedReminderState[key] = { status: 'dismissed', updatedAt: getTodayISO() };
+      saveMissedReminderState();
+      renderMissedRemindersTable();
+      showToast(`Đã xóa "${o.customerName}" khỏi mục nhắc hẹn (giữ nguyên đơn gốc & doanh thu)!`);
+    }
+
+    async function copyMissedReminderMsg(rowNumber) {
+      const o = (appState.orders || []).find((x) => x.rowNumber === rowNumber);
+      if (!o) return;
+      await copyTextQuiet(buildOrderReminderCopyText(o), `lời nhắn nhắc cho ${o.customerName}`);
+    }
+
+    function renewFromMissedReminder(rowNumber) {
+      const o = (appState.orders || []).find((x) => x.rowNumber === rowNumber);
+      if (!o) return;
+      openComposerWindow(o);
+    }
+
+    document.querySelectorAll('.f-card[data-missed-fcard]').forEach((btn) => {
+      btn.addEventListener('click', () => setMissedFilterMode(btn.dataset.missedFcard));
+    });
+    document.getElementById('missedSortSelect')?.addEventListener('change', renderMissedRemindersTable);
+
+    document.getElementById('btnMarkAllMissedReminded')?.addEventListener('click', async () => {
+      const info = getMissedClassified();
+      if (!info.unremindedItems.length) {
+        showToast('Tất cả khách đang hiển thị đều đã được đánh dấu nhắc.');
+        return;
+      }
+      const ok = await showAppConfirm({
+        title: 'Đánh dấu tất cả Đã nhắc',
+        subtitle: `${info.unremindedItems.length} khách chưa nhắc hẹn`,
+        message: `Bạn xác nhận đánh dấu ĐÃ NHẮC cho toàn bộ ${info.unremindedItems.length} khách đang chờ không?`,
+        confirmText: 'Đánh dấu tất cả',
+        cancelText: 'Hủy',
+        isDanger: false,
+      });
+      if (!ok) return;
+      const today = getTodayISO();
+      for (const it of info.unremindedItems) {
+        if (it.key) missedReminderState[it.key] = { status: 'reminded', updatedAt: today };
+      }
+      saveMissedReminderState();
+      renderMissedRemindersTable();
+      showToast(`Đã đánh dấu ĐÃ NHẮC cho ${info.unremindedItems.length} khách!`);
+    });
+
+    document.getElementById('btnRestoreDismissedMissed')?.addEventListener('click', async () => {
+      const info = getMissedClassified();
+      if (!info.dismissedItems.length) return;
+      const ok = await showAppConfirm({
+        title: 'Khôi phục các khách đã xóa khỏi nhắc hẹn',
+        subtitle: `${info.dismissedItems.length} mục đã ẩn`,
+        message: `Đưa lại ${info.dismissedItems.length} khách đã xóa vào danh sách theo dõi chưa nhắc hẹn?`,
+        confirmText: 'Khôi phục tất cả',
+        cancelText: 'Hủy',
+        isDanger: false,
+      });
+      if (!ok) return;
+      for (const it of info.dismissedItems) {
+        if (it.key) delete missedReminderState[it.key];
+      }
+      saveMissedReminderState();
+      renderMissedRemindersTable();
+      showToast(`Đã khôi phục ${info.dismissedItems.length} khách về mục nhắc hẹn!`);
+    });
+
     loadAccountsState();
     loadRefundsState();
+    loadMissedReminderState();
     initCustomDatePicker();
     loadOrders();
   </script>
