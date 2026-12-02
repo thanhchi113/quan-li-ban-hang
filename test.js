@@ -266,4 +266,80 @@ assert.equal(refOps.ops[0].data[1][1], '28-11-2026');
 assert.equal(refOps.ops[0].data[1][9], 'Bật');
 assert.equal(refOps.ops[0].data[2][9], 'Tắt');
 
+// 10. Customer quick-jump matching & next-customer cycling
+const {
+  findCustomerMatches,
+  stepJumpIndex,
+} = require('./lib');
+
+const sampleOrdersForJump = [
+  {
+    stt: 1,
+    rowNumber: 8,
+    customerName: 'Hồng Thủy',
+    product: 'gemini',
+    phone: '0901234567',
+    customerEmail: 'thuy@gmail.com',
+    famEmail: 'fam_vip@gmail.com',
+    source: 'ShopA',
+    note: 'Gia hạn 12 tháng',
+    buyDateISO: '2026-01-10',
+    endDateISO: '2027-01-10',
+  },
+  {
+    stt: 2,
+    rowNumber: 9,
+    customerName: 'Minh Khôi',
+    product: 'gemini',
+    phone: '0988777666',
+    customerEmail: 'khoi@gmail.com',
+    famEmail: 'fam_vip@gmail.com',
+    source: '',
+    note: '',
+    buyDateISO: '2026-02-10',
+    endDateISO: '2027-02-10',
+  },
+  {
+    stt: 3,
+    rowNumber: 10,
+    customerName: 'Lan Anh',
+    product: 'netflix',
+    phone: '0911222333',
+    customerEmail: 'lananh@gmail.com',
+    famEmail: 'fam_vip@gmail.com',
+    source: '',
+    note: 'Hộ gia đình',
+    buyDateISO: '2026-03-10',
+    endDateISO: '2027-03-10',
+  },
+];
+
+const famMatches = findCustomerMatches(sampleOrdersForJump, 'fam_vip@gmail.com');
+assert.equal(famMatches.length, 3);
+assert.deepEqual(famMatches.map((m) => m.rowNumber), [8, 9, 10]);
+assert.equal(famMatches[0].matchedFields[0].label, 'Mail Fam');
+
+const custEmailMatches = findCustomerMatches(sampleOrdersForJump, 'khoi@gmail.com');
+assert.equal(custEmailMatches.length, 1);
+assert.equal(custEmailMatches[0].rowNumber, 9);
+assert.equal(custEmailMatches[0].matchedFields[0].label, 'Mail khách');
+
+const accentMatches = findCustomerMatches(sampleOrdersForJump, 'hong thuy');
+assert.equal(accentMatches.length, 1);
+assert.equal(accentMatches[0].rowNumber, 8);
+assert.equal(accentMatches[0].matchedFields[0].label, 'Tên khách');
+
+const phoneMatches = findCustomerMatches(sampleOrdersForJump, '0901 234 567');
+assert.equal(phoneMatches.length, 1);
+assert.equal(phoneMatches[0].rowNumber, 8);
+assert.equal(phoneMatches[0].matchedFields[0].label, 'Liên hệ');
+
+assert.equal(stepJumpIndex(0, 3, 1), 1);
+assert.equal(stepJumpIndex(1, 3, 1), 2);
+assert.equal(stepJumpIndex(2, 3, 1), 0);
+assert.equal(stepJumpIndex(0, 3, -1), 2);
+assert.equal(stepJumpIndex(2, 3, -1), 1);
+assert.equal(stepJumpIndex(-1, 3, 1), 0);
+assert.equal(stepJumpIndex(0, 0, 1), -1);
+
 console.log('ALL TESTS PASSED');

@@ -2730,6 +2730,146 @@
         grid-template-columns: minmax(0, 1fr);
       }
     }
+
+    /* Customer Cell Quick-Jump & Match Cycling UI */
+    .jump-nav-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .jump-count-pill {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: var(--accent-tint);
+      color: var(--accent);
+      border: 0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+    }
+    .jump-count-pill:hover {
+      opacity: 0.9;
+    }
+    .jump-count-pill.is-empty {
+      background: var(--pill-negative-bg);
+      color: var(--pill-negative-ink);
+      cursor: default;
+    }
+    .jump-icon-btn,
+    .jump-next-btn {
+      height: 30px;
+      border-radius: var(--radius-control);
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color 140ms ease, opacity 140ms ease, transform 120ms ease;
+    }
+    .jump-icon-btn {
+      background: var(--raised);
+      color: var(--text);
+      padding: 0 8px;
+    }
+    .jump-icon-btn:hover {
+      background: var(--active);
+      color: var(--accent);
+    }
+    .jump-next-btn {
+      background: var(--primary);
+      color: var(--primary-ink);
+      padding: 0 10px;
+    }
+    .jump-next-btn:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+    .jump-icon-btn svg,
+    .jump-next-btn svg {
+      width: 13px;
+      height: 13px;
+      stroke-width: 2.2;
+      flex: none;
+    }
+    .ledger-jump-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      min-width: 230px;
+      max-width: 300px;
+      flex: 1 1 220px;
+    }
+    .ledger-jump-wrap svg {
+      position: absolute;
+      left: 10px;
+      width: 14px;
+      height: 14px;
+      color: var(--accent);
+      pointer-events: none;
+    }
+    .ledger-jump-wrap .search-input {
+      height: 34px;
+      padding-left: 30px;
+    }
+    tbody tr.is-jump-match {
+      background: var(--raised);
+    }
+    tbody tr.is-jump-current {
+      background: var(--accent-tint);
+    }
+    td.is-jump-cell {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      background: var(--accent-tint);
+      position: relative;
+    }
+    @keyframes jumpCellFlash {
+      0% { opacity: 0.55; }
+      100% { opacity: 1; }
+    }
+    td.is-jump-cell.is-jump-flash {
+      animation: jumpCellFlash 260ms ease-out;
+    }
+    .cust-cell-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      padding: 3px 0;
+    }
+    .cust-match-meta {
+      font-size: 11.5px;
+      color: var(--accent);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    mark.jump-hl {
+      background: var(--pill-warning-bg);
+      color: var(--pill-warning-ink);
+      padding: 0 3px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+    .jump-pos-tag {
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--primary-ink, #ffffff);
+      font-weight: 700;
+      flex: none;
+      line-height: 1.4;
+    }
   </style>
 </head>
 <body>
@@ -2957,7 +3097,20 @@
           </button>
           <div class="search-wrap">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input id="searchInput" class="search-input" type="search" placeholder="Tìm khách hàng, mặt hàng, SĐT, email, ghi chú..." />
+            <input id="searchInput" class="search-input" type="search" placeholder="Điền mail, SĐT, tên khách để nhảy tới ô khách hàng..." />
+          </div>
+          <div class="jump-nav-bar" id="topbarJumpBar" style="display:none;" aria-label="Điều hướng khách hàng khớp thông tin">
+            <button type="button" class="jump-count-pill mono" id="btnJumpCurrentTop" title="Bấm để cuộn tới ô khách hàng đang chọn">0/0</button>
+            <button type="button" class="jump-icon-btn" id="btnJumpPrevTop" title="Nhảy tới khách hàng trước (Shift+Enter)" aria-label="Khách trước">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" class="jump-next-btn" id="btnJumpNextTop" title="Nhảy tới khách hàng khác trùng thông tin (Enter)">
+              <span>Khách khác</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <button type="button" class="jump-icon-btn" id="btnJumpOpenTop" title="Mở bảng chi tiết &amp; sửa khách hàng này">Mở sửa</button>
+            <button type="button" class="jump-next-btn" id="btnJumpCrossOrdersTop" style="display:none;" title="Nhảy sang Sổ đơn hàng"></button>
+            <button type="button" class="jump-icon-btn" id="btnJumpClearTop" title="Xóa thông tin tìm kiếm (Esc)" aria-label="Xóa tìm kiếm">×</button>
           </div>
         </div>
 
@@ -3377,6 +3530,22 @@
 
           <div class="table-toolbar">
             <div class="toolbar-left" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div class="ledger-jump-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="orderQuickJumpInput" class="search-input" type="search" placeholder="Điền mail, SĐT, tên khách → nhảy tới ô..." />
+              </div>
+              <div class="jump-nav-bar" id="ledgerJumpBar" style="display:none;" aria-label="Điều hướng nhanh trong sổ đơn">
+                <button type="button" class="jump-count-pill mono" id="btnJumpCurrentLedger" title="Bấm để cuộn tới ô khách hàng đang chọn">0/0</button>
+                <button type="button" class="jump-icon-btn" id="btnJumpPrevLedger" title="Nhảy tới khách hàng trước (Shift+Enter)" aria-label="Khách trước">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+                <button type="button" class="jump-next-btn" id="btnJumpNextLedger" title="Nhảy tới khách hàng khác trùng thông tin (Enter)">
+                  <span>Khách khác</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <button type="button" class="jump-icon-btn" id="btnJumpOpenLedger" title="Mở bảng chi tiết &amp; sửa khách hàng này">Mở sửa</button>
+                <button type="button" class="jump-icon-btn" id="btnJumpClearLedger" title="Xóa thông tin tìm kiếm (Esc)" aria-label="Xóa tìm kiếm">×</button>
+              </div>
               <select id="productSelect" class="select-control" aria-label="Lọc mặt hàng">
                 <option value="all">Tất cả mặt hàng</option>
               </select>
@@ -3844,6 +4013,16 @@
               <span id="drawerCalLinks" class="mono">-</span>
             </div>
           </div>
+        </div>
+        <div class="jump-nav-bar" id="drawerJumpBar" style="display:none;margin-right:8px;" aria-label="Nhảy sang khách hàng trùng thông tin">
+          <span class="jump-count-pill mono" id="drawerJumpLabel">1/1</span>
+          <button type="button" class="jump-icon-btn" id="btnDrawerJumpPrev" title="Khách trước" aria-label="Khách trước">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button type="button" class="jump-next-btn" id="btnDrawerJumpNext" title="Nhảy tới khách hàng khác trùng thông tin">
+            <span>Khách khác</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
         </div>
         <button type="button" class="win-btn" id="btnCloseDrawer" aria-label="Đóng chi tiết" title="Đóng bảng">×</button>
       </header>
@@ -9725,6 +9904,109 @@
     let selectedChartBucketKey = null;
     let lastRenderedBuckets = [];
     let currentWorkspaceView = localStorage.getItem('qlbh_workspace_view') || 'overview';
+    let jumpQuery = '';
+    let activeOrderJumpRow = null;
+    let lastOrderMatches = [];
+    let activeAccJumpId = null;
+    let lastAccMatches = [];
+    let activeRefJumpId = null;
+    let lastRefMatches = [];
+    let drawerJumpList = [];
+    let jumpScrollTimer = null;
+
+    function foldSearchText(s) {
+      return String(s ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[đĐ]/g, 'd')
+        .toLowerCase()
+        .trim();
+    }
+
+    function stripDigits(s) {
+      return String(s ?? '').replace(/\D+/g, '');
+    }
+
+    function matchOrderCustomerInfo(order, rawQuery) {
+      if (!order) return null;
+      const qFold = foldSearchText(rawQuery);
+      if (!qFold) return null;
+      const rawTrimmed = String(rawQuery ?? '').trim();
+      const qDigits = stripDigits(rawQuery);
+      const checkPhoneDigits = qDigits.length >= 4 && /^[\d\s.\-+()]+$/.test(rawTrimmed);
+
+      const fields = [
+        { key: 'customerEmail', label: 'Mail khách', val: order.customerEmail },
+        { key: 'famEmail', label: 'Mail Fam', val: order.famEmail },
+        { key: 'customerName', label: 'Tên khách', val: order.customerName },
+        { key: 'phone', label: 'Liên hệ', val: order.phone, allowDigits: true },
+        { key: 'product', label: 'Mặt hàng', val: order.product },
+        { key: 'source', label: 'Nguồn', val: order.source },
+        { key: 'note', label: 'Ghi chú', val: order.note },
+        { key: 'meta', label: 'Mã/Ngày', val: [order.endDateISO || order.endDate, order.buyDateISO, order.stt].filter(Boolean).join(' · ') },
+      ];
+
+      const matchedFields = [];
+      for (const f of fields) {
+        const valStr = String(f.val ?? '').trim();
+        if (!valStr) continue;
+        const fFold = foldSearchText(valStr);
+        let isHit = fFold.includes(qFold);
+        if (!isHit && f.allowDigits && checkPhoneDigits) {
+          isHit = stripDigits(valStr).includes(qDigits);
+        }
+        if (isHit) {
+          matchedFields.push({ key: f.key, label: f.label, value: valStr });
+        }
+      }
+      if (!matchedFields.length) return null;
+      return { rowNumber: order.rowNumber, matchedFields };
+    }
+
+    function findCustomerMatches(orders, rawQuery) {
+      const results = [];
+      for (const order of orders || []) {
+        const match = matchOrderCustomerInfo(order, rawQuery);
+        if (match) {
+          results.push({
+            order,
+            rowNumber: order.rowNumber,
+            matchedFields: match.matchedFields,
+          });
+        }
+      }
+      return results;
+    }
+
+    function stepJumpIndex(currentIndex, total, delta = 1) {
+      if (!Number.isFinite(total) || total <= 0) return -1;
+      const base = currentIndex >= 0 && currentIndex < total ? currentIndex : (delta >= 0 ? -1 : 0);
+      return (((base + delta) % total) + total) % total;
+    }
+
+    function highlightSnippetHtml(text, rawQuery) {
+      const str = String(text ?? '');
+      const qFold = foldSearchText(rawQuery);
+      if (!qFold || !str) return esc(str);
+
+      // Map each original code unit position to folded character slices for accent-insensitive highlight
+      let folded = '';
+      const charMap = [];
+      for (let i = 0; i < str.length; i++) {
+        const f = str[i].normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+        for (let k = 0; k < f.length; k++) {
+          folded += f[k];
+          charMap.push(i);
+        }
+      }
+
+      const idx = folded.indexOf(qFold);
+      if (idx === -1) return esc(str);
+
+      const startOrig = charMap[idx];
+      const endOrig = charMap[idx + qFold.length - 1] + 1;
+      return `${esc(str.slice(0, startOrig))}<mark class="jump-hl">${esc(str.slice(startOrig, endOrig))}</mark>${esc(str.slice(endOrig))}`;
+    }
 
     const AVATAR_PALETTE = [
       ['#e0f2fe', '#0369a1'],
@@ -10085,10 +10367,10 @@
       if (btnTopNewRefund) btnTopNewRefund.style.display = isRefundsView ? '' : 'none';
       if (searchInputEl) {
         searchInputEl.placeholder = isAccountsView
-          ? 'Tìm dịch vụ, hạng (Pro...), tài khoản, thành viên gia đình, 2FA, ghi chú...'
+          ? 'Điền mail, dịch vụ, hạng, thành viên gia đình để nhảy tới ô...'
           : isRefundsView
-            ? 'Tìm khách hàng, mặt hàng, ngày hoàn, ghi chú...'
-            : 'Tìm khách hàng, mặt hàng, SĐT, email, ghi chú...';
+            ? 'Điền tên khách, gói, ngày hoàn, ghi chú để nhảy tới ô...'
+            : 'Điền mail, SĐT, tên khách để nhảy tới ô khách hàng...';
       }
 
       if (viewName === 'overview') {
@@ -10169,6 +10451,8 @@
         if (accountsSec) accountsSec.style.display = '';
         renderAccountsTable();
       }
+
+      if (typeof updateJumpBarsUI === 'function') updateJumpBarsUI();
 
       if (scroll) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -11359,13 +11643,10 @@
       showToast(`Đã xóa đơn hàng của "${o.customerName}" và đồng bộ lên Google Sheet thành công!`);
     }
 
-    function renderTable() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const prodFilter = document.getElementById('productSelect').value;
-      const chanFilter = document.getElementById('channelSelect').value;
-      const tbody = document.getElementById('ordersBody');
-
-      const filtered = applySorting(appState.orders).filter((o) => {
+    function getBaseFilteredOrders() {
+      const prodFilter = document.getElementById('productSelect')?.value || 'all';
+      const chanFilter = document.getElementById('channelSelect')?.value || 'all';
+      return applySorting(appState.orders).filter((o) => {
         if (activeFilter === 'soon30' && !(o.daysLeft !== null && o.daysLeft >= 0 && o.daysLeft <= 30 && !o.renewedByRow)) return false;
         if (activeFilter === 'soon7' && !(o.daysLeft !== null && o.daysLeft >= 0 && o.daysLeft <= 7 && !o.renewedByRow)) return false;
         if (activeFilter === 'unsynced' && !(o.daysLeft !== null && o.daysLeft >= 0 && !o.renewedByRow && !o.syncedOnDay)) return false;
@@ -11373,9 +11654,34 @@
         if (prodFilter !== 'all' && o.product.trim().toLowerCase() !== prodFilter) return false;
         if (chanFilter !== 'all' && o.channel.trim() !== chanFilter) return false;
         if (statDateFilter && (!o.buyDateISO || o.buyDateISO < statDateFilter.from || o.buyDateISO > statDateFilter.to)) return false;
-        if (!q) return true;
-        const hay = `${o.stt} ${o.rowNumber} ${o.customerName} ${o.product} ${o.phone} ${o.channel} ${o.customerEmail} ${o.famEmail} ${o.source} ${o.note} ${o.endDate}`.toLowerCase();
-        return hay.includes(q);
+        return true;
+      });
+    }
+
+    function renderTable() {
+      const searchEl = document.getElementById('searchInput');
+      const ledgerJumpEl = document.getElementById('orderQuickJumpInput');
+      const q = (searchEl ? searchEl.value : '').trim();
+      jumpQuery = q;
+      if (ledgerJumpEl && document.activeElement !== ledgerJumpEl && ledgerJumpEl.value !== (searchEl ? searchEl.value : '')) {
+        ledgerJumpEl.value = searchEl ? searchEl.value : '';
+      }
+
+      const tbody = document.getElementById('ordersBody');
+      const filtered = getBaseFilteredOrders();
+      lastOrderMatches = q ? findCustomerMatches(filtered, q) : [];
+
+      if (!q || !lastOrderMatches.length) {
+        activeOrderJumpRow = null;
+      } else if (!lastOrderMatches.some((m) => m.rowNumber === activeOrderJumpRow)) {
+        activeOrderJumpRow = lastOrderMatches[0].rowNumber;
+      }
+
+      const matchMap = new Map();
+      let currentJumpIdx = -1;
+      lastOrderMatches.forEach((m, idx) => {
+        matchMap.set(m.rowNumber, { match: m, idx });
+        if (m.rowNumber === activeOrderJumpRow) currentJumpIdx = idx;
       });
 
       const filterNote = statDateFilter
@@ -11383,23 +11689,46 @@
             ? ` (Đơn bán ngày ${statDateFilter.from})`
             : ` (Đơn bán từ ${statDateFilter.from} đến ${statDateFilter.to})`)
         : '';
-      document.getElementById('tableSummaryMeta').textContent = `Hiển thị ${filtered.length} / ${appState.orders.length} đơn hàng${filterNote}`;
+      const jumpNote = q
+        ? ` · Khớp ${lastOrderMatches.length} khách${lastOrderMatches.length && currentJumpIdx >= 0 ? ` (Đang ở ${currentJumpIdx + 1}/${lastOrderMatches.length})` : ''}`
+        : '';
+      document.getElementById('tableSummaryMeta').textContent = `Hiển thị ${filtered.length} / ${appState.orders.length} đơn hàng${filterNote}${jumpNote}`;
 
       if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">Không có đơn hàng nào khớp bộ lọc hiện tại.</td></tr>`;
+        if (typeof updateJumpBarsUI === 'function') updateJumpBarsUI();
         return;
       }
 
       tbody.innerHTML = filtered
-        .map(
-          (o) => `
-        <tr onclick="openDetailDrawer(${o.rowNumber})" aria-selected="${o.rowNumber === selectedRowNumber}">
+        .map((o) => {
+          const mInfo = matchMap.get(o.rowNumber) || null;
+          const isCurrentJump = Boolean(mInfo && o.rowNumber === activeOrderJumpRow);
+          const rowClasses = [
+            mInfo ? 'is-jump-match' : '',
+            isCurrentJump ? 'is-jump-current' : '',
+          ].filter(Boolean).join(' ');
+          const nameHtml = q && mInfo ? highlightSnippetHtml(o.customerName, q) : esc(o.customerName);
+          const subField = q && mInfo ? mInfo.match.matchedFields.find((f) => f.key !== 'customerName') : null;
+          const posTagHtml = isCurrentJump
+            ? `<span class="jump-pos-tag mono">${mInfo.idx + 1}/${lastOrderMatches.length}</span>`
+            : '';
+          const subLineHtml = subField
+            ? `<div class="cust-match-meta mono" title="${esc(subField.label + ': ' + subField.value)}">${esc(subField.label)}: ${highlightSnippetHtml(subField.value, q)}</div>`
+            : '';
+
+          return `
+        <tr data-row-number="${o.rowNumber}" class="${rowClasses}" onclick="openDetailDrawer(${o.rowNumber})" aria-selected="${o.rowNumber === selectedRowNumber}">
           <td class="c-center mono" style="color:var(--muted);font-weight:600;">${esc(o.stt)}</td>
-          <td>
-            <div class="cust-cell" title="${esc(o.customerName)}${o.phone ? ' · ' + esc(o.phone) : ''}">
-              <span class="avatar" style="${avatarStyle(o.customerName)}">${esc(initials(o.customerName))}</span>
-              <span class="cust-name">${esc(o.customerName)}</span>
-              ${channelBadgeHtml(o.channel, o.phone)}
+          <td class="cust-td${isCurrentJump ? ' is-jump-cell' : ''}">
+            <div class="cust-cell-stack">
+              <div class="cust-cell" title="${esc(o.customerName)}${o.phone ? ' · ' + esc(o.phone) : ''}">
+                <span class="avatar" style="${avatarStyle(o.customerName)}">${esc(initials(o.customerName))}</span>
+                <span class="cust-name">${nameHtml}</span>
+                ${channelBadgeHtml(o.channel, o.phone)}
+                ${posTagHtml}
+              </div>
+              ${subLineHtml}
             </div>
           </td>
           <td>${productTagHtml(o.product, o.months)}</td>
@@ -11423,9 +11752,11 @@
               </button>
             </div>
           </td>
-        </tr>`
-        )
+        </tr>`;
+        })
         .join('');
+
+      if (typeof updateJumpBarsUI === 'function') updateJumpBarsUI();
     }
 
     function setFilterMode(mode) {
@@ -11501,6 +11832,36 @@
         b.classList.toggle('active', (o.channel || 'Zalo').toLowerCase() === b.dataset.echan.toLowerCase());
       });
       updateEditPreview({ syncEndDateInput: !o.endDateISO });
+
+      const jumpBar = document.getElementById('drawerJumpBar');
+      const jumpLabel = document.getElementById('drawerJumpLabel');
+      if (jumpBar && jumpLabel) {
+        if (lastOrderMatches.length > 1 && lastOrderMatches.some((m) => m.rowNumber === rowNumber)) {
+          drawerJumpList = lastOrderMatches.map((m) => m.order);
+        } else {
+          const emailF = foldSearchText(o.customerEmail);
+          const famF = foldSearchText(o.famEmail);
+          const phoneD = stripDigits(o.phone);
+          const phoneF = foldSearchText(o.phone);
+          const nameF = foldSearchText(o.customerName);
+          drawerJumpList = applySorting(appState.orders).filter((cand) => {
+            if (cand.rowNumber === o.rowNumber) return true;
+            if (emailF && foldSearchText(cand.customerEmail) === emailF) return true;
+            if (famF && foldSearchText(cand.famEmail) === famF) return true;
+            if (phoneD.length >= 4 && stripDigits(cand.phone) === phoneD) return true;
+            if (phoneF && foldSearchText(cand.phone) === phoneF) return true;
+            if (nameF && foldSearchText(cand.customerName) === nameF) return true;
+            return false;
+          });
+        }
+        const dIdx = drawerJumpList.findIndex((cand) => cand.rowNumber === rowNumber);
+        if (drawerJumpList.length > 1 && dIdx >= 0) {
+          jumpLabel.textContent = `${dIdx + 1}/${drawerJumpList.length} khách/đơn`;
+          jumpBar.style.display = 'inline-flex';
+        } else {
+          jumpBar.style.display = 'none';
+        }
+      }
 
       document.getElementById('detailBackdrop').hidden = false;
     }
@@ -13641,20 +14002,338 @@
     if (btnSyncInd) {
       btnSyncInd.addEventListener('click', pushAllOrdersToSheet);
     }
-    document.getElementById('searchInput').addEventListener('input', (e) => {
+    function getJumpViewContext() {
       if (currentWorkspaceView === 'accounts') {
+        const idx = lastAccMatches.findIndex((m) => m.id === activeAccJumpId);
+        return {
+          mode: 'accounts',
+          matches: lastAccMatches,
+          currentIdx: idx,
+          sectionId: 'accountVaultSection',
+        };
+      }
+      if (currentWorkspaceView === 'refunds') {
+        const idx = lastRefMatches.findIndex((m) => m.id === activeRefJumpId);
+        return {
+          mode: 'refunds',
+          matches: lastRefMatches,
+          currentIdx: idx,
+          sectionId: 'refundLedgerSection',
+        };
+      }
+      const idx = lastOrderMatches.findIndex((m) => m.rowNumber === activeOrderJumpRow);
+      return {
+        mode: 'orders',
+        matches: lastOrderMatches,
+        currentIdx: idx,
+        sectionId: 'orderLedgerSection',
+      };
+    }
+
+    function updateJumpBarsUI() {
+      const q = (document.getElementById('searchInput')?.value || '').trim();
+      const topBar = document.getElementById('topbarJumpBar');
+      const ledgerBar = document.getElementById('ledgerJumpBar');
+      const ctx = getJumpViewContext();
+      const total = ctx.matches.length;
+      const posText = total > 0 ? `${ctx.currentIdx + 1}/${total} khách` : '0 khớp';
+
+      const crossBtn = document.getElementById('btnJumpCrossOrdersTop');
+      const crossOrderCount = q && ctx.mode !== 'orders' && total === 0
+        ? findCustomerMatches(appState.orders || [], q).length
+        : 0;
+      if (crossBtn) {
+        if (crossOrderCount > 0) {
+          crossBtn.textContent = `Sổ đơn: ${crossOrderCount} khách →`;
+          crossBtn.style.display = 'inline-flex';
+        } else {
+          crossBtn.style.display = 'none';
+        }
+      }
+
+      const configs = [
+        {
+          bar: topBar,
+          show: Boolean(q),
+          cnt: document.getElementById('btnJumpCurrentTop'),
+          prev: document.getElementById('btnJumpPrevTop'),
+          next: document.getElementById('btnJumpNextTop'),
+          open: document.getElementById('btnJumpOpenTop'),
+        },
+        {
+          bar: ledgerBar,
+          show: Boolean(q && ctx.mode === 'orders'),
+          cnt: document.getElementById('btnJumpCurrentLedger'),
+          prev: document.getElementById('btnJumpPrevLedger'),
+          next: document.getElementById('btnJumpNextLedger'),
+          open: document.getElementById('btnJumpOpenLedger'),
+        },
+      ];
+
+      configs.forEach(({ bar, show, cnt, prev, next, open }) => {
+        if (!bar) return;
+        bar.style.display = show ? 'inline-flex' : 'none';
+        if (!show) return;
+        if (cnt) {
+          cnt.textContent = posText;
+          cnt.classList.toggle('is-empty', total === 0);
+        }
+        if (prev) prev.style.display = total > 1 ? 'inline-flex' : 'none';
+        if (next) next.style.display = total > 1 ? 'inline-flex' : 'none';
+        if (open) open.style.display = total > 0 ? 'inline-flex' : 'none';
+      });
+    }
+
+    function scrollToActiveJumpCell({ immediate = false } = {}) {
+      const ctx = getJumpViewContext();
+      if (!ctx.matches.length) return;
+      const section = document.getElementById(ctx.sectionId);
+      if (!section || section.style.display === 'none') return;
+      const container = section.querySelector('.table-container');
+      const targetCell = section.querySelector('tbody td.is-jump-cell');
+      const targetRow = targetCell ? targetCell.closest('tr') : section.querySelector('tbody tr.is-jump-current');
+      if (!container || !targetRow) return;
+
+      const behavior = immediate ? 'auto' : 'smooth';
+      const topbarH = document.querySelector('.topbar')?.offsetHeight || 56;
+      const cRect = container.getBoundingClientRect();
+      if (cRect.top < topbarH + 4 || cRect.top > window.innerHeight - 180) {
+        const toolbar = section.querySelector('.table-toolbar') || container;
+        const anchorRect = toolbar.getBoundingClientRect();
+        const targetWinY = Math.max(0, window.scrollY + anchorRect.top - topbarH - 10);
+        window.scrollTo({ top: targetWinY, behavior });
+      }
+
+      const rowRect = targetRow.getBoundingClientRect();
+      const contRect = container.getBoundingClientRect();
+      const rowOffsetInScroll = container.scrollTop + (rowRect.top - contRect.top);
+      const theadH = container.querySelector('thead')?.offsetHeight || 40;
+      const usableH = Math.max(80, container.clientHeight - theadH);
+      const targetScrollTop = Math.max(
+        0,
+        rowOffsetInScroll - theadH - Math.round((usableH - rowRect.height) / 2)
+      );
+      container.scrollTo({ top: targetScrollTop, left: 0, behavior });
+
+      const pulseTarget = targetCell || targetRow;
+      pulseTarget.classList.remove('is-jump-flash');
+      void pulseTarget.offsetWidth;
+      pulseTarget.classList.add('is-jump-flash');
+    }
+
+    function resetBlockingOrderFiltersForJump() {
+      let changed = false;
+      if (activeFilter !== 'all') {
+        activeFilter = 'all';
+        document.querySelectorAll('.f-card[data-fcard]').forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.fcard === 'all'));
+        });
+        changed = true;
+      }
+      const prodSel = document.getElementById('productSelect');
+      if (prodSel && prodSel.value !== 'all') {
+        prodSel.value = 'all';
+        changed = true;
+      }
+      const chanSel = document.getElementById('channelSelect');
+      if (chanSel && chanSel.value !== 'all') {
+        chanSel.value = 'all';
+        changed = true;
+      }
+      if (statDateFilter) {
+        statDateFilter = null;
+        const clearBtn = document.getElementById('btnClearDateFilter');
+        if (clearBtn) clearBtn.style.display = 'none';
+        changed = true;
+      }
+      return changed;
+    }
+
+    function handleJumpQueryInput(rawVal, sourceEl) {
+      const searchEl = document.getElementById('searchInput');
+      const ledgerJumpEl = document.getElementById('orderQuickJumpInput');
+      if (searchEl && sourceEl !== searchEl && document.activeElement !== searchEl) {
+        searchEl.value = rawVal;
+      }
+      if (ledgerJumpEl && sourceEl !== ledgerJumpEl && document.activeElement !== ledgerJumpEl) {
+        ledgerJumpEl.value = rawVal;
+      }
+
+      const q = String(rawVal || '').trim();
+      if (jumpScrollTimer) {
+        clearTimeout(jumpScrollTimer);
+        jumpScrollTimer = null;
+      }
+
+      if (currentWorkspaceView === 'accounts') {
+        activeAccJumpId = null;
         renderAccountsTable();
+        if (q && lastAccMatches.length) {
+          jumpScrollTimer = setTimeout(() => scrollToActiveJumpCell(), 120);
+        }
         return;
       }
       if (currentWorkspaceView === 'refunds') {
+        activeRefJumpId = null;
         renderRefundsTable();
+        if (q && lastRefMatches.length) {
+          jumpScrollTimer = setTimeout(() => scrollToActiveJumpCell(), 120);
+        }
         return;
       }
-      if (currentWorkspaceView === 'stats' && e.target.value.trim()) {
+
+      if (currentWorkspaceView === 'stats' && q) {
         switchWorkspaceView('orders', { scroll: false });
       }
+
+      activeOrderJumpRow = null;
+      if (q) {
+        const allOrderMatches = findCustomerMatches(appState.orders || [], q);
+        const visibleMatches = findCustomerMatches(getBaseFilteredOrders(), q);
+        if (allOrderMatches.length > visibleMatches.length) {
+          resetBlockingOrderFiltersForJump();
+        }
+      }
+
       renderTable();
+      if (q && lastOrderMatches.length) {
+        jumpScrollTimer = setTimeout(() => scrollToActiveJumpCell(), 120);
+      }
+    }
+
+    function stepCustomerJump(delta = 1) {
+      const ctx = getJumpViewContext();
+      if (!ctx.matches.length) return;
+      const nextIdx = stepJumpIndex(ctx.currentIdx, ctx.matches.length, delta);
+      if (nextIdx < 0) return;
+
+      if (ctx.mode === 'accounts') {
+        activeAccJumpId = ctx.matches[nextIdx].id;
+        renderAccountsTable();
+        scrollToActiveJumpCell();
+        return;
+      }
+      if (ctx.mode === 'refunds') {
+        activeRefJumpId = ctx.matches[nextIdx].id;
+        renderRefundsTable();
+        scrollToActiveJumpCell();
+        return;
+      }
+
+      activeOrderJumpRow = ctx.matches[nextIdx].rowNumber;
+      const detailBackdrop = document.getElementById('detailBackdrop');
+      if (detailBackdrop && !detailBackdrop.hidden) {
+        openDetailDrawer(activeOrderJumpRow);
+      } else {
+        renderTable();
+      }
+      scrollToActiveJumpCell();
+    }
+
+    function openActiveJumpRecord() {
+      const ctx = getJumpViewContext();
+      if (!ctx.matches.length) return;
+      const idx = ctx.currentIdx >= 0 ? ctx.currentIdx : 0;
+      const item = ctx.matches[idx];
+      if (!item) return;
+      if (ctx.mode === 'accounts') {
+        openAccountModal(item.id);
+      } else if (ctx.mode === 'refunds') {
+        openRefundModal(null, item.id);
+      } else {
+        openDetailDrawer(item.rowNumber);
+      }
+    }
+
+    function clearJumpSearch() {
+      if (jumpScrollTimer) {
+        clearTimeout(jumpScrollTimer);
+        jumpScrollTimer = null;
+      }
+      const searchEl = document.getElementById('searchInput');
+      const ledgerJumpEl = document.getElementById('orderQuickJumpInput');
+      if (searchEl) searchEl.value = '';
+      if (ledgerJumpEl) ledgerJumpEl.value = '';
+      activeOrderJumpRow = null;
+      activeAccJumpId = null;
+      activeRefJumpId = null;
+      if (currentWorkspaceView === 'accounts') renderAccountsTable();
+      else if (currentWorkspaceView === 'refunds') renderRefundsTable();
+      else renderTable();
+    }
+
+    function bindJumpInputControls(el) {
+      if (!el) return;
+      el.addEventListener('input', (e) => {
+        if (el.id === 'orderQuickJumpInput' && currentWorkspaceView !== 'orders' && currentWorkspaceView !== 'overview' && currentWorkspaceView !== 'reminders' && currentWorkspaceView !== 'unsynced') {
+          switchWorkspaceView('orders', { scroll: false });
+        }
+        handleJumpQueryInput(e.target.value, el);
+      });
+      el.addEventListener('keydown', (e) => {
+        if (e.isComposing) return;
+        const q = (el.value || '').trim();
+        if (e.key === 'Enter' && q) {
+          e.preventDefault();
+          const ctx = getJumpViewContext();
+          if (ctx.matches.length > 1) {
+            stepCustomerJump(e.shiftKey ? -1 : 1);
+          } else if (ctx.matches.length === 1) {
+            scrollToActiveJumpCell();
+          } else if (ctx.mode !== 'orders' && findCustomerMatches(appState.orders || [], q).length > 0) {
+            switchWorkspaceView('orders', { scroll: false });
+            activeOrderJumpRow = null;
+            resetBlockingOrderFiltersForJump();
+            renderTable();
+            scrollToActiveJumpCell();
+          }
+        } else if (e.key === 'Escape' && q) {
+          e.preventDefault();
+          e.stopPropagation();
+          clearJumpSearch();
+        }
+      });
+    }
+
+    bindJumpInputControls(document.getElementById('searchInput'));
+    bindJumpInputControls(document.getElementById('orderQuickJumpInput'));
+
+    document.getElementById('btnJumpCurrentTop')?.addEventListener('click', () => scrollToActiveJumpCell());
+    document.getElementById('btnJumpPrevTop')?.addEventListener('click', () => stepCustomerJump(-1));
+    document.getElementById('btnJumpNextTop')?.addEventListener('click', () => stepCustomerJump(1));
+    document.getElementById('btnJumpOpenTop')?.addEventListener('click', openActiveJumpRecord);
+    document.getElementById('btnJumpClearTop')?.addEventListener('click', clearJumpSearch);
+    document.getElementById('btnJumpCrossOrdersTop')?.addEventListener('click', () => {
+      const q = (document.getElementById('searchInput')?.value || '').trim();
+      switchWorkspaceView('orders', { scroll: false });
+      activeOrderJumpRow = null;
+      if (q) resetBlockingOrderFiltersForJump();
+      renderTable();
+      scrollToActiveJumpCell();
     });
+
+    document.getElementById('btnJumpCurrentLedger')?.addEventListener('click', () => scrollToActiveJumpCell());
+    document.getElementById('btnJumpPrevLedger')?.addEventListener('click', () => stepCustomerJump(-1));
+    document.getElementById('btnJumpNextLedger')?.addEventListener('click', () => stepCustomerJump(1));
+    document.getElementById('btnJumpOpenLedger')?.addEventListener('click', openActiveJumpRecord);
+    document.getElementById('btnJumpClearLedger')?.addEventListener('click', clearJumpSearch);
+
+    function stepDrawerJump(delta = 1) {
+      if (!drawerJumpList || drawerJumpList.length <= 1) return;
+      const curIdx = drawerJumpList.findIndex((x) => x.rowNumber === selectedRowNumber);
+      const nextIdx = stepJumpIndex(curIdx, drawerJumpList.length, delta);
+      if (nextIdx < 0) return;
+      const nextOrder = drawerJumpList[nextIdx];
+      if (!nextOrder) return;
+      if (lastOrderMatches.some((m) => m.rowNumber === nextOrder.rowNumber)) {
+        activeOrderJumpRow = nextOrder.rowNumber;
+      }
+      openDetailDrawer(nextOrder.rowNumber);
+      scrollToActiveJumpCell();
+    }
+    document.getElementById('btnDrawerJumpPrev')?.addEventListener('click', () => stepDrawerJump(-1));
+    document.getElementById('btnDrawerJumpNext')?.addEventListener('click', () => stepDrawerJump(1));
+
     document.getElementById('productSelect').addEventListener('change', renderTable);
     document.getElementById('channelSelect').addEventListener('change', renderTable);
 
@@ -14204,7 +14883,8 @@
       const tbody = document.getElementById('accountsBody');
       if (!tbody) return;
 
-      const q = (currentWorkspaceView === 'accounts' ? (document.getElementById('searchInput')?.value || '') : '').trim().toLowerCase();
+      const qRaw = (currentWorkspaceView === 'accounts' ? (document.getElementById('searchInput')?.value || '') : '').trim();
+      const qFold = foldSearchText(qRaw);
       const srvFilter = document.getElementById('accServiceSelect')?.value || 'all';
       const tierFilter = document.getElementById('accTierSelect')?.value || 'all';
       const sortMode = document.getElementById('accSortSelect')?.value || 'updatedDesc';
@@ -14218,22 +14898,6 @@
         if (activeAccFilter === 'no2fa' && a.twoFa) return false;
         if (srvFilter !== 'all' && a.service.toLowerCase() !== srvFilter.toLowerCase()) return false;
         if (tierFilter !== 'all' && a.tier.toLowerCase() !== tierFilter.toLowerCase()) return false;
-        if (q) {
-          const hay = [
-            a.service,
-            a.tier,
-            a.username,
-            a.twoFa,
-            a.activatedAt,
-            formatAccDurationDisplay(a.duration),
-            a.expiresAt,
-            a.familyMembers,
-            a.note,
-          ]
-            .join(' ')
-            .toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
         return true;
       });
 
@@ -14256,13 +14920,47 @@
         filtered = [...filtered].sort((a, b) => a.username.localeCompare(b.username, 'vi'));
       }
 
+      lastAccMatches = [];
+      const accMatchMap = new Map();
+      if (qFold) {
+        filtered.forEach((a) => {
+          const hay = foldSearchText([
+            a.service,
+            a.tier,
+            a.username,
+            a.twoFa,
+            a.activatedAt,
+            formatAccDurationDisplay(a.duration),
+            a.expiresAt,
+            a.familyMembers,
+            a.note,
+          ].join(' '));
+          if (hay.includes(qFold)) {
+            const matchedFamily = foldSearchText(a.familyMembers).includes(qFold);
+            const entry = { id: a.id, acc: a, matchedFamily };
+            accMatchMap.set(a.id, { entry, idx: lastAccMatches.length });
+            lastAccMatches.push(entry);
+          }
+        });
+      }
+      if (!qFold || !lastAccMatches.length) {
+        activeAccJumpId = null;
+      } else if (!lastAccMatches.some((m) => m.id === activeAccJumpId)) {
+        activeAccJumpId = lastAccMatches[0].id;
+      }
+
+      const currentAccIdx = lastAccMatches.findIndex((m) => m.id === activeAccJumpId);
       const metaEl = document.getElementById('accTableMeta');
       if (metaEl) {
-        metaEl.textContent = `Hiển thị ${filtered.length}/${accountsState.length} tài khoản · Lưu trên Web & đẩy 1 chiều sang tab KhoTaiKhoan trên Google Sheet`;
+        const jumpNote = qFold
+          ? ` · Khớp ${lastAccMatches.length} tài khoản${lastAccMatches.length && currentAccIdx >= 0 ? ` (Đang ở ${currentAccIdx + 1}/${lastAccMatches.length})` : ''}`
+          : '';
+        metaEl.textContent = `Hiển thị ${filtered.length}/${accountsState.length} tài khoản${jumpNote} · Lưu trên Web & đẩy 1 chiều sang tab KhoTaiKhoan trên Google Sheet`;
       }
 
       if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">${accountsState.length ? 'Không có tài khoản nào khớp bộ lọc hiện tại.' : 'Kho tài khoản đang trống. Bấm "+ Thêm tài khoản" hoặc "Nhập Backup" để bắt đầu lưu trữ.'}</td></tr>`;
+        if (typeof updateJumpBarsUI === 'function') updateJumpBarsUI();
         return;
       }
 
@@ -14270,6 +14968,15 @@
         .map((a, idx) => {
           const isRev = revealAllAccSecrets || revealedAccSecrets.has(a.id);
           const safeId = esc(a.id);
+          const mInfo = accMatchMap.get(a.id) || null;
+          const isCurrentJump = Boolean(mInfo && a.id === activeAccJumpId);
+          const jumpToFamCell = Boolean(isCurrentJump && mInfo.entry.matchedFamily);
+          const jumpToUserCell = Boolean(isCurrentJump && !mInfo.entry.matchedFamily);
+          const rowClasses = [
+            mInfo ? 'is-jump-match' : '',
+            isCurrentJump ? 'is-jump-current' : '',
+          ].filter(Boolean).join(' ');
+
           const passHtml = a.password
             ? `<div class="acc-secret-wrap">
                 <span class="acc-secret-val mono">${esc(isRev ? a.password : maskSecretText(a.password, 8))}</span>
@@ -14305,15 +15012,16 @@
                 <div style="display:flex;align-items:center;gap:5px;">
                   <span class="pill pos" style="height:20px;font-size:11px;padding:0 6px;">${famList.length} thành viên</span>
                   <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','family')">Copy</button>
+                  ${jumpToFamCell ? `<span class="jump-pos-tag mono">${mInfo.idx + 1}/${lastAccMatches.length}</span>` : ''}
                 </div>
-                <div class="acc-fam-preview">${esc(famList.join(', '))}</div>
+                <div class="acc-fam-preview">${qRaw && mInfo ? highlightSnippetHtml(famList.join(', '), qRaw) : esc(famList.join(', '))}</div>
               </div>`
             : (a.note
-                ? `<div class="acc-sub-line" title="${esc(a.note)}">${esc(a.note)}</div>`
+                ? `<div class="acc-sub-line" title="${esc(a.note)}">${qRaw && mInfo ? highlightSnippetHtml(a.note, qRaw) : esc(a.note)}</div>`
                 : `<span style="color:var(--muted);">-</span>`);
 
           return `
-            <tr onclick="openAccountModal('${safeId}')">
+            <tr data-acc-id="${safeId}" class="${rowClasses}" onclick="openAccountModal('${safeId}')">
               <td class="c-center mono" style="color:var(--muted);font-weight:600;">${idx + 1}</td>
               <td>
                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
@@ -14322,16 +15030,17 @@
                 </div>
                 ${famList.length && a.note ? `<div class="acc-sub-line" title="${esc(a.note)}">${esc(a.note)}</div>` : ''}
               </td>
-              <td>
+              <td class="${jumpToUserCell ? 'is-jump-cell' : ''}">
                 <div class="acc-secret-wrap" title="${esc(a.username)}">
-                  <span class="acc-secret-val mono">${esc(a.username || '-')}</span>
+                  <span class="acc-secret-val mono">${a.username ? (qRaw && mInfo ? highlightSnippetHtml(a.username, qRaw) : esc(a.username)) : '-'}</span>
                   ${a.username ? `<button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','username')">Copy</button>` : ''}
+                  ${jumpToUserCell ? `<span class="jump-pos-tag mono">${mInfo.idx + 1}/${lastAccMatches.length}</span>` : ''}
                 </div>
               </td>
               <td>${passHtml}</td>
               <td>${twoFaHtml}</td>
               <td>${timeHtml}</td>
-              <td>${famHtml}</td>
+              <td class="${jumpToFamCell ? 'is-jump-cell' : ''}">${famHtml}</td>
               <td class="c-actions-cell">
                 <div class="row-actions">
                   <button type="button" class="btn text-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','all')" style="color:var(--accent);font-weight:600;padding:0 6px;">Copy đủ</button>
@@ -14342,6 +15051,8 @@
             </tr>`;
         })
         .join('');
+
+      if (typeof updateJumpBarsUI === 'function') updateJumpBarsUI();
     }
 
     function setAccountFilterMode(mode) {
@@ -14942,16 +15653,13 @@
       const tbody = document.getElementById('refundsBody');
       if (!tbody) return;
 
-      const q = (currentWorkspaceView === 'refunds' ? (document.getElementById('searchInput')?.value || '') : '').trim().toLowerCase();
+      const qRaw = (currentWorkspaceView === 'refunds' ? (document.getElementById('searchInput')?.value || '') : '').trim();
+      const qFold = foldSearchText(qRaw);
       const sortMode = document.getElementById('refSortSelect')?.value || 'newest';
 
       let filtered = refundsState.filter((r) => {
         if (activeRefFilter === 'enabled' && r.enabled === false) return false;
         if (activeRefFilter === 'disabled' && r.enabled !== false) return false;
-        if (q) {
-          const hay = [r.subject, r.product, r.refundDate, r.buyDate, r.note, String(r.refundAmount)].join(' ').toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
         return true;
       });
 
@@ -14965,17 +15673,40 @@
         filtered = [...filtered].sort((a, b) => (b.refundDate || '').localeCompare(a.refundDate || ''));
       }
 
+      lastRefMatches = [];
+      const refMatchMap = new Map();
+      if (qFold) {
+        filtered.forEach((r) => {
+          const hay = foldSearchText([r.subject, r.product, r.refundDate, r.buyDate, r.note, String(r.refundAmount)].join(' '));
+          if (hay.includes(qFold)) {
+            const entry = { id: r.id, ref: r };
+            refMatchMap.set(r.id, { entry, idx: lastRefMatches.length });
+            lastRefMatches.push(entry);
+          }
+        });
+      }
+      if (!qFold || !lastRefMatches.length) {
+        activeRefJumpId = null;
+      } else if (!lastRefMatches.some((m) => m.id === activeRefJumpId)) {
+        activeRefJumpId = lastRefMatches[0].id;
+      }
+
+      const currentRefIdx = lastRefMatches.findIndex((m) => m.id === activeRefJumpId);
       const enabledSum = refundsState.reduce((s, r) => s + (r.enabled !== false ? (r.refundAmount || 0) : 0), 0);
       const metaEl = document.getElementById('refTableMeta');
       if (metaEl) {
         const statusText = deductRefundsEnabled
           ? `Đang trừ -${enabledSum.toLocaleString('vi-VN')} đ vào Doanh thu & Lợi nhuận`
           : `Đang TẮT trừ vào DT - Lãi (Tổng các khoản đang bật: ${enabledSum.toLocaleString('vi-VN')} đ)`;
-        metaEl.textContent = `Hiển thị ${filtered.length}/${refundsState.length} khoản · ${statusText}`;
+        const jumpNote = qFold
+          ? ` · Khớp ${lastRefMatches.length} khoản${lastRefMatches.length && currentRefIdx >= 0 ? ` (Đang ở ${currentRefIdx + 1}/${lastRefMatches.length})` : ''}`
+          : '';
+        metaEl.textContent = `Hiển thị ${filtered.length}/${refundsState.length} khoản${jumpNote} · ${statusText}`;
       }
 
       if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">${refundsState.length ? 'Không có khoản hoàn tiền nào khớp bộ lọc hiện tại.' : 'Mục hoàn tiền đang trống. Bấm "+ Thêm khoản hoàn tiền" hoặc tính từ chi tiết đơn hàng rồi bấm Lưu.'}</td></tr>`;
+        if (typeof updateJumpBarsUI === 'function') updateJumpBarsUI();
         return;
       }
 
@@ -14984,14 +15715,29 @@
           const safeId = esc(r.id);
           const isOn = r.enabled !== false;
           const isActiveCalc = isOn && deductRefundsEnabled;
+          const mInfo = refMatchMap.get(r.id) || null;
+          const isCurrentJump = Boolean(mInfo && r.id === activeRefJumpId);
+          const rowClasses = [
+            mInfo ? 'is-jump-match' : '',
+            isCurrentJump ? 'is-jump-current' : '',
+          ].filter(Boolean).join(' ');
+          const subText = r.subject || 'Khoản hoàn tiền';
+          const subHtml = qRaw && mInfo ? highlightSnippetHtml(subText, qRaw) : esc(subText);
+          const posTagHtml = isCurrentJump
+            ? `<span class="jump-pos-tag mono">${mInfo.idx + 1}/${lastRefMatches.length}</span>`
+            : '';
+
           return `
-            <tr onclick="openRefundModal(null, '${safeId}')" style="${!isOn ? 'opacity:0.65;' : ''}">
+            <tr data-ref-id="${safeId}" class="${rowClasses}" onclick="openRefundModal(null, '${safeId}')" style="${!isOn ? 'opacity:0.65;' : ''}">
               <td class="c-center mono" style="color:var(--muted);font-weight:600;">${idx + 1}</td>
-              <td>
-                <div style="font-weight:600;color:var(--text);">${esc(r.subject || 'Khoản hoàn tiền')}</div>
+              <td class="${isCurrentJump ? 'is-jump-cell' : ''}">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600;color:var(--text);">
+                  <span>${subHtml}</span>
+                  ${posTagHtml}
+                </div>
                 <div style="display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap;">
                   ${r.product ? productTagHtml(r.product, '') : ''}
-                  ${r.note ? `<span class="acc-sub-line" style="margin-top:0;max-width:200px;" title="${esc(r.note)}">${esc(r.note)}</span>` : ''}
+                  ${r.note ? `<span class="acc-sub-line" style="margin-top:0;max-width:200px;" title="${esc(r.note)}">${qRaw && mInfo ? highlightSnippetHtml(r.note, qRaw) : esc(r.note)}</span>` : ''}
                 </div>
               </td>
               <td>
@@ -15019,6 +15765,8 @@
             </tr>`;
         })
         .join('');
+
+      if (typeof updateJumpBarsUI === 'function') updateJumpBarsUI();
     }
 
     function setRefundFilterMode(mode) {

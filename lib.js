@@ -542,6 +542,77 @@ function buildRefundsSheetOps(refunds, sheetName = REFUNDS_SHEET_NAME) {
   };
 }
 
+function foldSearchText(s) {
+  return String(s ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .trim();
+}
+
+function stripDigits(s) {
+  return String(s ?? '').replace(/\D+/g, '');
+}
+
+function matchOrderCustomerInfo(order, rawQuery) {
+  if (!order) return null;
+  const qFold = foldSearchText(rawQuery);
+  if (!qFold) return null;
+  const rawTrimmed = String(rawQuery ?? '').trim();
+  const qDigits = stripDigits(rawQuery);
+  const checkPhoneDigits = qDigits.length >= 4 && /^[\d\s.\-+()]+$/.test(rawTrimmed);
+
+  const fields = [
+    { key: 'customerEmail', label: 'Mail khách', val: order.customerEmail },
+    { key: 'famEmail', label: 'Mail Fam', val: order.famEmail },
+    { key: 'customerName', label: 'Tên khách', val: order.customerName },
+    { key: 'phone', label: 'Liên hệ', val: order.phone, allowDigits: true },
+    { key: 'product', label: 'Mặt hàng', val: order.product },
+    { key: 'source', label: 'Nguồn', val: order.source },
+    { key: 'note', label: 'Ghi chú', val: order.note },
+    { key: 'meta', label: 'Mã/Ngày', val: [order.endDateISO || order.endDate, order.buyDateISO, order.stt].filter(Boolean).join(' · ') },
+  ];
+
+  const matchedFields = [];
+  for (const f of fields) {
+    const valStr = String(f.val ?? '').trim();
+    if (!valStr) continue;
+    const fFold = foldSearchText(valStr);
+    let isHit = fFold.includes(qFold);
+    if (!isHit && f.allowDigits && checkPhoneDigits) {
+      isHit = stripDigits(valStr).includes(qDigits);
+    }
+    if (isHit) {
+      matchedFields.push({ key: f.key, label: f.label, value: valStr });
+    }
+  }
+
+  if (!matchedFields.length) return null;
+  return { rowNumber: order.rowNumber, matchedFields };
+}
+
+function findCustomerMatches(orders, rawQuery) {
+  const results = [];
+  for (const order of orders || []) {
+    const match = matchOrderCustomerInfo(order, rawQuery);
+    if (match) {
+      results.push({
+        order,
+        rowNumber: order.rowNumber,
+        matchedFields: match.matchedFields,
+      });
+    }
+  }
+  return results;
+}
+
+function stepJumpIndex(currentIndex, total, delta = 1) {
+  if (!Number.isFinite(total) || total <= 0) return -1;
+  const base = currentIndex >= 0 && currentIndex < total ? currentIndex : (delta >= 0 ? -1 : 0);
+  return (((base + delta) % total) + total) % total;
+}
+
 module.exports = {
   ACCOUNTS_SHEET_NAME,
   REFUNDS_SHEET_NAME,
@@ -560,6 +631,10 @@ module.exports = {
   calculateProRataRefund,
   summarizeRefundImpact,
   buildRefundsSheetOps,
+  foldSearchText,
+  matchOrderCustomerInfo,
+  findCustomerMatches,
+  stepJumpIndex,
   hashPassword,
   verifyPassword,
   createSessionToken,
