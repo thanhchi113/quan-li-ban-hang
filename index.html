@@ -2562,16 +2562,16 @@
 
     /* Account & 2FA Vault */
     table.acc-table {
-      min-width: 980px;
+      min-width: 1040px;
     }
     col.ca-stt { width: 46px; }
-    col.ca-srv { width: 14%; }
-    col.ca-user { width: 18%; }
-    col.ca-pass { width: 14%; }
-    col.ca-2fa { width: 14%; }
-    col.ca-time { width: 16%; }
-    col.ca-fam { width: 15%; }
-    col.ca-act { width: 138px; }
+    col.ca-srv { width: 13%; }
+    col.ca-user { width: 16%; }
+    col.ca-pass { width: 12%; }
+    col.ca-2fa { width: 13%; }
+    col.ca-time { width: 14%; }
+    col.ca-fam { width: 21%; }
+    col.ca-act { width: 134px; }
     .acc-tier-badge {
       display: inline-flex;
       align-items: center;
@@ -2594,15 +2594,91 @@
     }
     .acc-fam-wrap {
       display: grid;
-      gap: 3px;
+      gap: 5px;
       min-width: 0;
     }
-    .acc-fam-preview {
+    .acc-fam-head {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .acc-fam-list {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+    .acc-fam-cell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: var(--raised);
+      min-width: 0;
+    }
+    .acc-fam-cell:hover {
+      background: var(--active);
+    }
+    .acc-fam-cell-main {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+      flex-wrap: wrap;
+    }
+    .acc-fam-idx {
+      flex: none;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 5px;
+      background: var(--accent-tint);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .acc-fam-name {
       font-size: 12px;
+      font-weight: 600;
       color: var(--text);
+      word-break: break-word;
+    }
+    .acc-fam-email {
+      font-size: 11.5px;
+      color: var(--muted);
       overflow: hidden;
       text-overflow: ellipsis;
-      white-space: nowrap;
+      max-width: 100%;
+    }
+    .fam-rows-editor {
+      display: grid;
+      gap: 6px;
+    }
+    .fam-edit-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 7px;
+      border-radius: 8px;
+      background: var(--raised);
+    }
+    .fam-edit-row input.fam-row-input {
+      flex: 1;
+      height: 32px;
+      padding: 0 10px;
+    }
+    .fam-empty-hint {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--raised);
+      color: var(--muted);
+      font-size: 12px;
     }
 
     /* Refund Ledger */
@@ -4624,12 +4700,14 @@
           <div class="field f-full">
             <label for="accFamilyInput" style="display:flex;justify-content:space-between;align-items:center;">
               <span>Thành viên nhóm gia đình (nếu có) <span class="mono" id="accFamilyCountBadge" style="color:var(--accent);font-weight:700;"></span></span>
-              <span style="display:inline-flex;gap:6px;">
+              <span style="display:inline-flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="acc-mini-btn" id="btnAccAddFamRow" style="color:var(--accent);">+ Thêm hàng</button>
                 <button type="button" class="acc-mini-btn" id="btnAccSyncFamFromOrders" style="display:none;color:var(--accent);border-color:var(--accent);">+ Lấy từ Mail Fam</button>
                 <button type="button" class="acc-mini-btn" id="btnAccCopyFamilyField">Copy</button>
               </span>
             </label>
-            <textarea id="accFamilyInput" rows="3" placeholder="Mỗi dòng 1 người hoặc ngăn cách bằng dấu phẩy (VD: Hồng Thủy - susucarot73@gmail.com)... Để trống nếu không có nhóm gia đình."></textarea>
+            <textarea id="accFamilyInput" hidden></textarea>
+            <div id="accFamilyRowsEditor" class="fam-rows-editor"></div>
           </div>
 
           <div class="field f-full">
@@ -16206,6 +16284,32 @@
         .join(' | ');
     }
 
+    function splitFamMemberDisplay(rawMember) {
+      const s = String(rawMember || '').trim();
+      const m = s.match(/^(.*?)\s*\(([^()]*@[^()]*)\)\s*$/);
+      if (m) {
+        return {
+          name: (m[1] || '').trim() || m[2].trim(),
+          email: m[2].trim(),
+          copyVal: m[2].trim(),
+        };
+      }
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) {
+        return { name: s, email: '', copyVal: s };
+      }
+      return { name: s, email: '', copyVal: s };
+    }
+
+    function copyFamMemberItem(id, memberIdx) {
+      const acc = accountsState.find((a) => a.id === id);
+      if (!acc) return;
+      const list = parseFamilyMembersList(acc.familyMembers);
+      const raw = list[memberIdx];
+      if (!raw) return;
+      const parts = splitFamMemberDisplay(raw);
+      return copyTextQuiet(parts.copyVal || raw, 'thành viên gia đình');
+    }
+
     function copyAccountById(id, field) {
       const acc = accountsState.find((a) => a.id === id);
       if (!acc) return;
@@ -16443,13 +16547,27 @@
 
           const famList = parseFamilyMembersList(a.familyMembers);
           const famHtml = famList.length
-            ? `<div class="acc-fam-wrap" title="${esc(famList.join('\n'))}">
-                <div style="display:flex;align-items:center;gap:5px;">
+            ? `<div class="acc-fam-wrap">
+                <div class="acc-fam-head">
                   <span class="pill pos" style="height:20px;font-size:11px;padding:0 6px;">${famList.length} thành viên</span>
-                  <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','family')">Copy</button>
+                  <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','family')">Copy nhóm</button>
                   ${jumpToFamCell ? `<span class="jump-pos-tag mono">${mInfo.idx + 1}/${lastAccMatches.length}</span>` : ''}
                 </div>
-                <div class="acc-fam-preview">${qRaw && mInfo ? highlightSnippetHtml(famList.join(', '), qRaw) : esc(famList.join(', '))}</div>
+                <div class="acc-fam-list">
+                  ${famList.map((member, mIdx) => {
+                    const parts = splitFamMemberDisplay(member);
+                    const nameHtml = qRaw && mInfo ? highlightSnippetHtml(parts.name, qRaw) : esc(parts.name);
+                    const emailHtml = parts.email ? (qRaw && mInfo ? highlightSnippetHtml(parts.email, qRaw) : esc(parts.email)) : '';
+                    return `<div class="acc-fam-cell" title="${esc(member)}">
+                      <span class="acc-fam-idx mono">${mIdx + 1}</span>
+                      <div class="acc-fam-cell-main">
+                        <span class="acc-fam-name">${nameHtml}</span>
+                        ${emailHtml ? `<span class="acc-fam-email mono">${emailHtml}</span>` : ''}
+                      </div>
+                      <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyFamMemberItem('${safeId}',${mIdx})" title="Copy thành viên này">Copy</button>
+                    </div>`;
+                  }).join('')}
+                </div>
               </div>`
             : (a.note
                 ? `<div class="acc-sub-line" title="${esc(a.note)}">${qRaw && mInfo ? highlightSnippetHtml(a.note, qRaw) : esc(a.note)}</div>`
@@ -16558,6 +16676,92 @@
       }
     }
 
+    function getAccFamilyEditorRawRows() {
+      const container = document.getElementById('accFamilyRowsEditor');
+      if (!container) return [];
+      return [...container.querySelectorAll('.fam-row-input')].map((inp) => inp.value.trim());
+    }
+
+    function syncAccFamilyTextareaFromRows() {
+      const famEl = document.getElementById('accFamilyInput');
+      if (!famEl) return;
+      const cleaned = getAccFamilyEditorRawRows().filter(Boolean);
+      famEl.value = cleaned.join('\n');
+      updateAccFamOrdersHint();
+    }
+
+    function renderAccFamilyRowsEditor(linesArray, { focusIndex = -1 } = {}) {
+      const container = document.getElementById('accFamilyRowsEditor');
+      if (!container) return;
+      const rows = Array.isArray(linesArray) ? [...linesArray] : [];
+      if (!rows.length) {
+        container.innerHTML = `<div class="fam-empty-hint">Chưa có thành viên nhóm gia đình. Bấm "+ Thêm hàng" hoặc "+ Lấy từ Mail Fam" để thêm từng người một ô riêng.</div>`;
+        return;
+      }
+
+      container.innerHTML = rows
+        .map((val, idx) => `
+          <div class="fam-edit-row" data-fam-row-idx="${idx}">
+            <span class="acc-fam-idx mono">${idx + 1}</span>
+            <input type="text" class="fam-row-input" value="${esc(val)}" placeholder="Tên thành viên (email@gmail.com)..." autocomplete="off" />
+            <button type="button" class="acc-mini-btn fam-row-copy">Copy</button>
+            <button type="button" class="acc-mini-btn fam-row-del" style="color:var(--negative);" title="Xóa hàng này">×</button>
+          </div>`)
+        .join('');
+
+      const inputs = [...container.querySelectorAll('.fam-row-input')];
+      inputs.forEach((inp, idx) => {
+        inp.addEventListener('input', syncAccFamilyTextareaFromRows);
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const nextRows = getAccFamilyEditorRawRows();
+            nextRows.splice(idx + 1, 0, '');
+            renderAccFamilyRowsEditor(nextRows, { focusIndex: idx + 1 });
+            syncAccFamilyTextareaFromRows();
+          } else if (e.key === 'Backspace' && !inp.value && rows.length > 1) {
+            e.preventDefault();
+            const nextRows = getAccFamilyEditorRawRows();
+            nextRows.splice(idx, 1);
+            renderAccFamilyRowsEditor(nextRows, { focusIndex: Math.max(0, idx - 1) });
+            syncAccFamilyTextareaFromRows();
+          }
+        });
+        inp.addEventListener('paste', (e) => {
+          const text = e.clipboardData ? e.clipboardData.getData('text') : '';
+          if (!/[\r\n;,]/.test(text)) return;
+          const items = parseFamilyMembersList(text);
+          if (items.length <= 1) return;
+          e.preventDefault();
+          const nextRows = getAccFamilyEditorRawRows();
+          nextRows.splice(idx, 1, ...items);
+          renderAccFamilyRowsEditor(nextRows, { focusIndex: idx + items.length - 1 });
+          syncAccFamilyTextareaFromRows();
+        });
+      });
+
+      container.querySelectorAll('.fam-row-copy').forEach((btn, idx) => {
+        btn.addEventListener('click', () => {
+          const val = inputs[idx]?.value.trim() || '';
+          const parts = splitFamMemberDisplay(val);
+          copyTextQuiet(parts.copyVal || val, 'thành viên gia đình');
+        });
+      });
+
+      container.querySelectorAll('.fam-row-del').forEach((btn, idx) => {
+        btn.addEventListener('click', () => {
+          const nextRows = getAccFamilyEditorRawRows();
+          nextRows.splice(idx, 1);
+          renderAccFamilyRowsEditor(nextRows, { focusIndex: nextRows.length ? Math.min(idx, nextRows.length - 1) : -1 });
+          syncAccFamilyTextareaFromRows();
+        });
+      });
+
+      if (focusIndex >= 0 && inputs[focusIndex]) {
+        inputs[focusIndex].focus({ preventScroll: true });
+      }
+    }
+
     function updateAccFamOrdersHint() {
       const username = document.getElementById('accUsernameInput')?.value.trim() || '';
       const famRaw = document.getElementById('accFamilyInput')?.value || '';
@@ -16661,6 +16865,7 @@
       document.getElementById('accActivatedAtInput').value = acc ? acc.activatedAt : '';
       document.getElementById('accExpiresAtInput').value = acc ? acc.expiresAt : '';
       document.getElementById('accFamilyInput').value = acc ? acc.familyMembers : '';
+      renderAccFamilyRowsEditor(parseFamilyMembersList(acc ? acc.familyMembers : ''));
       document.getElementById('accNoteInput').value = acc ? acc.note : '';
 
       const durSpec = parseDurationSpec(acc ? acc.duration : '');
@@ -16914,8 +17119,19 @@
       updateAccDurationPreview({ syncEndDateInput: false });
     });
     document.getElementById('accUsernameInput')?.addEventListener('input', updateAccFamOrdersHint);
-    document.getElementById('accFamilyInput')?.addEventListener('input', updateAccFamOrdersHint);
+    document.getElementById('btnAccAddFamRow')?.addEventListener('click', () => {
+      const curRows = getAccFamilyEditorRawRows();
+      const emptyIdx = curRows.findIndex((x) => !x);
+      if (emptyIdx !== -1) {
+        renderAccFamilyRowsEditor(curRows, { focusIndex: emptyIdx });
+      } else {
+        curRows.push('');
+        renderAccFamilyRowsEditor(curRows, { focusIndex: curRows.length - 1 });
+      }
+      syncAccFamilyTextareaFromRows();
+    });
     document.getElementById('btnAccSyncFamFromOrders')?.addEventListener('click', () => {
+      syncAccFamilyTextareaFromRows();
       const username = document.getElementById('accUsernameInput')?.value.trim() || '';
       const matched = getFamMembersFromOrders(username);
       if (!matched.length) return;
@@ -16930,6 +17146,7 @@
         }
       }
       famEl.value = merged.join('\n');
+      renderAccFamilyRowsEditor(merged);
       updateAccFamOrdersHint();
       showToast(`Đã lấy ${matched.length} thành viên từ Mail Fam trong đơn hàng!`);
     });
@@ -17058,6 +17275,7 @@
         const computed = computeEndPreview(activatedAt, rawDur, '', accDurationUnit);
         if (computed && computed !== '-') expiresAt = computed;
       }
+      syncAccFamilyTextareaFromRows();
       const familyMembers = parseFamilyMembersList(document.getElementById('accFamilyInput').value).join('\n');
       const note = document.getElementById('accNoteInput').value.trim();
       if (!service || !username) {
