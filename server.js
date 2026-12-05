@@ -32,6 +32,7 @@ const HOST = process.env.HOST || '127.0.0.1';
 const SYNC_FILE = path.join(__dirname, 'synced-reminders.json');
 const AUTH_FILE = path.join(__dirname, 'auth-config.json');
 const PUBLIC_URL_FILE = path.join(__dirname, 'public-url.txt');
+const LOCAL_ACCOUNTS_VAULT_FILE = path.join(__dirname, 'kho-tai-khoan-2fa-local.json');
 const INDEX_FILE = fs.existsSync(path.join(__dirname, 'index.html'))
   ? path.join(__dirname, 'index.html')
   : path.join(__dirname, 'public', 'index.html');
@@ -820,6 +821,34 @@ const server = http.createServer(async (req, res) => {
         };
       });
       return sendJson(res, 200, { ok: true, ...result });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/accounts/local-vault') {
+      if (!fs.existsSync(LOCAL_ACCOUNTS_VAULT_FILE)) {
+        return sendJson(res, 200, { ok: true, exists: false, accounts: [] });
+      }
+      const raw = fs.readFileSync(LOCAL_ACCOUNTS_VAULT_FILE, 'utf8');
+      const parsed = JSON.parse(raw || '[]');
+      const accounts = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.accounts) ? parsed.accounts : []);
+      return sendJson(res, 200, { ok: true, exists: true, accounts });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/accounts/local-vault') {
+      const remoteAddr = String(req.socket?.remoteAddress || '');
+      const isLoopback = remoteAddr === '127.0.0.1' || remoteAddr === '::1' || remoteAddr === '::ffff:127.0.0.1';
+      if (!isLoopback) {
+        return sendJson(res, 403, { ok: false, error: 'Chỉ cho phép ghi file vault nội bộ từ localhost.' });
+      }
+      const body = await readJsonBody(req);
+      const accounts = Array.isArray(body.accounts) ? body.accounts : [];
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        app: 'quan-li-ban-hang',
+        version: 3,
+        accounts,
+      };
+      fs.writeFileSync(LOCAL_ACCOUNTS_VAULT_FILE, JSON.stringify(payload, null, 2), 'utf8');
+      return sendJson(res, 200, { ok: true, count: accounts.length });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/accounts/sync-all') {

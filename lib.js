@@ -732,6 +732,186 @@ function inferOrderPackageTier(order, { ultraEmails = new Set() } = {}) {
   return 'Pro';
 }
 
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function normalizeBase32TwoFa(raw) {
+  const input = String(raw || '').trim();
+  if (!input) {
+    return { valid: false, normalized: '', isOtpAuthUri: false, bytes: new Uint8Array(0) };
+  }
+
+  let secretPart = input;
+  let isOtpAuthUri = false;
+  if (/^otpauth:\/\//i.test(input)) {
+    isOtpAuthUri = true;
+    const qMatch = input.match(/[?&]secret=([^&\s]+)/i);
+    if (qMatch) {
+      try {
+        secretPart = decodeURIComponent(qMatch[1]);
+      } catch {
+        secretPart = qMatch[1];
+      }
+    } else {
+      return { valid: false, normalized: '', isOtpAuthUri: true, bytes: new Uint8Array(0) };
+    }
+  }
+
+  const normalized = secretPart.toUpperCase().replace(/[\s\-=]+/g, '');
+  if (!/^[A-Z2-7]{16,}$/.test(normalized)) {
+    return { valid: false, normalized, isOtpAuthUri, bytes: new Uint8Array(0) };
+  }
+
+  let bits = 0;
+  let value = 0;
+  const bytes = [];
+  for (let i = 0; i < normalized.length; i++) {
+    const idx = BASE32_ALPHABET.indexOf(normalized[i]);
+    if (idx === -1) {
+      return { valid: false, normalized, isOtpAuthUri, bytes: new Uint8Array(0) };
+    }
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((value >>> bits) & 0xff);
+    }
+  }
+
+  return {
+    valid: bytes.length >= 10,
+    normalized,
+    isOtpAuthUri,
+    bytes: new Uint8Array(bytes),
+  };
+}
+
+function generateTotpSync(rawSecret, timestampMs = Date.now(), stepSec = 30) {
+  const parsed = normalizeBase32TwoFa(rawSecret);
+  if (!parsed.valid) {
+    return { valid: false, code: '', secondsLeft: 0, normalized: parsed.normalized };
+  }
+
+  const totalSec = Math.floor(timestampMs / 1000);
+  const counter = Math.floor(totalSec / stepSec);
+  const counterBuf = Buffer.alloc(8);
+  const high = Math.floor(counter / 0x100000000);
+  const low = counter >>> 0;
+  counterBuf.writeUInt32BE(high, 0);
+  counterBuf.writeUInt32BE(low, 4);
+
+  const hmac = crypto.createHmac('sha1', Buffer.from(parsed.bytes)).update(counterBuf).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const binCode =
+    ((hmac[offset] & 0x7f) << 24) |
+    ((hmac[offset + 1] & 0xff) << 16) |
+    ((hmac[offset + 2] & 0xff) << 8) |
+    (hmac[offset + 3] & 0xff);
+  const code = String(binCode % 1000000).padStart(6, '0');
+  const secondsLeft = stepSec - (totalSec % stepSec);
+
+  return { valid: true, code, secondsLeft, normalized: parsed.normalized };
+}
+
+function computeExpectedAccountEndISO(startISO, durationRaw) {
+  if (!parseISODateParts(startISO)) return '';
+  const dur = String(durationRaw || '').trim();
+  if (!dur) return '';
+  const dayMatch = dur.match(/^(\d+)\s*(?:ngay|ngày|d)\b/i);
+  if (dayMatch) {
+    const days = Number(dayMatch[1]);
+    return days > 0 ? addDaysISO(startISO, days) : '';
+  }
+  const monthMatch = dur.match(/^(\d+)(?:\s*(?:thang|tháng|m))?$/i);
+  if (monthMatch) {
+    const months = Number(monthMatch[1]);
+    return months > 0 ? addMonthsEstimateISO(startISO, months) : '';
+  }
+  return '';
+}
+
+function auditAccountHealth(acc, todayISO = todayVN()) {
+  const password = String(acc?.password || '');
+  const twoFaRaw = String(acc?.twoFa || '').trim();
+  const tier = String(acc?.tier || '').trim();
+  const activatedAt = String(acc?.activatedAt || '').trim();
+  const duration = String(acc?.duration || '').trim();
+  const expiresAt = String(acc?.expiresAt || '').trim();
+
+  const hasPassword = Boolean(password);
+  const hasTwoFa = Boolean(twoFaRaw);
+  const twoFaCheck = normalizeBase32TwoFa(twoFaRaw);
+  const twoFaValid = hasTwoFa && twoFaCheck.valid;
+  const hasTier = Boolean(tier);
+  const hasExpiry = Boolean(parseISODateParts(expiresAt));
+  const daysLeft = hasExpiry ? diffDaysISO(expiresAt, todayISO) : null;
+  const isExpired = daysLeft !== null && daysLeft < 0;
+  const isExpiringSoon = daysLeft !== null && daysLeft >= 0 && daysLeft <= 30;
+
+  let dateConsistent = true;
+  if (activatedAt && duration && hasExpiry) {
+    const expectedEnd = computeExpectedAccountEndISO(activatedAt, duration);
+    if (expectedEnd) {
+      const gap = diffDaysISO(expiresAt, expectedEnd);
+      if (gap !== null && Math.abs(gap) > 15) dateConsistent = false;
+    }
+  }
+
+  const issues = [];
+  if (hasTwoFa && !twoFaValid) issues.push('Sai 2FA');
+  else if (!hasTwoFa) issues.push('Thiếu 2FA');
+  if (!hasPassword) issues.push('Thiếu MK');
+  if (!hasTier) issues.push('Thiếu gói');
+  if (!hasExpiry) issues.push('Thiếu hạn');
+  else if (!dateConsistent) issues.push('Lệch hạn');
+  if (isExpired) issues.push('Quá hạn');
+
+  return {
+    hasPassword,
+    hasTwoFa,
+    twoFaValid,
+    twoFaNormalized: twoFaCheck.normalized,
+    hasTier,
+    hasExpiry,
+    daysLeft,
+    isExpired,
+    isExpiringSoon,
+    dateConsistent,
+    issues,
+  };
+}
+
+function dedupeFamilyMemberLines(lines) {
+  const byEmailIdx = new Map();
+  const byLineSet = new Set();
+  const out = [];
+  const emailInParensRe = /\(([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\)\s*$/;
+
+  for (const raw of lines || []) {
+    const line = String(raw || '').trim();
+    if (!line) continue;
+    const m = line.match(emailInParensRe);
+    if (m) {
+      const emailKey = m[1].toLowerCase();
+      if (byEmailIdx.has(emailKey)) {
+        const idx = byEmailIdx.get(emailKey);
+        if (line.length > out[idx].length) {
+          out[idx] = line;
+        }
+        continue;
+      }
+      byEmailIdx.set(emailKey, out.length);
+      out.push(line);
+      continue;
+    }
+    const low = line.toLowerCase();
+    if (!byLineSet.has(low)) {
+      byLineSet.add(low);
+      out.push(line);
+    }
+  }
+  return out;
+}
+
 function extractFamilyAccountsFromOrders(orders, { ultraEmails = new Set() } = {}) {
   const groups = new Map();
   const emailRe = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
@@ -750,11 +930,11 @@ function extractFamilyAccountsFromOrders(orders, { ultraEmails = new Set() } = {
         service,
         username: famRaw,
         tier: '',
-        members: [],
-        seenMembers: new Set(),
+        rawMembers: [],
         buys: [],
         ends: [],
         maxMonths: 0,
+        bestOrder: null,
       });
     }
     const grp = groups.get(gKey);
@@ -766,38 +946,101 @@ function extractFamilyAccountsFromOrders(orders, { ultraEmails = new Set() } = {
     const custName = String(o.customerName || 'Khách').trim();
     const custEmail = String(o.customerEmail || '').trim();
     const primaryLabel = custEmail ? `${custName} (${custEmail})` : custName;
-    if (primaryLabel && !grp.seenMembers.has(primaryLabel.toLowerCase())) {
-      grp.seenMembers.add(primaryLabel.toLowerCase());
-      grp.members.push(primaryLabel);
-    }
+    if (primaryLabel) grp.rawMembers.push(primaryLabel);
 
     const noteEmails = String(o.note || '').match(emailRe) || [];
     for (const extraEmail of noteEmails) {
       const exLow = extraEmail.toLowerCase();
       if (exLow === famLower || exLow === custEmail.toLowerCase()) continue;
-      const exLabel = `${custName} (${extraEmail})`;
-      if (!grp.seenMembers.has(exLabel.toLowerCase())) {
-        grp.seenMembers.add(exLabel.toLowerCase());
-        grp.members.push(exLabel);
-      }
+      grp.rawMembers.push(`${custName} (${extraEmail})`);
     }
 
-    if (o.buyDateISO && /^\d{4}-\d{2}-\d{2}$/.test(o.buyDateISO)) grp.buys.push(o.buyDateISO);
-    if (o.endDateISO && /^\d{4}-\d{2}-\d{2}$/.test(o.endDateISO)) grp.ends.push(o.endDateISO);
+    const buyISO = o.buyDateISO && parseISODateParts(o.buyDateISO) ? o.buyDateISO : '';
+    const endISO = o.endDateISO && parseISODateParts(o.endDateISO) ? o.endDateISO : '';
+    if (buyISO) grp.buys.push(buyISO);
+    if (endISO) grp.ends.push(endISO);
     const mNum = Number(String(o.months || '').trim());
     if (Number.isInteger(mNum) && mNum > grp.maxMonths) grp.maxMonths = mNum;
+
+    if (
+      !grp.bestOrder ||
+      (endISO && (!grp.bestOrder.endISO || endISO > grp.bestOrder.endISO || (endISO === grp.bestOrder.endISO && buyISO > grp.bestOrder.buyISO)))
+    ) {
+      grp.bestOrder = {
+        buyISO,
+        endISO,
+        months: String(o.months || '').trim(),
+      };
+    }
   }
 
-  return [...groups.values()].map((g) => ({
-    service: g.service,
-    tier: g.tier || (g.service === 'Gemini' ? 'Google AI Pro (Family)' : 'Pro'),
-    username: g.username,
-    activatedAt: g.buys.length ? g.buys.slice().sort()[0] : '',
-    duration: g.maxMonths ? String(g.maxMonths) : '',
-    expiresAt: g.ends.length ? g.ends.slice().sort().slice(-1)[0] : '',
-    familyMembers: g.members.join('\n'),
-    note: '',
-  }));
+  return [...groups.values()].map((g) => {
+    const members = dedupeFamilyMemberLines(g.rawMembers);
+    const best = g.bestOrder || {};
+    const activatedAt = best.buyISO || (g.buys.length ? g.buys.slice().sort()[0] : '');
+    const duration = best.months || (g.maxMonths ? String(g.maxMonths) : '');
+    const expiresAt = best.endISO || (g.ends.length ? g.ends.slice().sort().slice(-1)[0] : '');
+    return {
+      service: g.service,
+      tier: g.tier || (g.service === 'Gemini' ? 'Google AI Pro (Family)' : 'Pro'),
+      username: g.username,
+      activatedAt,
+      duration,
+      expiresAt,
+      familyMembers: members.join('\n'),
+      note: '',
+      isFamilyGroup: true,
+    };
+  });
+}
+
+function extractStandaloneAccountsFromOrders(orders, { ultraEmails = new Set(), familyAccounts = [] } = {}) {
+  const familyMemberEmails = new Set();
+  const emailRe = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+  for (const acc of familyAccounts || []) {
+    const u = String(acc?.username || '').trim().toLowerCase();
+    if (u) familyMemberEmails.add(u);
+    for (const m of String(acc?.familyMembers || '').match(emailRe) || []) {
+      familyMemberEmails.add(m.toLowerCase());
+    }
+  }
+
+  const standaloneMap = new Map();
+  for (const o of orders || []) {
+    if (!o || o.renewedByRow) continue;
+    if (String(o.famEmail || '').trim()) continue;
+    const emailRaw = String(o.customerEmail || '').trim();
+    if (!emailRaw || !/@/.test(emailRaw)) continue;
+    const emailLow = emailRaw.toLowerCase();
+    if (familyMemberEmails.has(emailLow)) continue;
+
+    const service = normalizeServiceDisplayName(o.product || 'Gemini');
+    const key = `${emailLow}|${service.toLowerCase()}`;
+    const buyISO = o.buyDateISO && parseISODateParts(o.buyDateISO) ? o.buyDateISO : '';
+    const endISO = o.endDateISO && parseISODateParts(o.endDateISO) ? o.endDateISO : '';
+    const tier = inferOrderPackageTier(o, { ultraEmails });
+    const custName = String(o.customerName || 'Khách').trim();
+    const note = `Khách lẻ · Đơn #${o.stt || o.rowNumber}`;
+
+    const prev = standaloneMap.get(key);
+    if (
+      !prev ||
+      (endISO && (!prev.expiresAt || endISO > prev.expiresAt || (endISO === prev.expiresAt && buyISO > prev.activatedAt)))
+    ) {
+      standaloneMap.set(key, {
+        service,
+        tier,
+        username: emailRaw,
+        activatedAt: buyISO,
+        duration: String(o.months || '').trim(),
+        expiresAt: endISO,
+        familyMembers: `${custName} (${emailRaw})`,
+        note,
+        isFamilyGroup: false,
+      });
+    }
+  }
+  return [...standaloneMap.values()];
 }
 
 function splitMemberLines(raw) {
@@ -832,12 +1075,12 @@ function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAcc
         service,
         tier: String(incoming.tier || '').trim(),
         username: u,
-        password: '',
-        twoFa: '',
+        password: String(incoming.password || ''),
+        twoFa: String(incoming.twoFa || '').trim(),
         activatedAt: String(incoming.activatedAt || '').trim(),
         duration: String(incoming.duration || '').trim(),
         expiresAt: String(incoming.expiresAt || '').trim(),
-        familyMembers: String(incoming.familyMembers || '').trim(),
+        familyMembers: dedupeFamilyMemberLines(splitMemberLines(incoming.familyMembers)).join('\n'),
         note: String(incoming.note || '').trim(),
         updatedAt: String(incoming.updatedAt || todayVN()),
       };
@@ -850,15 +1093,10 @@ function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAcc
     const cur = out[idx];
     if (!cur.service) cur.service = service;
 
-    const mergedMembers = [];
-    const seenM = new Set();
-    for (const line of [...splitMemberLines(cur.familyMembers), ...splitMemberLines(incoming.familyMembers)]) {
-      const k = line.toLowerCase();
-      if (!seenM.has(k)) {
-        seenM.add(k);
-        mergedMembers.push(line);
-      }
-    }
+    const mergedMembers = dedupeFamilyMemberLines([
+      ...splitMemberLines(cur.familyMembers),
+      ...splitMemberLines(incoming.familyMembers),
+    ]);
     cur.familyMembers = mergedMembers.join('\n');
 
     const incTier = String(incoming.tier || '').trim();
@@ -866,15 +1104,34 @@ function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAcc
       cur.tier = incTier;
     } else if (cur.tier && incTier && incTier.includes('Ultra') && cur.tier.includes('Google AI Pro')) {
       cur.tier = incTier;
+    } else if (cur.tier === 'Google AI Pro' && incTier.includes('5TB')) {
+      cur.tier = incTier;
     }
-    if (cur.familyMembers) {
+    const isFam = Boolean(incoming.isFamilyGroup) || /\(Family\)/i.test(cur.tier) || /\(Family\)/i.test(incTier) || mergedMembers.length > 1;
+    if (isFam && cur.familyMembers) {
       if (cur.tier === 'Google AI Pro') cur.tier = 'Google AI Pro (Family)';
       else if (cur.tier === 'Google AI Ultra') cur.tier = 'Google AI Ultra (Family)';
     }
 
+    if (!cur.password && incoming.password) cur.password = String(incoming.password);
+    if (!cur.twoFa && incoming.twoFa) cur.twoFa = String(incoming.twoFa).trim();
+
     if (!cur.activatedAt && incoming.activatedAt) cur.activatedAt = incoming.activatedAt;
     if (!cur.duration && incoming.duration) cur.duration = incoming.duration;
     if (!cur.expiresAt && incoming.expiresAt) cur.expiresAt = incoming.expiresAt;
+
+    if (cur.activatedAt && cur.duration && cur.expiresAt && incoming.activatedAt && incoming.duration && incoming.expiresAt) {
+      const curExpExpected = computeExpectedAccountEndISO(cur.activatedAt, cur.duration);
+      const incExpExpected = computeExpectedAccountEndISO(incoming.activatedAt, incoming.duration);
+      const curGap = curExpExpected ? diffDaysISO(cur.expiresAt, curExpExpected) : 0;
+      const incGap = incExpExpected ? diffDaysISO(incoming.expiresAt, incExpExpected) : 999;
+      if (curGap !== null && Math.abs(curGap) > 20 && incGap !== null && Math.abs(incGap) <= 15) {
+        cur.activatedAt = incoming.activatedAt;
+        cur.duration = incoming.duration;
+        cur.expiresAt = incoming.expiresAt;
+      }
+    }
+
     if (!cur.note && incoming.note) cur.note = incoming.note;
   };
 
@@ -910,7 +1167,11 @@ module.exports = {
   classifyMissedReminders,
   normalizeServiceDisplayName,
   inferOrderPackageTier,
+  normalizeBase32TwoFa,
+  generateTotpSync,
+  auditAccountHealth,
   extractFamilyAccountsFromOrders,
+  extractStandaloneAccountsFromOrders,
   mergeDiscoveredAccounts,
   hashPassword,
   verifyPassword,

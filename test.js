@@ -491,4 +491,176 @@ assert.ok(m145.familyMembers.includes('Tiên GV LQĐ (lethuytienlqdsinh@gmail.co
 assert.ok(m145.familyMembers.includes('anh Thành (hanhuthuyk37@gmail.com)'));
 assert.equal(merged.some((a) => a.username === 'badaoqn277@gmail.com'), false);
 
+// 13. 2FA Base32 TOTP verification, health audit, email deduplication & standalone extraction
+const {
+  normalizeBase32TwoFa,
+  generateTotpSync,
+  auditAccountHealth,
+  extractStandaloneAccountsFromOrders,
+} = require('./lib');
+
+const b32Spaced = normalizeBase32TwoFa('jbsw y3dp ehp k3px p===');
+assert.equal(b32Spaced.valid, true);
+assert.equal(b32Spaced.normalized, 'JBSWY3DPEHPK3PXP');
+
+const b32Uri = normalizeBase32TwoFa('otpauth://totp/Google:test@gmail.com?secret=JBSWY3DPEHPK3PXP&issuer=Google');
+assert.equal(b32Uri.valid, true);
+assert.equal(b32Uri.isOtpAuthUri, true);
+assert.equal(b32Uri.normalized, 'JBSWY3DPEHPK3PXP');
+
+const b32Bad = normalizeBase32TwoFa('NOT_VALID_189');
+assert.equal(b32Bad.valid, false);
+
+// Deterministic TOTP at epoch 59_000 ms (counter = 1, RFC-style HMAC-SHA1 verification)
+const totp1 = generateTotpSync('JBSWY3DPEHPK3PXP', 59000);
+assert.equal(totp1.valid, true);
+assert.equal(/^\d{6}$/.test(totp1.code), true);
+assert.equal(totp1.secondsLeft, 1);
+const totpFromUri = generateTotpSync('otpauth://totp/Test?secret=jbswy3dpehpk3pxp', 59000);
+assert.equal(totpFromUri.code, totp1.code);
+const totpBad = generateTotpSync('12345');
+assert.equal(totpBad.valid, false);
+assert.equal(totpBad.code, '');
+
+// Health audit checks
+const healthyAudit = auditAccountHealth(
+  {
+    password: 'sample-secret-value',
+    twoFa: 'JBSWY3DPEHPK3PXP',
+    tier: 'Google AI Pro (5TB)',
+    activatedAt: '2026-11-15',
+    duration: '12',
+    expiresAt: '2027-11-15',
+  },
+  '2026-12-06'
+);
+assert.equal(healthyAudit.hasPassword, true);
+assert.equal(healthyAudit.twoFaValid, true);
+assert.equal(healthyAudit.dateConsistent, true);
+assert.deepEqual(healthyAudit.issues, []);
+
+const mismatchAudit = auditAccountHealth(
+  {
+    password: '',
+    twoFa: 'INVALID-2FA',
+    tier: '',
+    activatedAt: '2025-12-22',
+    duration: '18',
+    expiresAt: '2028-04-01',
+  },
+  '2026-12-06'
+);
+assert.equal(mismatchAudit.twoFaValid, false);
+assert.equal(mismatchAudit.dateConsistent, false);
+assert.ok(mismatchAudit.issues.includes('Sai 2FA'));
+assert.ok(mismatchAudit.issues.includes('Thiếu MK'));
+assert.ok(mismatchAudit.issues.includes('Lệch hạn'));
+
+// Deduplicate family members by lowercase email & keep latest active order cycle dates
+const multiCycleOrders = [
+  {
+    rowNumber: 20,
+    stt: 13,
+    customerName: 'Huyền',
+    product: 'gemini',
+    customerEmail: 'huyentoangl2@gmail.com',
+    famEmail: 'badaoqn153@gmail.com',
+    buyDateISO: '2025-12-22',
+    endDateISO: '2026-12-22',
+    months: '12',
+    salePrice: '500',
+    note: '',
+  },
+  {
+    rowNumber: 120,
+    stt: 113,
+    customerName: 'Huyền Vũ',
+    product: 'gemini',
+    customerEmail: 'huyentoangl2@gmail.com',
+    famEmail: 'badaoqn153@gmail.com',
+    buyDateISO: '2026-09-29',
+    endDateISO: '2028-04-01',
+    months: '18',
+    salePrice: '750',
+    note: '',
+  },
+  {
+    rowNumber: 128,
+    stt: 121,
+    customerName: 'Duc sciteach',
+    product: 'gemini',
+    customerEmail: 'nhavuonfc@gmail.com',
+    famEmail: '',
+    buyDateISO: '2026-10-15',
+    endDateISO: '2027-04-15',
+    months: '6',
+    salePrice: '3.000',
+    note: '',
+  },
+];
+
+const famDeduped = extractFamilyAccountsFromOrders(multiCycleOrders, { ultraEmails: ultraSet });
+assert.equal(famDeduped.length, 1);
+assert.equal(famDeduped[0].activatedAt, '2026-09-29');
+assert.equal(famDeduped[0].duration, '18');
+assert.equal(famDeduped[0].expiresAt, '2028-04-01');
+assert.equal(famDeduped[0].familyMembers, 'Huyền Vũ (huyentoangl2@gmail.com)');
+
+const standaloneExtracted = extractStandaloneAccountsFromOrders(multiCycleOrders, {
+  ultraEmails: ultraSet,
+  familyAccounts: famDeduped,
+});
+assert.equal(standaloneExtracted.length, 1);
+assert.equal(standaloneExtracted[0].username, 'nhavuonfc@gmail.com');
+assert.equal(standaloneExtracted[0].tier, 'Google AI Ultra');
+assert.equal(standaloneExtracted[0].duration, '6');
+
+// Stale v1 date reconciliation + tier upgrade + non-destructive password backfill
+const reconciled = mergeDiscoveredAccounts(
+  [
+    {
+      id: 'acc-153',
+      service: 'Gemini',
+      tier: 'Google AI Pro',
+      username: 'badaoqn153@gmail.com',
+      password: '',
+      twoFa: '',
+      activatedAt: '2025-12-22',
+      duration: '18',
+      expiresAt: '2028-04-01',
+      familyMembers: 'Huyền (huyentoangl2@gmail.com)',
+    },
+    {
+      id: 'acc-5tb',
+      service: 'Gemini',
+      tier: 'Google AI Pro',
+      username: 'mijanspencer@gmail.com',
+      password: '',
+      twoFa: '',
+    },
+  ],
+  [
+    {
+      service: 'Gemini',
+      tier: 'Google AI Pro (5TB)',
+      username: 'mijanspencer@gmail.com',
+      password: 'vault-pass-placeholder',
+      twoFa: 'JBSWY3DPEHPK3PXP',
+      activatedAt: '2026-11-15',
+      duration: '12',
+      expiresAt: '2027-11-15',
+    },
+  ],
+  famDeduped,
+  new Set()
+);
+const r153 = reconciled.find((a) => a.username === 'badaoqn153@gmail.com');
+assert.equal(r153.activatedAt, '2026-09-29');
+assert.equal(r153.expiresAt, '2028-04-01');
+assert.equal(r153.familyMembers, 'Huyền Vũ (huyentoangl2@gmail.com)');
+const r5tb = reconciled.find((a) => a.username === 'mijanspencer@gmail.com');
+assert.equal(r5tb.tier, 'Google AI Pro (5TB)');
+assert.equal(r5tb.password, 'vault-pass-placeholder');
+assert.equal(r5tb.twoFa, 'JBSWY3DPEHPK3PXP');
+
 console.log('ALL TESTS PASSED');

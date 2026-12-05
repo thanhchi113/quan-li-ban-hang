@@ -28,9 +28,10 @@ Hệ thống quản lý bán hàng online, theo dõi gia hạn dịch vụ, đ�
    - **Tính tiền hoàn khách (Pro-rata) & Mục Hoàn tiền:** Nhập ngày mua và ngày ngưng sử dụng (hoặc số ngày đã dùng) để tính số tiền hoàn tương ứng, lưu vào **Mục Hoàn tiền** (đồng bộ 1 chiều sang tab `HoanTien`) và tự trừ vào Doanh thu - Lợi nhuận với nút **Bật / Tắt** nhanh cho toàn mục hoặc từng khoản.
 
 3. **Kho lưu trữ Tài khoản, Mật khẩu & 2FA:**
-   - Tab riêng **Kho tài khoản & 2FA** để lưu Dịch vụ, Hạng tài khoản (`Google AI Pro`, `Google AI Ultra`, `Google AI Pro (Family)`, `Google AI Ultra (Family)`, `Microsoft 365 Family`, `ChatGPT Go/Plus`, `Mathpix Pro`, `Netflix Premium`...), Tài khoản, Mật khẩu, Chuỗi 2FA gốc, Ngày kích hoạt, Thời gian sử dụng / Ngày hết hạn, Thành viên nhóm gia đình (tự đồng bộ & liên kết 2 chiều với cột `Mail Fam` của `Sổ đơn hàng`) và Ghi chú ngay sau cổng đăng nhập Web.
-   - Che mặc định mật khẩu & 2FA trên bảng, hỗ trợ Hiện/Ẩn và Copy 1 chạm, kèm **Xuất / Nhập Backup (.json)** và nút **Đồng bộ Gói & Gia đình**.
-   - Đồng bộ **1 chiều Web → Google Sheet** sang tab riêng `KhoTaiKhoan` khi cập nhật [`GoogleAppsScript.js`](GoogleAppsScript.js).
+   - Tab riêng **Kho tài khoản & 2FA** để lưu Dịch vụ, Hạng tài khoản (`Google AI Pro`, `Google AI Pro (5TB)`, `Google AI Ultra`, `Google AI Pro (Family)`, `Google AI Ultra (Family)`, `Microsoft 365 Family`, `ChatGPT Go/Plus`, `Mathpix Pro`, `Netflix Premium`...), Tài khoản, Mật khẩu, Chuỗi 2FA gốc, Ngày kích hoạt, Thời gian sử dụng / Ngày hết hạn, Thành viên nhóm gia đình (tự đồng bộ & liên kết 2 chiều với cột `Mail Fam` của `Sổ đơn hàng`) và Ghi chú ngay sau cổng đăng nhập Web.
+   - **Kiểm tra & tạo mã OTP 2FA trực tiếp (TOTP 6 số):** Tự xác thực chuẩn Base32 / `otpauth://`, đếm ngược 30 giây, Copy mã 6 số 1 chạm và nút **Kiểm tra TK & 2FA** để rà soát MK, 2FA, gói & hạn sử dụng.
+   - **Bật/tắt hiển thị & Cài mặc định:** Công tắc bật/tắt nhanh và lưu mặc định (`Mặc định: Ẩn / Hiện`) cho **MK & 2FA** và **Gói & Hạn dùng** trên cả bảng và hộp thoại sửa (mở hộp thoại không tự bật menu chọn dịch vụ).
+   - **Xuất / Nhập Backup (.json):** Nhập file `kho-tai-khoan-2fa-local.json` (đã loại trừ khỏi git công khai để bảo mật) hoặc tự nạp khi chạy qua `server.js` nội bộ, kèm đồng bộ **1 chiều Web → Google Sheet** sang tab `KhoTaiKhoan` trong [`GoogleAppsScript.js`](GoogleAppsScript.js).
 
 4. **Cơ chế đồng bộ dữ liệu linh hoạt (2 cách):**
    - **Cách 1 (Không cần bật máy tính - khuyên dùng):** Sử dụng Google Apps Script Web App. Chỉ cần sao chép file [`GoogleAppsScript.js`](GoogleAppsScript.js) vào Tiện ích mở rộng -> Apps Script trên Google Sheet của bạn và dán URL vào phần Cài đặt Web (khi cập nhật bản mới nhớ chọn Triển khai -> Quản lý các bản triển khai -> chỉnh sửa bản mới).

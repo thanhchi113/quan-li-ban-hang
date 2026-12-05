@@ -9,6 +9,8 @@ cloudflared.exe
 auth-config.json
 public-url.txt
 synced-reminders.json
+kho-tai-khoan-2fa-local.json
+*-local-vault.json
 
 # Tooling, IDE & OS
 .taste-skill/

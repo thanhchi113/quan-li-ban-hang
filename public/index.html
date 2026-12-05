@@ -1959,11 +1959,18 @@
       right: 9px;
       top: 50%;
       transform: translateY(-50%);
-      width: 16px;
-      height: 16px;
+      width: 20px;
+      height: 20px;
+      padding: 2px;
+      border-radius: 4px;
       color: var(--muted);
-      pointer-events: none;
-      transition: transform 150ms ease, color 150ms ease;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 150ms ease, color 150ms ease, background-color 150ms ease;
+    }
+    .combo-chevron:hover {
+      color: var(--accent);
+      background: var(--accent-tint);
     }
     .combo-wrap.open .combo-chevron {
       transform: translateY(-50%) rotate(180deg);
@@ -2647,6 +2654,88 @@
       border-color: var(--accent);
       color: var(--accent);
       background: var(--accent-tint);
+    }
+    .vis-toggle-group {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 8px;
+      background: var(--raised);
+      padding: 2px;
+      gap: 2px;
+      overflow: hidden;
+      height: 34px;
+    }
+    .vis-toggle-btn {
+      height: 100%;
+      padding: 0 9px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .vis-toggle-btn:hover {
+      background: var(--active);
+    }
+    .vis-toggle-btn.is-on {
+      background: var(--accent-tint);
+      color: var(--accent);
+    }
+    .vis-default-btn {
+      height: 100%;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .vis-default-btn:hover {
+      background: var(--active);
+      color: var(--text);
+    }
+    .vis-default-btn.is-pinned {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .filter-cards.acc-filter-cards {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .acc-totp-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 3px;
+    }
+    .acc-totp-code {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      background: var(--accent-tint);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+    .acc-totp-sec {
+      font-size: 11px;
+      color: var(--muted);
+      min-width: 24px;
+    }
+    .hide-pkg-expiry .acc-tier-badge,
+    .hide-pkg-expiry .fam-link-chip,
+    .hide-pkg-expiry .acc-col-time {
+      display: none !important;
     }
 
     /* Responsive Tablet & Phone Rules */
@@ -3648,6 +3737,10 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:14px;height:14px;stroke-width:2;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M12 14v4M10 16h4"/></svg>
                 <span>Đặt lịch tất cả đơn chưa hẹn</span>
               </button>
+              <div class="vis-toggle-group" title="Bật/tắt hiển thị Hạng gói & Nhóm gia đình trên bảng và cài mặc định">
+                <button type="button" class="vis-toggle-btn is-on" id="btnToggleOrderPkgDisplay">Gói &amp; Fam: HIỆN</button>
+                <button type="button" class="vis-default-btn" id="btnSetDefaultOrderPkgDisplay">Mặc định: Hiện</button>
+              </div>
             </div>
             <span class="panel-meta">Tiêu đề cột được ghim cố định khi cuộn · Bấm vào tiêu đề cột để đổi chiều sắp xếp nhanh</span>
           </div>
@@ -3853,6 +3946,10 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
                 <span>Đồng bộ Gói &amp; Gia đình</span>
               </button>
+              <button type="button" class="btn" id="btnAuditAccountsHealth" title="Kiểm tra 2FA Base32, mật khẩu, tên gói và chuẩn hóa hạn sử dụng toàn bộ kho">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span>Kiểm tra TK &amp; 2FA</span>
+              </button>
               <button type="button" class="btn accent-outline" id="btnPushAccountsToSheet">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 <span>Đẩy Kho TK lên Sheet</span>
@@ -3883,12 +3980,16 @@
               <span class="f-card-val mono" id="accFcExpiring">0</span>
             </button>
             <button type="button" class="f-card" data-acc-fcard="has2fa" aria-pressed="false">
-              <span class="f-card-label">Có chuỗi 2FA</span>
+              <span class="f-card-label">2FA hợp lệ (OTP)</span>
               <span class="f-card-val mono" id="accFcHas2fa">0</span>
             </button>
             <button type="button" class="f-card" data-acc-fcard="no2fa" aria-pressed="false">
-              <span class="f-card-label">Chưa có 2FA</span>
+              <span class="f-card-label">Chưa / Sai 2FA</span>
               <span class="f-card-val mono" id="accFcNo2fa">0</span>
+            </button>
+            <button type="button" class="f-card" data-acc-fcard="incomplete" aria-pressed="false">
+              <span class="f-card-label">Thiếu MK / Gói / Hạn</span>
+              <span class="f-card-val mono" id="accFcIncomplete">0</span>
             </button>
           </div>
 
@@ -3908,12 +4009,19 @@
                 <option value="serviceAsc">Dịch vụ: A → Z</option>
                 <option value="userAsc">Tài khoản: A → Z</option>
               </select>
-              <button type="button" class="btn" id="btnToggleRevealAllAcc" style="gap:5px;height:34px;padding:0 10px;font-size:12.5px;">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:14px;height:14px;stroke-width:2;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                <span id="btnToggleRevealAllAccLabel">Hiện tất cả MK &amp; 2FA</span>
-              </button>
+              <div class="vis-toggle-group" title="Bật/tắt hiển thị Mật khẩu &amp; 2FA và đặt trạng thái mặc định khi mở Web">
+                <button type="button" class="vis-toggle-btn" id="btnToggleRevealAllAcc">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:14px;height:14px;stroke-width:2;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span id="btnToggleRevealAllAccLabel">MK &amp; 2FA: ĐANG ẨN</span>
+                </button>
+                <button type="button" class="vis-default-btn" id="btnSetDefaultRevealAcc" title="Lưu trạng thái mặc định khi mở kho">Mặc định: Ẩn</button>
+              </div>
+              <div class="vis-toggle-group" title="Bật/tắt hiển thị Hạng gói &amp; Thời hạn sử dụng và đặt mặc định">
+                <button type="button" class="vis-toggle-btn is-on" id="btnToggleAccPkgExpiry">Gói &amp; Hạn: HIỆN</button>
+                <button type="button" class="vis-default-btn" id="btnSetDefaultPkgExpiry" title="Lưu mặc định hiển thị Gói &amp; Hạn">Mặc định: Hiện</button>
+              </div>
             </div>
-            <span class="panel-meta">Mật khẩu &amp; 2FA được che mặc định · Bấm Hiện hoặc Copy 1 chạm · Bấm dòng để sửa</span>
+            <span class="panel-meta">Tạo mã OTP 6 số trực tiếp · Cài được mặc định Ẩn/Hiện MK, 2FA, Gói &amp; Hạn · Bấm dòng để xem/sửa</span>
           </div>
 
           <div class="table-container">
@@ -3924,7 +4032,7 @@
                 <col class="ca-user" />
                 <col class="ca-pass" />
                 <col class="ca-2fa" />
-                <col class="ca-time" />
+                <col class="ca-time acc-col-time" />
                 <col class="ca-fam" />
                 <col class="ca-act" />
               </colgroup>
@@ -3934,8 +4042,8 @@
                   <th>Dịch vụ &amp; Hạng</th>
                   <th>Tài khoản</th>
                   <th>Mật khẩu</th>
-                  <th>Chuỗi 2FA gốc</th>
-                  <th>Kích hoạt &amp; Thời hạn</th>
+                  <th>2FA &amp; Mã OTP 6 số</th>
+                  <th class="acc-col-time">Kích hoạt &amp; Thời hạn</th>
                   <th>Nhóm gia đình</th>
                   <th class="num" style="padding-right:14px;">Thao tác</th>
                 </tr>
@@ -4383,7 +4491,10 @@
         <div class="composer-section">
           <div class="composer-sec-head">
             <span class="composer-sec-title">1. Dịch vụ, Hạng gói &amp; Thông tin đăng nhập</span>
-            <span class="panel-meta" style="font-size:11.5px;">Chọn nhanh hoặc tự gõ tên dịch vụ &amp; hạng</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="panel-meta" id="accAuditSummaryLine" style="font-size:11.5px;">Chọn nhanh hoặc tự gõ tên dịch vụ &amp; hạng</span>
+              <button type="button" class="acc-mini-btn" id="btnModalDefaultReveal" title="Đặt mặc định Hiện hoặc Ẩn MK/2FA khi mở hộp thoại">Mặc định MK/2FA: Ẩn</button>
+            </div>
           </div>
 
           <div class="field">
@@ -4452,9 +4563,13 @@
           <div class="field f-full">
             <label for="accTwoFaInput" style="display:flex;justify-content:space-between;align-items:center;">
               <span>Chuỗi 2FA gốc</span>
-              <button type="button" class="acc-mini-btn" id="btnAccCopy2FaField">Copy</button>
+              <span style="display:inline-flex;gap:6px;">
+                <button type="button" class="acc-mini-btn" id="btnAccToggle2FaField">Hiện</button>
+                <button type="button" class="acc-mini-btn" id="btnAccCopy2FaField">Copy</button>
+              </span>
             </label>
-            <input id="accTwoFaInput" class="mono" placeholder="Nhập chuỗi secret 2FA hoặc mã dự phòng..." autocomplete="off" />
+            <input id="accTwoFaInput" type="password" class="mono" placeholder="Nhập chuỗi secret 2FA (Base32 / otpauth://) hoặc mã dự phòng..." autocomplete="off" />
+            <div id="accTwoFaLiveBox" class="kv-well" style="margin-top:6px;display:none;"></div>
           </div>
         </div>
 
@@ -11451,24 +11566,67 @@
       });
     }
 
+    let comboOutsideBound = false;
+    function closeAllCustomComboboxes(exceptWrap = null) {
+      document.querySelectorAll('.combo-wrap.open').forEach((w) => {
+        if (w !== exceptWrap) w.classList.remove('open');
+      });
+    }
+
     function bindCustomCombobox(wrapId, inputId, menuId, getItemsFn) {
       const wrap = document.getElementById(wrapId);
       const input = document.getElementById(inputId);
       if (!wrap || !input) return;
-      input.addEventListener('focus', () => {
-        renderComboMenu(wrapId, inputId, menuId, getItemsFn(), '');
+      if (!comboOutsideBound) {
+        comboOutsideBound = true;
+        document.addEventListener('mousedown', (e) => {
+          document.querySelectorAll('.combo-wrap.open').forEach((w) => {
+            if (!w.contains(e.target)) w.classList.remove('open');
+          });
+        });
+      }
+
+      const openMenu = (filterVal = '') => {
+        closeAllCustomComboboxes(wrap);
+        renderComboMenu(wrapId, inputId, menuId, getItemsFn(), filterVal);
         wrap.classList.add('open');
-      });
+      };
+
+      const chevron = wrap.querySelector('.combo-chevron');
+      if (chevron) {
+        chevron.addEventListener('mousedown', (e) => e.preventDefault());
+        chevron.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (wrap.classList.contains('open')) {
+            wrap.classList.remove('open');
+          } else {
+            openMenu('');
+            input.focus({ preventScroll: true });
+          }
+        });
+      }
+
       input.addEventListener('click', () => {
-        renderComboMenu(wrapId, inputId, menuId, getItemsFn(), '');
-        wrap.classList.add('open');
+        openMenu('');
       });
       input.addEventListener('input', () => {
-        renderComboMenu(wrapId, inputId, menuId, getItemsFn(), input.value);
-        wrap.classList.add('open');
+        openMenu(input.value);
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' && !wrap.classList.contains('open')) {
+          e.preventDefault();
+          openMenu('');
+        } else if (e.key === 'Escape' && wrap.classList.contains('open')) {
+          e.preventDefault();
+          e.stopPropagation();
+          wrap.classList.remove('open');
+        }
       });
       input.addEventListener('blur', () => {
-        setTimeout(() => wrap.classList.remove('open'), 150);
+        setTimeout(() => {
+          if (!wrap.contains(document.activeElement)) wrap.classList.remove('open');
+        }, 140);
       });
     }
 
@@ -12290,6 +12448,9 @@
 
         updateProductAndChannelDropdowns();
         if (typeof syncAccountsCatalogWithOrders === 'function') syncAccountsCatalogWithOrders();
+        if (typeof tryHydrateLocalVaultFromBackend === 'function' && isAdminAuthenticated()) {
+          tryHydrateLocalVaultFromBackend();
+        }
         renderAll();
         switchWorkspaceView(currentWorkspaceView, { scroll: false });
 
@@ -12463,6 +12624,7 @@
         if (isGhPages || !navigator.onLine) {
           if (inputPass === adminPass) {
             sessionStorage.setItem('qlbh_authenticated', 'true');
+            if (typeof restoreAccountSecretsDisplayOnUnlock === 'function') restoreAccountSecretsDisplayOnUnlock();
             document.getElementById('loginPassword').value = '';
             document.getElementById('authNotice').style.display = 'none';
             document.getElementById('authGate').hidden = true;
@@ -12484,6 +12646,7 @@
           const data = await res.json();
           if (data && data.ok) {
             sessionStorage.setItem('qlbh_authenticated', 'true');
+            if (typeof restoreAccountSecretsDisplayOnUnlock === 'function') restoreAccountSecretsDisplayOnUnlock();
             document.getElementById('loginPassword').value = '';
             document.getElementById('authNotice').style.display = 'none';
             document.getElementById('authGate').hidden = true;
@@ -12500,6 +12663,7 @@
           // Lỗi mạng hoặc không có backend -> kiểm tra với mật khẩu đã lưu
           if (inputPass === adminPass) {
             sessionStorage.setItem('qlbh_authenticated', 'true');
+            if (typeof restoreAccountSecretsDisplayOnUnlock === 'function') restoreAccountSecretsDisplayOnUnlock();
             document.getElementById('loginPassword').value = '';
             document.getElementById('authNotice').style.display = 'none';
             document.getElementById('authGate').hidden = true;
@@ -12569,6 +12733,8 @@
           localStorage.setItem('qlbh_admin_password', newPwd);
           updateAuthGatePrompt();
         }
+        sessionStorage.setItem('qlbh_authenticated', 'true');
+        if (typeof restoreAccountSecretsDisplayOnUnlock === 'function') restoreAccountSecretsDisplayOnUnlock();
         document.getElementById('resetForm').reset();
         document.getElementById('resetForm').style.display = 'none';
         document.getElementById('loginForm').style.display = 'grid';
@@ -12585,8 +12751,7 @@
     function hideAllAccountSecretsOnLock() {
       if (typeof revealedAccSecrets !== 'undefined') revealedAccSecrets.clear();
       if (typeof revealAllAccSecrets !== 'undefined') revealAllAccSecrets = false;
-      const revealBtnLabel = document.getElementById('btnToggleRevealAllAccLabel');
-      if (revealBtnLabel) revealBtnLabel.textContent = 'Hiện tất cả MK & 2FA';
+      if (typeof updateVisibilityTogglesUI === 'function') updateVisibilityTogglesUI();
       if (typeof closeAccountModal === 'function') closeAccountModal();
       if (typeof closeRefundModal === 'function') closeRefundModal();
       if (typeof renderAccountsTable === 'function') renderAccountsTable();
@@ -14948,6 +15113,264 @@
     // =========================================================================
     const ACCOUNTS_STORAGE_KEY = 'qlbh_accounts_data';
     const DELETED_SEED_ACCOUNTS_KEY = 'qlbh_deleted_seed_accounts';
+    const DEFAULT_REVEAL_SECRETS_KEY = 'qlbh_default_reveal_secrets';
+    const DEFAULT_SHOW_PKG_EXPIRY_KEY = 'qlbh_show_pkg_expiry';
+    const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+    function sha1Bytes(msgBytes) {
+      const len = msgBytes.length;
+      const bitLenHi = Math.floor((len * 8) / 0x100000000);
+      const bitLenLo = (len * 8) >>> 0;
+      const padLen = ((56 - ((len + 1) % 64)) + 64) % 64;
+      const totalLen = len + 1 + padLen + 8;
+      const buf = new Uint8Array(totalLen);
+      buf.set(msgBytes, 0);
+      buf[len] = 0x80;
+      buf[totalLen - 8] = (bitLenHi >>> 24) & 0xff;
+      buf[totalLen - 7] = (bitLenHi >>> 16) & 0xff;
+      buf[totalLen - 6] = (bitLenHi >>> 8) & 0xff;
+      buf[totalLen - 5] = bitLenHi & 0xff;
+      buf[totalLen - 4] = (bitLenLo >>> 24) & 0xff;
+      buf[totalLen - 3] = (bitLenLo >>> 16) & 0xff;
+      buf[totalLen - 2] = (bitLenLo >>> 8) & 0xff;
+      buf[totalLen - 1] = bitLenLo & 0xff;
+
+      let h0 = 0x67452301;
+      let h1 = 0xefcdab89;
+      let h2 = 0x98badcfe;
+      let h3 = 0x10325476;
+      let h4 = 0xc3d2e1f0;
+      const w = new Uint32Array(80);
+      const rotl = (x, n) => ((x << n) | (x >>> (32 - n))) >>> 0;
+
+      for (let off = 0; off < totalLen; off += 64) {
+        for (let i = 0; i < 16; i++) {
+          const j = off + i * 4;
+          w[i] = ((buf[j] << 24) | (buf[j + 1] << 16) | (buf[j + 2] << 8) | buf[j + 3]) >>> 0;
+        }
+        for (let i = 16; i < 80; i++) {
+          w[i] = rotl(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
+        }
+        let a = h0, b = h1, c = h2, d = h3, e = h4;
+        for (let i = 0; i < 80; i++) {
+          let f = 0;
+          let k = 0;
+          if (i < 20) {
+            f = (b & c) | ((~b) & d);
+            k = 0x5a827999;
+          } else if (i < 40) {
+            f = b ^ c ^ d;
+            k = 0x6ed9eba1;
+          } else if (i < 60) {
+            f = (b & c) | (b & d) | (c & d);
+            k = 0x8f1bbcdc;
+          } else {
+            f = b ^ c ^ d;
+            k = 0xca62c1d6;
+          }
+          const temp = (rotl(a, 5) + f + e + k + w[i]) >>> 0;
+          e = d;
+          d = c;
+          c = rotl(b, 30);
+          b = a;
+          a = temp;
+        }
+        h0 = (h0 + a) >>> 0;
+        h1 = (h1 + b) >>> 0;
+        h2 = (h2 + c) >>> 0;
+        h3 = (h3 + d) >>> 0;
+        h4 = (h4 + e) >>> 0;
+      }
+
+      const out = new Uint8Array(20);
+      [h0, h1, h2, h3, h4].forEach((h, idx) => {
+        out[idx * 4] = (h >>> 24) & 0xff;
+        out[idx * 4 + 1] = (h >>> 16) & 0xff;
+        out[idx * 4 + 2] = (h >>> 8) & 0xff;
+        out[idx * 4 + 3] = h & 0xff;
+      });
+      return out;
+    }
+
+    function hmacSha1Bytes(keyBytes, msgBytes) {
+      let key = keyBytes.length > 64 ? sha1Bytes(keyBytes) : keyBytes;
+      const kIpad = new Uint8Array(64 + msgBytes.length);
+      const kOpad = new Uint8Array(64 + 20);
+      for (let i = 0; i < 64; i++) {
+        const kb = i < key.length ? key[i] : 0;
+        kIpad[i] = kb ^ 0x36;
+        kOpad[i] = kb ^ 0x5c;
+      }
+      kIpad.set(msgBytes, 64);
+      const inner = sha1Bytes(kIpad);
+      kOpad.set(inner, 64);
+      return sha1Bytes(kOpad);
+    }
+
+    function normalizeBase32TwoFa(raw) {
+      const input = String(raw || '').trim();
+      if (!input) return { valid: false, normalized: '', isOtpAuthUri: false, bytes: new Uint8Array(0) };
+      let secretPart = input;
+      let isOtpAuthUri = false;
+      if (/^otpauth:\/\//i.test(input)) {
+        isOtpAuthUri = true;
+        const qMatch = input.match(/[?&]secret=([^&\s]+)/i);
+        if (qMatch) {
+          try {
+            secretPart = decodeURIComponent(qMatch[1]);
+          } catch (e) {
+            secretPart = qMatch[1];
+          }
+        } else {
+          return { valid: false, normalized: '', isOtpAuthUri: true, bytes: new Uint8Array(0) };
+        }
+      }
+      const normalized = secretPart.toUpperCase().replace(/[\s\-=]+/g, '');
+      if (!/^[A-Z2-7]{16,}$/.test(normalized)) {
+        return { valid: false, normalized, isOtpAuthUri, bytes: new Uint8Array(0) };
+      }
+      let bits = 0;
+      let value = 0;
+      const bytes = [];
+      for (let i = 0; i < normalized.length; i++) {
+        const idx = BASE32_ALPHABET.indexOf(normalized[i]);
+        if (idx === -1) return { valid: false, normalized, isOtpAuthUri, bytes: new Uint8Array(0) };
+        value = (value << 5) | idx;
+        bits += 5;
+        if (bits >= 8) {
+          bits -= 8;
+          bytes.push((value >>> bits) & 0xff);
+        }
+      }
+      return { valid: bytes.length >= 10, normalized, isOtpAuthUri, bytes: new Uint8Array(bytes) };
+    }
+
+    function generateTotpSync(rawSecret, timestampMs = Date.now(), stepSec = 30) {
+      const parsed = normalizeBase32TwoFa(rawSecret);
+      if (!parsed.valid) return { valid: false, code: '', secondsLeft: 0, normalized: parsed.normalized };
+      const totalSec = Math.floor(timestampMs / 1000);
+      const counter = Math.floor(totalSec / stepSec);
+      const counterBytes = new Uint8Array(8);
+      const high = Math.floor(counter / 0x100000000);
+      const low = counter >>> 0;
+      counterBytes[0] = (high >>> 24) & 0xff;
+      counterBytes[1] = (high >>> 16) & 0xff;
+      counterBytes[2] = (high >>> 8) & 0xff;
+      counterBytes[3] = high & 0xff;
+      counterBytes[4] = (low >>> 24) & 0xff;
+      counterBytes[5] = (low >>> 16) & 0xff;
+      counterBytes[6] = (low >>> 8) & 0xff;
+      counterBytes[7] = low & 0xff;
+
+      const hmac = hmacSha1Bytes(parsed.bytes, counterBytes);
+      const offset = hmac[hmac.length - 1] & 0x0f;
+      const binCode =
+        ((hmac[offset] & 0x7f) << 24) |
+        ((hmac[offset + 1] & 0xff) << 16) |
+        ((hmac[offset + 2] & 0xff) << 8) |
+        (hmac[offset + 3] & 0xff);
+      const code = String(binCode % 1000000).padStart(6, '0');
+      const secondsLeft = stepSec - (totalSec % stepSec);
+      return { valid: true, code, secondsLeft, normalized: parsed.normalized };
+    }
+
+    function computeExpectedAccountEndISO(startISO, durationRaw) {
+      const start = parseDateToISO(startISO || '');
+      if (!start) return '';
+      const dur = String(durationRaw || '').trim();
+      if (!dur) return '';
+      const dayMatch = dur.match(/^(\d+)\s*(?:ngay|ngày|d)\b/i);
+      if (dayMatch) {
+        const days = parseInt(dayMatch[1], 10);
+        return days > 0 ? computeEndPreview(start, String(days), '', 'days') : '';
+      }
+      const monthMatch = dur.match(/^(\d+)(?:\s*(?:thang|tháng|m))?$/i);
+      if (monthMatch) {
+        const months = parseInt(monthMatch[1], 10);
+        return months > 0 ? computeEndPreview(start, String(months), '', 'months') : '';
+      }
+      return '';
+    }
+
+    function auditAccountHealth(acc, todayISO = (appState?.today || getTodayISO())) {
+      const password = String(acc?.password || '');
+      const twoFaRaw = String(acc?.twoFa || '').trim();
+      const tier = String(acc?.tier || '').trim();
+      const activatedAt = parseDateToISO(acc?.activatedAt || '');
+      const duration = String(acc?.duration || '').trim();
+      const expiresAt = parseDateToISO(acc?.expiresAt || '');
+
+      const hasPassword = Boolean(password);
+      const hasTwoFa = Boolean(twoFaRaw);
+      const twoFaCheck = normalizeBase32TwoFa(twoFaRaw);
+      const twoFaValid = hasTwoFa && twoFaCheck.valid;
+      const hasTier = Boolean(tier);
+      const hasExpiry = Boolean(expiresAt);
+      const daysLeft = hasExpiry ? calculateDaysDiff(expiresAt, todayISO) : null;
+      const isExpired = daysLeft !== null && daysLeft < 0;
+      const isExpiringSoon = daysLeft !== null && daysLeft >= 0 && daysLeft <= 30;
+
+      let dateConsistent = true;
+      if (activatedAt && duration && hasExpiry) {
+        const expectedEnd = computeExpectedAccountEndISO(activatedAt, duration);
+        if (expectedEnd && expectedEnd !== '-') {
+          const gap = calculateDaysDiff(expiresAt, expectedEnd);
+          if (gap !== null && Math.abs(gap) > 15) dateConsistent = false;
+        }
+      }
+
+      const issues = [];
+      if (hasTwoFa && !twoFaValid) issues.push('Sai 2FA');
+      else if (!hasTwoFa) issues.push('Thiếu 2FA');
+      if (!hasPassword) issues.push('Thiếu MK');
+      if (!hasTier) issues.push('Thiếu gói');
+      if (!hasExpiry) issues.push('Thiếu hạn');
+      else if (!dateConsistent) issues.push('Lệch hạn');
+      if (isExpired) issues.push('Quá hạn');
+
+      return {
+        hasPassword,
+        hasTwoFa,
+        twoFaValid,
+        twoFaNormalized: twoFaCheck.normalized,
+        hasTier,
+        hasExpiry,
+        daysLeft,
+        isExpired,
+        isExpiringSoon,
+        dateConsistent,
+        issues,
+      };
+    }
+
+    function dedupeFamilyMemberLines(lines) {
+      const byEmailIdx = new Map();
+      const byLineSet = new Set();
+      const out = [];
+      const emailInParensRe = /\(([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\)\s*$/;
+      for (const raw of lines || []) {
+        const line = String(raw || '').trim();
+        if (!line) continue;
+        const m = line.match(emailInParensRe);
+        if (m) {
+          const emailKey = m[1].toLowerCase();
+          if (byEmailIdx.has(emailKey)) {
+            const idx = byEmailIdx.get(emailKey);
+            if (line.length > out[idx].length) out[idx] = line;
+            continue;
+          }
+          byEmailIdx.set(emailKey, out.length);
+          out.push(line);
+          continue;
+        }
+        const low = line.toLowerCase();
+        if (!byLineSet.has(low)) {
+          byLineSet.add(low);
+          out.push(line);
+        }
+      }
+      return out;
+    }
     const VERIFIED_ULTRA_EMAILS = new Set([
       'badaoqn136@gmail.com',
       'badaoqn137@gmail.com',
@@ -14976,7 +15399,7 @@
       {"service":"Gemini","tier":"Google AI Pro","username":"badaoqn141@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro","username":"badaoqn142@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Ultra (Family)","username":"badaoqn143@gmail.com","activatedAt":"2026-04-09","duration":"12","expiresAt":"2027-04-15","familyMembers":"Trần Gia Chuân (giachuan85@gmail.com)\nNguyễn Thế Anh (nguyentheanh2062002@gmail.com)\nVũ (khethanhvu2016htk@gmail.com)\nLoan Trương (truongloan5896@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile"},
-      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn145@gmail.com","activatedAt":"","duration":"","expiresAt":"2027-10-25","familyMembers":"anh Thành (icloudkb@gmail.com)\nanh Thành (hanhuthuyk37@gmail.com)\nTiên GV LQĐ (lethuytienlqdsinh@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn145@gmail.com","activatedAt":"2026-10-24","duration":"12","expiresAt":"2027-10-25","familyMembers":"anh Thành (icloudkb@gmail.com)\nanh Thành (hanhuthuyk37@gmail.com)\nTiên GV LQĐ (lethuytienlqdsinh@gmail.com)","note":"Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn146@gmail.com","activatedAt":"2026-05-24","duration":"12","expiresAt":"2027-07-10","familyMembers":"Hoàng Xuân Phượng (Hoangphuong0263@gmail.com)\nNguyễn Hữu Tâm (mathqn@gmail.com)\nĐặng Thị Tuyết Trinh (dangthituyettrinhva@gmail.com)\nLộc minh (tienminhbgln@gmail.com)","note":"Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn147@gmail.com","activatedAt":"2026-06-22","duration":"12","expiresAt":"2027-06-23","familyMembers":"Trịnh Tấn Anh Minh (trinhtananhminh28091997@gmail.com)\nTrần Đức Dương (tdduong262@gmail.com)\nĐặng Thành Quang (dtquang88@gmail.com)","note":"Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn148@gmail.com","activatedAt":"2026-10-01","duration":"18","expiresAt":"2028-04-11","familyMembers":"linh nguyễn (vanlinhvcc@gmail.com)\ntriệu minh toàn (trieu.minhtoan@gmail.com)\nMai Anh (maianhtth2404@gmail.com)\nLê Bích (lebich.math.hnue@gmail.com)","note":"Chrome Profile"},
@@ -14984,13 +15407,13 @@
       {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn150@gmail.com","activatedAt":"2026-08-27","duration":"18","expiresAt":"2028-02-29","familyMembers":"Nguyễn Văn Rin (rinnguyen1991@gmail.com)\nNguyễn Lê Hoài Thông (thongnguyenlehoai@gmail.com)\nNguyễn Lê Hoài Thông (nguyetngasp@gmail.com)\nHằng Dương (duonghang.gv@gmail.com)","note":"Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn151@gmail.com","activatedAt":"2026-09-03","duration":"18","expiresAt":"2028-03-05","familyMembers":"Ng Thu Hương (nguyenthuhuyen700@gmail.com)\nPhan Nhật Linh (duyhieuts4@gmail.com)\nPhan Nhật Linh (phamthanhdatk7cltv@gmail.com)","note":"Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn152@gmail.com","activatedAt":"2026-09-27","duration":"18","expiresAt":"2028-03-29","familyMembers":"Mina Kimball (vanhuyent247@gmail.com)\ncát trắng (Loan.huynh40@gmail.com)\noanhha (nguyenthioanhha7@gmail.com)","note":"Chrome Profile"},
-      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn153@gmail.com","activatedAt":"2025-12-22","duration":"18","expiresAt":"2028-04-01","familyMembers":"Huyenhungthanhtq (huyenhungthanhtq@gmail.com)\nHuyền (huyentoangl2@gmail.com)\nHuyền Vũ (huyentoangl2@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn153@gmail.com","activatedAt":"2026-09-29","duration":"18","expiresAt":"2028-04-01","familyMembers":"Huyenhungthanhtq (huyenhungthanhtq@gmail.com)\nHuyền Vũ (huyentoangl2@gmail.com)","note":"Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn156@gmail.com","activatedAt":"2026-01-23","duration":"12","expiresAt":"2027-08-28","familyMembers":"Hảo Trần (Tranhao296@gmail.com)\nĐặng Đức Nam (dangducnam88@gmail.com)\nNguyễn Hiền (hiennguyen1601@gmail.com)","note":"Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn232@gmail.com","activatedAt":"2026-08-11","duration":"12","expiresAt":"2027-08-20","familyMembers":"Kiều Linh (nklinh1979@gmail.com)\nMai Liên (Mailienqm@gmail.com)\nHà Nguyên (congvieclaptrinh@gmail.com)\nHà Nguyên (tuyenthaibinh1992@gmail.com)","note":"Cockpit Pro · Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn253@gmail.com","activatedAt":"2026-03-23","duration":"12","expiresAt":"2027-06-23","familyMembers":"Dương Hiền (duonghien179@gmail.com)\nNguyễn Hồng Phương (nguyenhongphuongthcspd@gmail.com)","note":"Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn255@gmail.com","activatedAt":"2026-08-06","duration":"18","expiresAt":"2028-02-08","familyMembers":"Hồng Thủy (susucarot73@gmail.com)\nKiệt Võ (trungkietvo79@gmail.com)\nDuc sciteach (msteduvn001@gmail.com)","note":"Cockpit Pro · Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn256@gmail.com","activatedAt":"2026-07-20","duration":"18","expiresAt":"2028-01-20","familyMembers":"Huệ Chi (huechi.toanthcs@gmail.com)","note":"Chrome Profile"},
-      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn257@gmail.com","activatedAt":"","duration":"","expiresAt":"2028-04-20","familyMembers":"Nguyễn Lợi (huongloi88@gmail.com)\nTrung võ (trungbinhanltk@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn257@gmail.com","activatedAt":"2026-10-20","duration":"18","expiresAt":"2028-04-20","familyMembers":"Nguyễn Lợi (huongloi88@gmail.com)\nTrung võ (trungbinhanltk@gmail.com)","note":"Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro","username":"badaoqn258@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn259@gmail.com","activatedAt":"2026-08-23","duration":"18","expiresAt":"2028-02-26","familyMembers":"Nguyễn Hà (nvn.nguyenha@gmail.com)\nUyên Phương (uyenphuong288n@gmail.com)","note":"Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn260@gmail.com","activatedAt":"2026-07-13","duration":"18","expiresAt":"2028-01-13","familyMembers":"Trần Văn Thiện (ducthienk7a@gmail.com)","note":"Chrome Profile"},
@@ -15013,7 +15436,9 @@
       {"service":"Gemini","tier":"Google AI Ultra (Family)","username":"dgahsv127@gmail.com","activatedAt":"2026-08-08","duration":"12","expiresAt":"2027-08-08","familyMembers":"Duc sciteach (msteduvn002@gmail.com)","note":"Cockpit Ultra / 20TB"},
       {"service":"Gemini","tier":"Free","username":"dimitrovyasar346@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":""},
       {"service":"Gemini","tier":"Google AI Pro","username":"karinafan765@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Pro"},
-      {"service":"Gemini","tier":"Google AI Pro","username":"mijanspencer@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Pro"},
+      {"service":"Gemini","tier":"Google AI Pro (5TB)","username":"mijanspencer@gmail.com","activatedAt":"2026-11-15","duration":"12","expiresAt":"2027-11-15","familyMembers":"","note":"GG1 5TB AI Pro 12T - Edu US · Cockpit Pro"},
+      {"service":"Gemini","tier":"Google AI Pro (5TB)","username":"fundorascatenato@gmail.com","activatedAt":"2026-11-17","duration":"12","expiresAt":"2027-11-17","familyMembers":"","note":"GG1 5TB AI Pro 12T - Edu US · Khôi phục: jokahanaoj@hotmail.com"},
+      {"service":"Gemini","tier":"Google AI Pro (5TB)","username":"hillegaslandacre@gmail.com","activatedAt":"2026-11-17","duration":"12","expiresAt":"2027-11-17","familyMembers":"","note":"GG1 5TB AI Pro 12T - Edu US · Khôi phục: KesslerBoring@gmail.com · Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro (Family)","username":"nobitashop06@gmail.com","activatedAt":"2026-09-04","duration":"12","expiresAt":"2027-09-04","familyMembers":"Khánh Giang (ngkhgiang130308@gmail.com)","note":"Chrome Profile"},
       {"service":"Gemini","tier":"Google AI Pro","username":"thuongkietlong87@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Pro"},
       {"service":"Gemini","tier":"Google AI Pro","username":"thuongphuchi@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Pro"},
@@ -15025,9 +15450,9 @@
       {"service":"Gemini","tier":"Google AI Ultra","username":"phamhuongdx11@gmail.com","activatedAt":"2026-10-15","duration":"6","expiresAt":"2027-04-15","familyMembers":"Duc sciteach (phamhuongdx11@gmail.com)","note":"Gói Ultra theo đơn #127"},
       {"service":"Gemini","tier":"Google AI Ultra","username":"nhavuonfc@gmail.com","activatedAt":"2026-10-15","duration":"6","expiresAt":"2027-04-15","familyMembers":"Duc sciteach (nhavuonfc@gmail.com)","note":"Gói Ultra theo đơn #128"},
       {"service":"Gemini","tier":"Google AI Ultra","username":"huynhtrithien123@gmail.com","activatedAt":"2026-10-12","duration":"6","expiresAt":"2027-04-12","familyMembers":"trí thiện (huynhtrithien123@gmail.com)","note":"Gói Ultra theo đơn #131"},
-      {"service":"Netflix","tier":"Netflix Premium","username":"teresa25@helpnow.live","activatedAt":"2026-11-05","duration":"","expiresAt":"2026-12-23","familyMembers":"","note":"Nguồn net.txt · rate 105/3m"},
-      {"service":"Netflix","tier":"Netflix Premium","username":"sylvanbo91@helpnow.live","activatedAt":"2026-11-15","duration":"","expiresAt":"2026-12-22","familyMembers":"","note":"Nguồn net.txt · rate 105/3m"},
-      {"service":"Netflix","tier":"Netflix Premium","username":"rafaelamosburguk302@hotmail.com","activatedAt":"2026-11-08","duration":"","expiresAt":"2026-12-19","familyMembers":"","note":"Nguồn net.txt · rate 105/3m"},
+      {"service":"Netflix","tier":"Netflix Premium","username":"teresa25@helpnow.live","activatedAt":"2026-11-05","duration":"48 ngày","expiresAt":"2026-12-23","familyMembers":"","note":"Nguồn net.txt · rate 105/3m"},
+      {"service":"Netflix","tier":"Netflix Premium","username":"sylvanbo91@helpnow.live","activatedAt":"2026-11-15","duration":"37 ngày","expiresAt":"2026-12-22","familyMembers":"","note":"Nguồn net.txt · rate 105/3m"},
+      {"service":"Netflix","tier":"Netflix Premium","username":"rafaelamosburguk302@hotmail.com","activatedAt":"2026-11-08","duration":"41 ngày","expiresAt":"2026-12-19","familyMembers":"","note":"Nguồn net.txt · rate 105/3m"},
     ];
 
     function normalizeServiceDisplayName(rawProduct) {
@@ -15098,11 +15523,11 @@
             service,
             username: famRaw,
             tier: '',
-            members: [],
-            seenMembers: new Set(),
+            rawMembers: [],
             buys: [],
             ends: [],
             maxMonths: 0,
+            bestOrder: null,
           });
         }
         const grp = groups.get(gKey);
@@ -15114,38 +15539,101 @@
         const custName = String(o.customerName || 'Khách').trim();
         const custEmail = String(o.customerEmail || '').trim();
         const primaryLabel = custEmail ? `${custName} (${custEmail})` : custName;
-        if (primaryLabel && !grp.seenMembers.has(primaryLabel.toLowerCase())) {
-          grp.seenMembers.add(primaryLabel.toLowerCase());
-          grp.members.push(primaryLabel);
-        }
+        if (primaryLabel) grp.rawMembers.push(primaryLabel);
 
         const noteEmails = String(o.note || '').match(emailRe) || [];
         for (const extraEmail of noteEmails) {
           const exLow = extraEmail.toLowerCase();
           if (exLow === famLower || exLow === custEmail.toLowerCase()) continue;
-          const exLabel = `${custName} (${extraEmail})`;
-          if (!grp.seenMembers.has(exLabel.toLowerCase())) {
-            grp.seenMembers.add(exLabel.toLowerCase());
-            grp.members.push(exLabel);
-          }
+          grp.rawMembers.push(`${custName} (${extraEmail})`);
         }
 
-        if (o.buyDateISO && /^\d{4}-\d{2}-\d{2}$/.test(o.buyDateISO)) grp.buys.push(o.buyDateISO);
-        if (o.endDateISO && /^\d{4}-\d{2}-\d{2}$/.test(o.endDateISO)) grp.ends.push(o.endDateISO);
+        const buyISO = o.buyDateISO && /^\d{4}-\d{2}-\d{2}$/.test(o.buyDateISO) ? o.buyDateISO : '';
+        const endISO = o.endDateISO && /^\d{4}-\d{2}-\d{2}$/.test(o.endDateISO) ? o.endDateISO : '';
+        if (buyISO) grp.buys.push(buyISO);
+        if (endISO) grp.ends.push(endISO);
         const mNum = Number(String(o.months || '').trim());
         if (Number.isInteger(mNum) && mNum > grp.maxMonths) grp.maxMonths = mNum;
+
+        if (
+          !grp.bestOrder ||
+          (endISO && (!grp.bestOrder.endISO || endISO > grp.bestOrder.endISO || (endISO === grp.bestOrder.endISO && buyISO > grp.bestOrder.buyISO)))
+        ) {
+          grp.bestOrder = {
+            buyISO,
+            endISO,
+            months: String(o.months || '').trim(),
+          };
+        }
       }
 
-      return [...groups.values()].map((g) => ({
-        service: g.service,
-        tier: g.tier || (g.service === 'Gemini' ? 'Google AI Pro (Family)' : 'Pro'),
-        username: g.username,
-        activatedAt: g.buys.length ? g.buys.slice().sort()[0] : '',
-        duration: g.maxMonths ? String(g.maxMonths) : '',
-        expiresAt: g.ends.length ? g.ends.slice().sort().slice(-1)[0] : '',
-        familyMembers: g.members.join('\n'),
-        note: '',
-      }));
+      return [...groups.values()].map((g) => {
+        const members = dedupeFamilyMemberLines(g.rawMembers);
+        const best = g.bestOrder || {};
+        const activatedAt = best.buyISO || (g.buys.length ? g.buys.slice().sort()[0] : '');
+        const duration = best.months || (g.maxMonths ? String(g.maxMonths) : '');
+        const expiresAt = best.endISO || (g.ends.length ? g.ends.slice().sort().slice(-1)[0] : '');
+        return {
+          service: g.service,
+          tier: g.tier || (g.service === 'Gemini' ? 'Google AI Pro (Family)' : 'Pro'),
+          username: g.username,
+          activatedAt,
+          duration,
+          expiresAt,
+          familyMembers: members.join('\n'),
+          note: '',
+          isFamilyGroup: true,
+        };
+      });
+    }
+
+    function extractStandaloneAccountsFromOrders(orders, { ultraEmails = VERIFIED_ULTRA_EMAILS, familyAccounts = [] } = {}) {
+      const familyMemberEmails = new Set();
+      const emailRe = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+      for (const acc of familyAccounts || []) {
+        const u = String(acc?.username || '').trim().toLowerCase();
+        if (u) familyMemberEmails.add(u);
+        for (const m of String(acc?.familyMembers || '').match(emailRe) || []) {
+          familyMemberEmails.add(m.toLowerCase());
+        }
+      }
+
+      const standaloneMap = new Map();
+      for (const o of orders || []) {
+        if (!o || o.renewedByRow) continue;
+        if (String(o.famEmail || '').trim()) continue;
+        const emailRaw = String(o.customerEmail || '').trim();
+        if (!emailRaw || !/@/.test(emailRaw)) continue;
+        const emailLow = emailRaw.toLowerCase();
+        if (familyMemberEmails.has(emailLow)) continue;
+
+        const service = normalizeServiceDisplayName(o.product || 'Gemini');
+        const key = `${emailLow}|${service.toLowerCase()}`;
+        const buyISO = o.buyDateISO && /^\d{4}-\d{2}-\d{2}$/.test(o.buyDateISO) ? o.buyDateISO : '';
+        const endISO = o.endDateISO && /^\d{4}-\d{2}-\d{2}$/.test(o.endDateISO) ? o.endDateISO : '';
+        const tier = inferOrderPackageTier(o, { ultraEmails });
+        const custName = String(o.customerName || 'Khách').trim();
+        const note = `Khách lẻ · Đơn #${o.stt || o.rowNumber}`;
+
+        const prev = standaloneMap.get(key);
+        if (
+          !prev ||
+          (endISO && (!prev.expiresAt || endISO > prev.expiresAt || (endISO === prev.expiresAt && buyISO > prev.activatedAt)))
+        ) {
+          standaloneMap.set(key, {
+            service,
+            tier,
+            username: emailRaw,
+            activatedAt: buyISO,
+            duration: String(o.months || '').trim(),
+            expiresAt: endISO,
+            familyMembers: `${custName} (${emailRaw})`,
+            note,
+            isFamilyGroup: false,
+          });
+        }
+      }
+      return [...standaloneMap.values()];
     }
 
     function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAccounts = [], deletedKeys = new Set()) {
@@ -15173,12 +15661,12 @@
             service,
             tier: String(incoming.tier || '').trim(),
             username: u,
-            password: '',
-            twoFa: '',
+            password: String(incoming.password || ''),
+            twoFa: String(incoming.twoFa || '').trim(),
             activatedAt: String(incoming.activatedAt || '').trim(),
             duration: String(incoming.duration || '').trim(),
             expiresAt: String(incoming.expiresAt || '').trim(),
-            familyMembers: String(incoming.familyMembers || '').trim(),
+            familyMembers: dedupeFamilyMemberLines(parseFamilyMembersList(incoming.familyMembers)).join('\n'),
             note: String(incoming.note || '').trim(),
             updatedAt: String(incoming.updatedAt || getTodayISO()),
           });
@@ -15191,15 +15679,10 @@
         const cur = out[idx];
         if (!cur.service) cur.service = service;
 
-        const mergedMembers = [];
-        const seenM = new Set();
-        for (const line of [...parseFamilyMembersList(cur.familyMembers), ...parseFamilyMembersList(incoming.familyMembers)]) {
-          const k = line.toLowerCase();
-          if (!seenM.has(k)) {
-            seenM.add(k);
-            mergedMembers.push(line);
-          }
-        }
+        const mergedMembers = dedupeFamilyMemberLines([
+          ...parseFamilyMembersList(cur.familyMembers),
+          ...parseFamilyMembersList(incoming.familyMembers),
+        ]);
         cur.familyMembers = mergedMembers.join('\n');
 
         const incTier = String(incoming.tier || '').trim();
@@ -15207,15 +15690,34 @@
           cur.tier = incTier;
         } else if (cur.tier && incTier && incTier.includes('Ultra') && cur.tier.includes('Google AI Pro')) {
           cur.tier = incTier;
+        } else if (cur.tier === 'Google AI Pro' && incTier.includes('5TB')) {
+          cur.tier = incTier;
         }
-        if (cur.familyMembers) {
+        const isFam = Boolean(incoming.isFamilyGroup) || /\(Family\)/i.test(cur.tier) || /\(Family\)/i.test(incTier) || mergedMembers.length > 1;
+        if (isFam && cur.familyMembers) {
           if (cur.tier === 'Google AI Pro') cur.tier = 'Google AI Pro (Family)';
           else if (cur.tier === 'Google AI Ultra') cur.tier = 'Google AI Ultra (Family)';
         }
 
+        if (!cur.password && incoming.password) cur.password = String(incoming.password);
+        if (!cur.twoFa && incoming.twoFa) cur.twoFa = String(incoming.twoFa).trim();
+
         if (!cur.activatedAt && incoming.activatedAt) cur.activatedAt = incoming.activatedAt;
         if (!cur.duration && incoming.duration) cur.duration = incoming.duration;
         if (!cur.expiresAt && incoming.expiresAt) cur.expiresAt = incoming.expiresAt;
+
+        if (cur.activatedAt && cur.duration && cur.expiresAt && incoming.activatedAt && incoming.duration && incoming.expiresAt) {
+          const curExpExpected = computeExpectedAccountEndISO(cur.activatedAt, cur.duration);
+          const incExpExpected = computeExpectedAccountEndISO(incoming.activatedAt, incoming.duration);
+          const curGap = curExpExpected ? calculateDaysDiff(cur.expiresAt, curExpExpected) : 0;
+          const incGap = incExpExpected ? calculateDaysDiff(incoming.expiresAt, incExpExpected) : 999;
+          if (curGap !== null && Math.abs(curGap) > 20 && incGap !== null && Math.abs(incGap) <= 15) {
+            cur.activatedAt = incoming.activatedAt;
+            cur.duration = incoming.duration;
+            cur.expiresAt = incoming.expiresAt;
+          }
+        }
+
         if (!cur.note && incoming.note) cur.note = incoming.note;
       };
 
@@ -15295,7 +15797,12 @@
         : ((window.EMBEDDED_INITIAL_DATA && Array.isArray(window.EMBEDDED_INITIAL_DATA.orders)) ? window.EMBEDDED_INITIAL_DATA.orders : []);
       const extraOrders = parseExtraOrdersFromSyncedReminders(baseOrders);
       const allOrders = [...baseOrders, ...extraOrders];
-      const derived = extractFamilyAccountsFromOrders(allOrders, { ultraEmails: VERIFIED_ULTRA_EMAILS });
+      const familyDerived = extractFamilyAccountsFromOrders(allOrders, { ultraEmails: VERIFIED_ULTRA_EMAILS });
+      const standaloneDerived = extractStandaloneAccountsFromOrders(allOrders, {
+        ultraEmails: VERIFIED_ULTRA_EMAILS,
+        familyAccounts: [...DISCOVERED_ACCOUNTS_SEED, ...familyDerived],
+      });
+      const derived = [...familyDerived, ...standaloneDerived];
       const deletedKeys = ignoreDeleted ? new Set() : getDeletedSeedAccountKeys();
 
       const beforeJson = JSON.stringify(accountsState || []);
@@ -15320,8 +15827,132 @@
     let accountsState = [];
     let activeAccFilter = 'all';
     let revealedAccSecrets = new Set();
-    let revealAllAccSecrets = false;
+    let defaultRevealAccSecrets = localStorage.getItem(DEFAULT_REVEAL_SECRETS_KEY) === '1';
+    let revealAllAccSecrets = isAdminAuthenticated() ? defaultRevealAccSecrets : false;
+    let defaultShowPkgExpiry = localStorage.getItem(DEFAULT_SHOW_PKG_EXPIRY_KEY) !== '0';
+    let showPkgExpiryInfo = defaultShowPkgExpiry;
     let accDurationUnit = 'months';
+    let localVaultHydratedOnce = false;
+
+    function updateVisibilityTogglesUI() {
+      document.body.classList.toggle('hide-pkg-expiry', !showPkgExpiryInfo);
+
+      const revBtn = document.getElementById('btnToggleRevealAllAcc');
+      const revLbl = document.getElementById('btnToggleRevealAllAccLabel');
+      if (revBtn) revBtn.classList.toggle('is-on', Boolean(revealAllAccSecrets));
+      if (revLbl) revLbl.textContent = revealAllAccSecrets ? 'MK & 2FA: ĐANG HIỆN' : 'MK & 2FA: ĐANG ẨN';
+
+      const defRevBtn = document.getElementById('btnSetDefaultRevealAcc');
+      if (defRevBtn) {
+        defRevBtn.textContent = defaultRevealAccSecrets ? 'Mặc định: Hiện' : 'Mặc định: Ẩn';
+        defRevBtn.classList.toggle('is-pinned', Boolean(defaultRevealAccSecrets));
+      }
+      const modalDefRevBtn = document.getElementById('btnModalDefaultReveal');
+      if (modalDefRevBtn) {
+        modalDefRevBtn.textContent = defaultRevealAccSecrets ? 'Mặc định MK/2FA: Hiện' : 'Mặc định MK/2FA: Ẩn';
+        modalDefRevBtn.style.borderColor = defaultRevealAccSecrets ? 'var(--accent)' : 'var(--border)';
+        modalDefRevBtn.style.color = defaultRevealAccSecrets ? 'var(--accent)' : 'var(--muted)';
+      }
+
+      const pkgBtn = document.getElementById('btnToggleAccPkgExpiry');
+      if (pkgBtn) {
+        pkgBtn.textContent = showPkgExpiryInfo ? 'Gói & Hạn: HIỆN' : 'Gói & Hạn: ẨN';
+        pkgBtn.classList.toggle('is-on', Boolean(showPkgExpiryInfo));
+      }
+      const ordPkgBtn = document.getElementById('btnToggleOrderPkgDisplay');
+      if (ordPkgBtn) {
+        ordPkgBtn.textContent = showPkgExpiryInfo ? 'Gói & Fam: HIỆN' : 'Gói & Fam: ẨN';
+        ordPkgBtn.classList.toggle('is-on', Boolean(showPkgExpiryInfo));
+      }
+      [
+        document.getElementById('btnSetDefaultPkgExpiry'),
+        document.getElementById('btnSetDefaultOrderPkgDisplay'),
+      ].forEach((b) => {
+        if (!b) return;
+        b.textContent = defaultShowPkgExpiry ? 'Mặc định: Hiện' : 'Mặc định: Ẩn';
+        b.classList.toggle('is-pinned', !defaultShowPkgExpiry);
+      });
+    }
+
+    function restoreAccountSecretsDisplayOnUnlock() {
+      defaultRevealAccSecrets = localStorage.getItem(DEFAULT_REVEAL_SECRETS_KEY) === '1';
+      revealAllAccSecrets = defaultRevealAccSecrets;
+      updateVisibilityTogglesUI();
+      if (typeof renderAccountsTable === 'function') renderAccountsTable();
+    }
+
+    function toggleRevealAllSecretsNow() {
+      revealAllAccSecrets = !revealAllAccSecrets;
+      updateVisibilityTogglesUI();
+      renderAccountsTable();
+    }
+
+    function toggleDefaultRevealSecrets() {
+      defaultRevealAccSecrets = !defaultRevealAccSecrets;
+      try {
+        localStorage.setItem(DEFAULT_REVEAL_SECRETS_KEY, defaultRevealAccSecrets ? '1' : '0');
+      } catch (e) {}
+      revealAllAccSecrets = defaultRevealAccSecrets;
+      updateVisibilityTogglesUI();
+      renderAccountsTable();
+      const backdrop = document.getElementById('accountModalBackdrop');
+      if (backdrop && !backdrop.hidden) {
+        applyAccountModalSecretMask(revealAllAccSecrets);
+      }
+      showToast(
+        defaultRevealAccSecrets
+          ? 'Đã đặt mặc định: TỰ HIỆN Mật khẩu & 2FA khi mở Web!'
+          : 'Đã đặt mặc định: CHE Mật khẩu & 2FA khi mở Web!'
+      );
+    }
+
+    function toggleShowPkgExpiryNow() {
+      showPkgExpiryInfo = !showPkgExpiryInfo;
+      updateVisibilityTogglesUI();
+      showToast(showPkgExpiryInfo ? 'Đang HIỆN thông tin Gói, Hạn dùng & Nhóm.' : 'Đang ẨN Gói, Hạn dùng & Nhóm để xem gọn.');
+    }
+
+    function toggleDefaultShowPkgExpiry() {
+      defaultShowPkgExpiry = !defaultShowPkgExpiry;
+      try {
+        localStorage.setItem(DEFAULT_SHOW_PKG_EXPIRY_KEY, defaultShowPkgExpiry ? '1' : '0');
+      } catch (e) {}
+      showPkgExpiryInfo = defaultShowPkgExpiry;
+      updateVisibilityTogglesUI();
+      showToast(
+        defaultShowPkgExpiry
+          ? 'Đã đặt mặc định: HIỆN Gói & Hạn sử dụng!'
+          : 'Đã đặt mặc định: ẨN Gói & Hạn sử dụng khi mở Web!'
+      );
+    }
+
+    async function tryHydrateLocalVaultFromBackend() {
+      if (localVaultHydratedOnce) return;
+      const isGhPages = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
+      if (isGhPages && !localStorage.getItem('qlbh_backend_url')) return;
+      try {
+        const res = await callBackendApi('/api/accounts/local-vault', 'GET', null, 4000);
+        localVaultHydratedOnce = true;
+        if (!res || !res.ok || !Array.isArray(res.accounts) || !res.accounts.length) return;
+        const deletedKeys = getDeletedSeedAccountKeys();
+        const beforeJson = JSON.stringify(accountsState || []);
+        accountsState = mergeDiscoveredAccounts(accountsState || [], res.accounts, [], deletedKeys)
+          .map((a) => normalizeAccountRecord(a));
+        const afterJson = JSON.stringify(accountsState);
+        if (beforeJson !== afterJson) {
+          saveAccountsLocal();
+          if (currentWorkspaceView === 'accounts') renderAccountsTable();
+        }
+      } catch (e) {}
+    }
+
+    async function persistLocalVaultIfBackend() {
+      const isGhPages = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
+      if (isGhPages && !localStorage.getItem('qlbh_backend_url')) return;
+      try {
+        await callBackendApi('/api/accounts/local-vault', 'POST', { accounts: accountsState }, 4000);
+      } catch (e) {}
+    }
 
     function normalizeAccountRecord(a) {
       const activatedAt = parseDateToISO(a.activatedAt || '');
@@ -15432,6 +16063,7 @@
         accountsState = [];
       }
       syncAccountsCatalogWithOrders();
+      updateVisibilityTogglesUI();
       updateAccountsBadges();
     }
 
@@ -15478,12 +16110,18 @@
     function updateAccountsBadges() {
       const total = accountsState.length;
       const hasFam = accountsState.filter((a) => parseFamilyMembersList(a.familyMembers).length > 0).length;
-      const expiring = accountsState.filter((a) => {
-        const d = getAccountDaysLeft(a);
-        return d !== null && d <= 30;
-      }).length;
-      const has2fa = accountsState.filter((a) => Boolean(a.twoFa)).length;
-      const no2fa = total - has2fa;
+      const todayISO = appState?.today || getTodayISO();
+      let expiring = 0;
+      let valid2faCount = 0;
+      let badOrNo2faCount = 0;
+      let incompleteCount = 0;
+      for (const a of accountsState) {
+        const h = auditAccountHealth(a, todayISO);
+        if (h.daysLeft !== null && h.daysLeft <= 30) expiring++;
+        if (h.twoFaValid) valid2faCount++;
+        else badOrNo2faCount++;
+        if (!h.hasPassword || !h.hasTier || !h.hasExpiry || !h.dateConsistent) incompleteCount++;
+      }
 
       const navBadge = document.getElementById('navAccountsBadge');
       if (navBadge) navBadge.textContent = String(total);
@@ -15497,9 +16135,11 @@
       const fcExpiring = document.getElementById('accFcExpiring');
       if (fcExpiring) fcExpiring.textContent = String(expiring);
       const fcHas = document.getElementById('accFcHas2fa');
-      if (fcHas) fcHas.textContent = String(has2fa);
+      if (fcHas) fcHas.textContent = String(valid2faCount);
       const fcNo = document.getElementById('accFcNo2fa');
-      if (fcNo) fcNo.textContent = String(no2fa);
+      if (fcNo) fcNo.textContent = String(badOrNo2faCount);
+      const fcInc = document.getElementById('accFcIncomplete');
+      if (fcInc) fcInc.textContent = String(incompleteCount);
 
       const srvSel = document.getElementById('accServiceSelect');
       if (srvSel) {
@@ -15548,12 +16188,14 @@
 
     function buildAccountCopyAllText(acc) {
       const famList = parseFamilyMembersList(acc.familyMembers);
+      const totp = acc.twoFa ? generateTotpSync(acc.twoFa) : { valid: false, code: '' };
       return [
         acc.service ? `Dịch vụ: ${acc.service}` : '',
         acc.tier ? `Hạng: ${acc.tier}` : '',
         acc.username ? `Tài khoản: ${acc.username}` : '',
         acc.password ? `Mật khẩu: ${acc.password}` : '',
-        acc.twoFa ? `2FA: ${acc.twoFa}` : '',
+        acc.twoFa ? `2FA: ${totp.normalized || acc.twoFa}` : '',
+        totp.valid ? `OTP hiện tại: ${totp.code}` : '',
         acc.activatedAt ? `Kích hoạt: ${formatDateShortVN(acc.activatedAt)}` : '',
         acc.duration ? `Thời hạn: ${formatAccDurationDisplay(acc.duration)}` : '',
         acc.expiresAt ? `Hết hạn: ${formatDateShortVN(acc.expiresAt)}` : '',
@@ -15570,12 +16212,85 @@
       if (field === 'username') return copyTextQuiet(acc.username, 'Tài khoản');
       if (field === 'password') return copyTextQuiet(acc.password, 'Mật khẩu');
       if (field === 'twoFa') return copyTextQuiet(acc.twoFa, 'Chuỗi 2FA');
+      if (field === 'otp') {
+        const totp = generateTotpSync(acc.twoFa);
+        if (!totp.valid) return showToast('Chuỗi 2FA chưa đúng chuẩn Base32 để tạo mã OTP!', true);
+        return copyTextQuiet(totp.code, `mã OTP 6 số (${totp.code})`);
+      }
       if (field === 'family') return copyTextQuiet(parseFamilyMembersList(acc.familyMembers).join('\n'), 'Danh sách nhóm gia đình');
       return copyTextQuiet(buildAccountCopyAllText(acc), 'toàn bộ thông tin tài khoản');
     }
 
+    function refreshLiveTotpDom() {
+      const nowMs = Date.now();
+      const backdrop = document.getElementById('accountModalBackdrop');
+      if (backdrop && !backdrop.hidden) {
+        updateModalTwoFaLiveBox();
+      }
+      if (currentWorkspaceView !== 'accounts') return;
+      document.querySelectorAll('[data-totp-id]').forEach((el) => {
+        const acc = accountsState.find((a) => a.id === el.dataset.totpId);
+        if (!acc) return;
+        const totp = generateTotpSync(acc.twoFa, nowMs);
+        if (!totp.valid) return;
+        const isRev = Boolean(revealAllAccSecrets || revealedAccSecrets.has(acc.id));
+        const codeEl = el.querySelector('.acc-totp-code');
+        const secEl = el.querySelector('.acc-totp-sec');
+        if (codeEl) codeEl.textContent = isRev ? `${totp.code.slice(0, 3)} ${totp.code.slice(3)}` : '••• •••';
+        if (secEl) secEl.textContent = `${totp.secondsLeft}s`;
+      });
+    }
+
+    function runAccountsHealthAudit() {
+      const todayISO = appState?.today || getTodayISO();
+      let autoNormalized2Fa = 0;
+      let autoFilledExp = 0;
+      let valid2Fa = 0;
+      let invalid2Fa = 0;
+      let withPass = 0;
+      let withPkgAndExp = 0;
+      let expiredOrSoon = 0;
+      let dateMismatch = 0;
+
+      accountsState = accountsState.map((acc) => {
+        const next = { ...acc };
+        if (next.twoFa) {
+          const check = normalizeBase32TwoFa(next.twoFa);
+          if (check.valid && check.normalized !== next.twoFa) {
+            next.twoFa = check.normalized;
+            autoNormalized2Fa++;
+          }
+        }
+        if (!next.expiresAt && next.activatedAt && next.duration) {
+          const calc = computeExpectedAccountEndISO(next.activatedAt, next.duration);
+          if (calc && calc !== '-') {
+            next.expiresAt = calc;
+            autoFilledExp++;
+          }
+        }
+        const h = auditAccountHealth(next, todayISO);
+        if (h.twoFaValid) valid2Fa++;
+        else if (h.hasTwoFa) invalid2Fa++;
+        if (h.hasPassword) withPass++;
+        if (h.hasTier && h.hasExpiry) withPkgAndExp++;
+        if (h.isExpired || h.isExpiringSoon) expiredOrSoon++;
+        if (!h.dateConsistent) dateMismatch++;
+        return next;
+      });
+
+      if (autoNormalized2Fa > 0 || autoFilledExp > 0) {
+        saveAccountsLocal();
+      }
+      renderAccountsTable();
+      showToast(
+        `Kiểm tra ${accountsState.length} TK: ${withPass} có MK · ${valid2Fa} 2FA hợp lệ${invalid2Fa ? ` (${invalid2Fa} sai Base32)` : ''} · ${withPkgAndExp} đủ gói & hạn · ${expiredOrSoon} sắp/hết hạn${dateMismatch ? ` · ${dateMismatch} lệch ngày` : ''}.`,
+        invalid2Fa > 0 || dateMismatch > 0
+      );
+    }
+
     function renderAccountsTable() {
       updateAccountsBadges();
+      updateVisibilityTogglesUI();
       const tbody = document.getElementById('accountsBody');
       if (!tbody) return;
 
@@ -15584,14 +16299,16 @@
       const srvFilter = document.getElementById('accServiceSelect')?.value || 'all';
       const tierFilter = document.getElementById('accTierSelect')?.value || 'all';
       const sortMode = document.getElementById('accSortSelect')?.value || 'updatedDesc';
+      const todayISO = appState?.today || getTodayISO();
 
       let filtered = accountsState.filter((a) => {
         const famCount = parseFamilyMembersList(a.familyMembers).length;
-        const dLeft = getAccountDaysLeft(a);
+        const h = auditAccountHealth(a, todayISO);
         if (activeAccFilter === 'hasFam' && famCount === 0) return false;
-        if (activeAccFilter === 'expiring' && !(dLeft !== null && dLeft <= 30)) return false;
-        if (activeAccFilter === 'has2fa' && !a.twoFa) return false;
-        if (activeAccFilter === 'no2fa' && a.twoFa) return false;
+        if (activeAccFilter === 'expiring' && !(h.daysLeft !== null && h.daysLeft <= 30)) return false;
+        if (activeAccFilter === 'has2fa' && !h.twoFaValid) return false;
+        if (activeAccFilter === 'no2fa' && h.twoFaValid) return false;
+        if (activeAccFilter === 'incomplete' && (h.hasPassword && h.hasTier && h.hasExpiry && h.dateConsistent)) return false;
         if (srvFilter !== 'all' && a.service.toLowerCase() !== srvFilter.toLowerCase()) return false;
         if (tierFilter !== 'all' && a.tier.toLowerCase() !== tierFilter.toLowerCase()) return false;
         return true;
@@ -15660,6 +16377,7 @@
         return;
       }
 
+      const nowMs = Date.now();
       tbody.innerHTML = filtered
         .map((a, idx) => {
           const isRev = revealAllAccSecrets || revealedAccSecrets.has(a.id);
@@ -15680,23 +16398,44 @@
                 <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','password')">Copy</button>
               </div>`
             : `<span style="color:var(--muted);">-</span>`;
-          const twoFaHtml = a.twoFa
-            ? `<div class="acc-secret-wrap">
-                <span class="acc-secret-val mono">${esc(isRev ? a.twoFa : maskSecretText(a.twoFa, 12))}</span>
-                <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();toggleAccSecret('${safeId}')">${isRev ? 'Ẩn' : 'Hiện'}</button>
-                <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','twoFa')">Copy</button>
-              </div>`
-            : `<span style="color:var(--muted);">-</span>`;
+
+          let twoFaHtml = `<span style="color:var(--muted);">-</span>`;
+          if (a.twoFa) {
+            const totp = generateTotpSync(a.twoFa, nowMs);
+            if (totp.valid) {
+              const codeShow = isRev ? `${totp.code.slice(0, 3)} ${totp.code.slice(3)}` : '••• •••';
+              twoFaHtml = `
+                <div class="acc-totp-row" data-totp-id="${safeId}">
+                  <span class="acc-totp-code mono">${codeShow}</span>
+                  <span class="acc-totp-sec mono">${totp.secondsLeft}s</span>
+                  <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','otp')">Copy OTP</button>
+                </div>
+                <div class="acc-secret-wrap">
+                  <span class="acc-secret-val mono">${esc(isRev ? totp.normalized : maskSecretText(totp.normalized, 12))}</span>
+                  <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();toggleAccSecret('${safeId}')">${isRev ? 'Ẩn' : 'Hiện'}</button>
+                  <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','twoFa')">Copy</button>
+                </div>`;
+            } else {
+              twoFaHtml = `
+                <div class="acc-secret-wrap">
+                  <span class="acc-secret-val mono">${esc(isRev ? a.twoFa : maskSecretText(a.twoFa, 12))}</span>
+                  <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();toggleAccSecret('${safeId}')">${isRev ? 'Ẩn' : 'Hiện'}</button>
+                  <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','twoFa')">Copy</button>
+                </div>
+                <div class="acc-sub-line" style="color:var(--negative);">Chưa chuẩn Base32 (TOTP)</div>`;
+            }
+          }
 
           const durText = formatAccDurationDisplay(a.duration);
           const actText = a.activatedAt ? `KH: ${formatDateShortVN(a.activatedAt)}` : '';
           const expText = a.expiresAt ? `HH: ${formatDateShortVN(a.expiresAt)}` : '';
-          const dLeft = getAccountDaysLeft(a);
+          const h = auditAccountHealth(a, todayISO);
           const timeHtml = (actText || durText || expText)
             ? `<div style="display:grid;gap:3px;">
                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                   ${durText ? `<span class="mono" style="font-size:12px;font-weight:600;color:var(--text);">${esc(durText)}</span>` : ''}
-                  ${accExpiryPillHtml(dLeft)}
+                  ${accExpiryPillHtml(h.daysLeft)}
+                  ${!h.dateConsistent ? `<span class="pill warn" title="Ngày kích hoạt + Thời hạn chưa khớp Ngày hết hạn">Lệch ngày</span>` : ''}
                 </div>
                 ${(actText || expText) ? `<div class="acc-sub-line mono">${esc([actText, expText].filter(Boolean).join(' · '))}</div>` : ''}
               </div>`
@@ -15735,7 +16474,7 @@
               </td>
               <td>${passHtml}</td>
               <td>${twoFaHtml}</td>
-              <td>${timeHtml}</td>
+              <td class="acc-col-time">${timeHtml}</td>
               <td class="${jumpToFamCell ? 'is-jump-cell' : ''}">${famHtml}</td>
               <td class="c-actions-cell">
                 <div class="row-actions">
@@ -15839,10 +16578,77 @@
       }
     }
 
+    function applyAccountModalSecretMask(showSecrets) {
+      const passInput = document.getElementById('accPasswordInput');
+      const togglePassBtn = document.getElementById('btnAccTogglePassField');
+      const twoFaInput = document.getElementById('accTwoFaInput');
+      const toggle2FaBtn = document.getElementById('btnAccToggle2FaField');
+      const isShow = Boolean(showSecrets);
+      if (passInput) passInput.type = isShow ? 'text' : 'password';
+      if (togglePassBtn) togglePassBtn.textContent = isShow ? 'Ẩn' : 'Hiện';
+      if (twoFaInput) twoFaInput.type = isShow ? 'text' : 'password';
+      if (toggle2FaBtn) toggle2FaBtn.textContent = isShow ? 'Ẩn' : 'Hiện';
+      updateModalTwoFaLiveBox();
+    }
+
+    function updateModalTwoFaLiveBox() {
+      const box = document.getElementById('accTwoFaLiveBox');
+      const inp = document.getElementById('accTwoFaInput');
+      if (!box || !inp) return;
+      const raw = inp.value.trim();
+      if (!raw) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      box.style.display = 'grid';
+      const totp = generateTotpSync(raw, Date.now());
+      if (totp.valid) {
+        const isMasked = inp.type === 'password';
+        const disp = isMasked ? '••• •••' : `${totp.code.slice(0, 3)} ${totp.code.slice(3)}`;
+        box.innerHTML = `
+          <div class="kv-line">
+            <span style="display:inline-flex;align-items:center;gap:6px;"><span class="pill pos">Hợp lệ</span><span>2FA Base32 (${totp.normalized.length} ký tự)</span></span>
+            <span class="mono" style="color:var(--muted);">Làm mới sau ${totp.secondsLeft}s</span>
+          </div>
+          <div class="kv-line">
+            <span class="acc-totp-code mono" style="font-size:15px;padding:3px 10px;">${disp}</span>
+            <button type="button" class="btn accent-outline" style="height:28px;padding:0 10px;font-size:12px;" onclick="copyTextQuiet('${totp.code}', 'mã OTP 6 số (${totp.code})')">Copy mã 6 số</button>
+          </div>`;
+      } else {
+        box.innerHTML = `
+          <div class="kv-line">
+            <span style="display:inline-flex;align-items:center;gap:6px;"><span class="pill neg">Sai Base32</span><span>Cần ≥16 ký tự A–Z, 2–7 hoặc link otpauth://</span></span>
+          </div>`;
+      }
+    }
+
+    function updateModalAuditSummaryLine() {
+      const el = document.getElementById('accAuditSummaryLine');
+      if (!el) return;
+      const draft = {
+        password: document.getElementById('accPasswordInput')?.value || '',
+        twoFa: document.getElementById('accTwoFaInput')?.value || '',
+        tier: document.getElementById('accTierInput')?.value || '',
+        activatedAt: document.getElementById('accActivatedAtInput')?.value || '',
+        duration: document.getElementById('accDurationInput')?.value || '',
+        expiresAt: document.getElementById('accExpiresAtInput')?.value || '',
+      };
+      const h = auditAccountHealth(draft);
+      const parts = [
+        h.hasPassword ? 'MK: Có' : 'MK: Trống',
+        h.twoFaValid ? '2FA: Hợp lệ' : (h.hasTwoFa ? '2FA: Sai Base32' : '2FA: Trống'),
+        h.hasTier ? 'Gói: Có' : 'Gói: Trống',
+        h.hasExpiry ? (h.dateConsistent ? 'Hạn: Khớp' : 'Hạn: Lệch ngày') : 'Hạn: Trống',
+      ];
+      el.textContent = parts.join(' · ');
+    }
+
     function openAccountModal(id = null) {
       const backdrop = document.getElementById('accountModalBackdrop');
       const form = document.getElementById('accountForm');
       if (!backdrop || !form) return;
+      closeAllCustomComboboxes();
       form.reset();
 
       const acc = id ? accountsState.find((a) => a.id === id) : null;
@@ -15864,10 +16670,10 @@
         updateAccDurationPreview({ syncEndDateInput: false });
       }
 
-      const passInput = document.getElementById('accPasswordInput');
-      const togglePassBtn = document.getElementById('btnAccTogglePassField');
-      if (passInput) passInput.type = 'password';
-      if (togglePassBtn) togglePassBtn.textContent = 'Hiện';
+      const showInModal = Boolean(revealAllAccSecrets || (acc && revealedAccSecrets.has(acc.id)));
+      applyAccountModalSecretMask(showInModal);
+      updateVisibilityTogglesUI();
+      updateModalAuditSummaryLine();
 
       const titleTag = [acc?.service, acc?.tier].filter(Boolean).join(' ');
       document.getElementById('accModalTitle').textContent = acc ? `Sửa tài khoản · ${titleTag || acc.username}` : 'Thêm tài khoản & 2FA';
@@ -15881,10 +16687,16 @@
 
       updateAccFamOrdersHint();
       backdrop.hidden = false;
-      document.getElementById('accServiceInput').focus();
+      closeAllCustomComboboxes();
+      if (acc) {
+        document.getElementById('btnCloseAccModal')?.focus({ preventScroll: true });
+      } else {
+        document.getElementById('accUsernameInput')?.focus({ preventScroll: true });
+      }
     }
 
     function closeAccountModal() {
+      closeAllCustomComboboxes();
       const backdrop = document.getElementById('accountModalBackdrop');
       if (backdrop) backdrop.hidden = true;
     }
@@ -15905,6 +16717,7 @@
       accountsState = accountsState.filter((a) => a.id !== id);
       revealedAccSecrets.delete(id);
       saveAccountsLocal();
+      persistLocalVaultIfBackend();
       renderAccountsTable();
       closeAccountModal();
       showToast(`Đã xóa tài khoản "${acc.username || acc.service}"!`);
@@ -15958,13 +16771,44 @@
           if (!confirmed) return;
 
           const byId = new Map(accountsState.map((a) => [a.id, a]));
+          const idByUserSrv = new Map(
+            accountsState
+              .filter((a) => a.username)
+              .map((a) => [`${String(a.username).trim().toLowerCase()}|${normalizeServiceDisplayName(a.service || 'Gemini').toLowerCase()}`, a.id])
+          );
           for (const item of cleaned) {
-            byId.set(item.id, item);
+            const key = `${String(item.username || '').trim().toLowerCase()}|${normalizeServiceDisplayName(item.service || 'Gemini').toLowerCase()}`;
+            const targetId = byId.has(item.id) ? item.id : (idByUserSrv.get(key) || item.id);
+            const cur = byId.get(targetId);
+            if (cur) {
+              const mergedMembers = dedupeFamilyMemberLines([
+                ...parseFamilyMembersList(cur.familyMembers),
+                ...parseFamilyMembersList(item.familyMembers),
+              ]).join('\n');
+              byId.set(targetId, {
+                ...cur,
+                service: item.service || cur.service,
+                tier: item.tier || cur.tier,
+                username: item.username || cur.username,
+                password: item.password || cur.password,
+                twoFa: item.twoFa || cur.twoFa,
+                activatedAt: item.activatedAt || cur.activatedAt,
+                duration: item.duration || cur.duration,
+                expiresAt: item.expiresAt || cur.expiresAt,
+                familyMembers: mergedMembers,
+                note: item.note || cur.note,
+                updatedAt: item.updatedAt || cur.updatedAt,
+              });
+            } else {
+              byId.set(targetId, { ...item, id: targetId });
+              if (item.username) idByUserSrv.set(key, targetId);
+            }
           }
           accountsState = [...byId.values()];
           saveAccountsLocal();
+          persistLocalVaultIfBackend();
           renderAccountsTable();
-          showToast(`Đã nhập ${cleaned.length} tài khoản vào kho!`);
+          showToast(`Đã nhập & đồng bộ ${cleaned.length} tài khoản (gồm MK/2FA/Gói/Hạn) vào kho!`);
           syncAccountsToSheet({ silent: true });
         } catch (err) {
           showToast(`Không đọc được file backup: ${err.message}`, true);
@@ -16032,12 +16876,14 @@
     document.querySelectorAll('.mini-chip[data-accsrv]').forEach((b) => {
       b.addEventListener('click', () => {
         document.getElementById('accServiceInput').value = b.dataset.accsrv;
+        document.getElementById('accSrvComboWrap')?.classList.remove('open');
         document.querySelectorAll('.mini-chip[data-accsrv]').forEach((x) => x.classList.toggle('active', x === b));
       });
     });
     document.querySelectorAll('.mini-chip[data-acctier]').forEach((b) => {
       b.addEventListener('click', () => {
         document.getElementById('accTierInput').value = b.dataset.acctier;
+        document.getElementById('accTierComboWrap')?.classList.remove('open');
         document.querySelectorAll('.mini-chip[data-acctier]').forEach((x) => x.classList.toggle('active', x === b));
       });
     });
@@ -16094,12 +16940,14 @@
     document.getElementById('accServiceSelect')?.addEventListener('change', renderAccountsTable);
     document.getElementById('accTierSelect')?.addEventListener('change', renderAccountsTable);
     document.getElementById('accSortSelect')?.addEventListener('change', renderAccountsTable);
-    document.getElementById('btnToggleRevealAllAcc')?.addEventListener('click', () => {
-      revealAllAccSecrets = !revealAllAccSecrets;
-      const lbl = document.getElementById('btnToggleRevealAllAccLabel');
-      if (lbl) lbl.textContent = revealAllAccSecrets ? 'Ẩn tất cả MK & 2FA' : 'Hiện tất cả MK & 2FA';
-      renderAccountsTable();
-    });
+    document.getElementById('btnToggleRevealAllAcc')?.addEventListener('click', toggleRevealAllSecretsNow);
+    document.getElementById('btnSetDefaultRevealAcc')?.addEventListener('click', toggleDefaultRevealSecrets);
+    document.getElementById('btnModalDefaultReveal')?.addEventListener('click', toggleDefaultRevealSecrets);
+    document.getElementById('btnToggleAccPkgExpiry')?.addEventListener('click', toggleShowPkgExpiryNow);
+    document.getElementById('btnToggleOrderPkgDisplay')?.addEventListener('click', toggleShowPkgExpiryNow);
+    document.getElementById('btnSetDefaultPkgExpiry')?.addEventListener('click', toggleDefaultShowPkgExpiry);
+    document.getElementById('btnSetDefaultOrderPkgDisplay')?.addEventListener('click', toggleDefaultShowPkgExpiry);
+    document.getElementById('btnAuditAccountsHealth')?.addEventListener('click', runAccountsHealthAudit);
 
     document.getElementById('btnOpenAccountModal')?.addEventListener('click', () => openAccountModal(null));
     document.getElementById('btnTopNewAccount')?.addEventListener('click', () => openAccountModal(null));
@@ -16136,6 +16984,37 @@
       inp.type = show ? 'text' : 'password';
       btn.textContent = show ? 'Ẩn' : 'Hiện';
     });
+    document.getElementById('btnAccToggle2FaField')?.addEventListener('click', () => {
+      const inp = document.getElementById('accTwoFaInput');
+      const btn = document.getElementById('btnAccToggle2FaField');
+      if (!inp || !btn) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Ẩn' : 'Hiện';
+      updateModalTwoFaLiveBox();
+    });
+    document.getElementById('accTwoFaInput')?.addEventListener('input', () => {
+      updateModalTwoFaLiveBox();
+      updateModalAuditSummaryLine();
+    });
+    document.getElementById('accPasswordInput')?.addEventListener('input', updateModalAuditSummaryLine);
+    document.getElementById('accTierInput')?.addEventListener('input', updateModalAuditSummaryLine);
+    document.getElementById('accActivatedAtInput')?.addEventListener('change', updateModalAuditSummaryLine);
+    document.getElementById('accDurationInput')?.addEventListener('input', updateModalAuditSummaryLine);
+    document.getElementById('accExpiresAtInput')?.addEventListener('change', updateModalAuditSummaryLine);
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const backdrop = document.getElementById('accountModalBackdrop');
+      if (!backdrop || backdrop.hidden) return;
+      if (document.querySelector('.combo-wrap.open')) {
+        closeAllCustomComboboxes();
+        return;
+      }
+      const dp = document.getElementById('customDatePicker');
+      if (dp && !dp.hidden) return;
+      closeAccountModal();
+    });
+    setInterval(refreshLiveTotpDom, 1000);
     document.getElementById('btnAccCopyUserField')?.addEventListener('click', () => copyTextQuiet(document.getElementById('accUsernameInput')?.value.trim(), 'Tài khoản'));
     document.getElementById('btnAccCopyPassField')?.addEventListener('click', () => copyTextQuiet(document.getElementById('accPasswordInput')?.value, 'Mật khẩu'));
     document.getElementById('btnAccCopy2FaField')?.addEventListener('click', () => copyTextQuiet(document.getElementById('accTwoFaInput')?.value.trim(), 'Chuỗi 2FA'));
@@ -16208,6 +17087,7 @@
         accountsState.unshift(record);
       }
       saveAccountsLocal();
+      persistLocalVaultIfBackend();
       renderAccountsTable();
       closeAccountModal();
       showToast(id ? `Đã cập nhật tài khoản "${username}"!` : `Đã lưu tài khoản "${username}" vào kho!`);
