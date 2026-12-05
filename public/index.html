@@ -2901,6 +2901,36 @@
     tbody tr.is-reminded-row {
       opacity: 0.78;
     }
+    .order-pkg-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 3px 0;
+    }
+    .order-pkg-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .fam-link-chip {
+      border: 0;
+      background: var(--raised);
+      color: var(--accent);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      max-width: 210px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .fam-link-chip:hover {
+      background: var(--accent-tint);
+    }
   </style>
 </head>
 <body>
@@ -3819,6 +3849,10 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
                 <span>Thêm tài khoản</span>
               </button>
+              <button type="button" class="btn" id="btnSyncFamPackagesAll" title="Quét lại Sổ đơn hàng &amp; dữ liệu gói để cập nhật Tên gói và Thành viên gia đình">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                <span>Đồng bộ Gói &amp; Gia đình</span>
+              </button>
               <button type="button" class="btn accent-outline" id="btnPushAccountsToSheet">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 <span>Đẩy Kho TK lên Sheet</span>
@@ -4380,6 +4414,10 @@
               <div class="combo-menu" id="accTierComboMenu"></div>
             </div>
             <div class="chip-row">
+              <button type="button" class="mini-chip" data-acctier="Google AI Pro">Google AI Pro</button>
+              <button type="button" class="mini-chip" data-acctier="Google AI Ultra">Google AI Ultra</button>
+              <button type="button" class="mini-chip" data-acctier="Google AI Pro (Family)">Google AI Pro (Family)</button>
+              <button type="button" class="mini-chip" data-acctier="Google AI Ultra (Family)">Google AI Ultra (Family)</button>
               <button type="button" class="mini-chip" data-acctier="Pro">Pro</button>
               <button type="button" class="mini-chip" data-acctier="Plus">Plus</button>
               <button type="button" class="mini-chip" data-acctier="Ultra">Ultra</button>
@@ -11770,6 +11808,7 @@
       appState.kpis = recalculateKPIs(appState.orders);
       saveLocalOrders(appState);
       updateProductAndChannelDropdowns();
+      if (typeof syncAccountsCatalogWithOrders === 'function') syncAccountsCatalogWithOrders();
       renderAll();
       closeDetailDrawer();
 
@@ -11800,6 +11839,77 @@
         if (statDateFilter && (!o.buyDateISO || o.buyDateISO < statDateFilter.from || o.buyDateISO > statDateFilter.to)) return false;
         return true;
       });
+    }
+
+    function resolveOrderPackageAndFamInfo(o) {
+      const famRaw = String(o?.famEmail || '').trim();
+      const famLow = famRaw.toLowerCase();
+      const custEmailLow = String(o?.customerEmail || '').trim().toLowerCase();
+      const srvLow = typeof normalizeServiceDisplayName === 'function'
+        ? normalizeServiceDisplayName(o?.product || 'Gemini').toLowerCase()
+        : String(o?.product || 'gemini').trim().toLowerCase();
+
+      const accList = (typeof accountsState !== 'undefined' && Array.isArray(accountsState)) ? accountsState : [];
+      let matchedAcc = null;
+      if (famLow) {
+        matchedAcc = accList.find(
+          (a) => String(a.username || '').trim().toLowerCase() === famLow &&
+            (typeof normalizeServiceDisplayName === 'function'
+              ? normalizeServiceDisplayName(a.service || 'Gemini').toLowerCase() === srvLow
+              : String(a.service || '').trim().toLowerCase() === srvLow)
+        ) || accList.find((a) => String(a.username || '').trim().toLowerCase() === famLow) || null;
+      } else if (custEmailLow) {
+        matchedAcc = accList.find(
+          (a) => String(a.username || '').trim().toLowerCase() === custEmailLow &&
+            (typeof normalizeServiceDisplayName === 'function'
+              ? normalizeServiceDisplayName(a.service || 'Gemini').toLowerCase() === srvLow
+              : String(a.service || '').trim().toLowerCase() === srvLow)
+        ) || null;
+      }
+
+      const fullTier = (matchedAcc && matchedAcc.tier)
+        ? matchedAcc.tier
+        : (typeof inferOrderPackageTier === 'function'
+            ? inferOrderPackageTier(o, { ultraEmails: typeof VERIFIED_ULTRA_EMAILS !== 'undefined' ? VERIFIED_ULTRA_EMAILS : new Set() })
+            : '');
+
+      let tierShort = fullTier;
+      if (/^Google AI Ultra/i.test(fullTier)) tierShort = famRaw ? 'Ultra Fam' : 'Ultra';
+      else if (/^Google AI Pro/i.test(fullTier)) tierShort = famRaw ? 'AI Pro Fam' : 'AI Pro';
+      else if (/^Microsoft 365 Family/i.test(fullTier)) tierShort = '365 Family';
+      else if (/^Microsoft 365/i.test(fullTier)) tierShort = '365';
+      else if (/^Mathpix Pro/i.test(fullTier)) tierShort = 'Pro';
+      else if (/^Netflix Premium/i.test(fullTier)) tierShort = 'Premium';
+      else if (/^CapCut Pro/i.test(fullTier)) tierShort = 'Pro';
+
+      const famCount = matchedAcc && typeof parseFamilyMembersList === 'function'
+        ? parseFamilyMembersList(matchedAcc.familyMembers).length
+        : 0;
+
+      return { tierLabel: fullTier, tierShort, famEmail: famRaw, famCount, accId: matchedAcc?.id || '' };
+    }
+
+    function jumpToFamilyAccount(famEmail, product = '') {
+      const targetEmail = String(famEmail || '').trim().toLowerCase();
+      if (!targetEmail) return;
+      const srvLow = typeof normalizeServiceDisplayName === 'function'
+        ? normalizeServiceDisplayName(product || 'Gemini').toLowerCase()
+        : String(product || '').trim().toLowerCase();
+      const acc = (accountsState || []).find(
+        (a) => String(a.username || '').trim().toLowerCase() === targetEmail &&
+          (typeof normalizeServiceDisplayName === 'function'
+            ? normalizeServiceDisplayName(a.service || 'Gemini').toLowerCase() === srvLow
+            : String(a.service || '').trim().toLowerCase() === srvLow)
+      ) || (accountsState || []).find((a) => String(a.username || '').trim().toLowerCase() === targetEmail);
+
+      switchWorkspaceView('accounts', { scroll: false });
+      const searchEl = document.getElementById('searchInput');
+      if (searchEl) searchEl.value = targetEmail;
+      if (acc) activeAccJumpId = acc.id;
+      renderAccountsTable();
+      setTimeout(() => {
+        if (typeof scrollToActiveJumpCell === 'function') scrollToActiveJumpCell();
+      }, 60);
     }
 
     function renderTable() {
@@ -11860,6 +11970,7 @@
           const subLineHtml = subField
             ? `<div class="cust-match-meta mono" title="${esc(subField.label + ': ' + subField.value)}">${esc(subField.label)}: ${highlightSnippetHtml(subField.value, q)}</div>`
             : '';
+          const pkgInfo = resolveOrderPackageAndFamInfo(o);
 
           return `
         <tr data-row-number="${o.rowNumber}" class="${rowClasses}" onclick="openDetailDrawer(${o.rowNumber})" aria-selected="${o.rowNumber === selectedRowNumber}">
@@ -11875,7 +11986,15 @@
               ${subLineHtml}
             </div>
           </td>
-          <td>${productTagHtml(o.product, o.months)}</td>
+          <td>
+            <div class="order-pkg-stack">
+              <div class="order-pkg-top">
+                ${productTagHtml(o.product, o.months)}
+                ${pkgInfo.tierShort ? `<span class="acc-tier-badge" title="${esc(pkgInfo.tierLabel)}">${esc(pkgInfo.tierShort)}</span>` : ''}
+              </div>
+              ${pkgInfo.famEmail ? `<button type="button" class="fam-link-chip mono" onclick="event.stopPropagation();jumpToFamilyAccount('${esc(pkgInfo.famEmail)}','${esc(o.product || '')}')" title="Nhóm gia đình ${esc(pkgInfo.famEmail)}${pkgInfo.famCount ? ' · ' + pkgInfo.famCount + ' thành viên' : ''} (Bấm để xem thành viên)">Fam: ${esc(pkgInfo.famEmail)}${pkgInfo.famCount ? ` (${pkgInfo.famCount} TV)` : ''}</button>` : ''}
+            </div>
+          </td>
           <td class="num mono hide-sm" style="font-weight:600;">${o.salePrice ? formatMoneyVND(o.salePrice) + ' đ' : '—'}</td>
           <td class="c-center mono">${esc(o.endDateISO || o.endDate || '—')}</td>
           <td class="c-center hide-sm">${statusPillForOrder(o)}</td>
@@ -12170,6 +12289,7 @@
         }
 
         updateProductAndChannelDropdowns();
+        if (typeof syncAccountsCatalogWithOrders === 'function') syncAccountsCatalogWithOrders();
         renderAll();
         switchWorkspaceView(currentWorkspaceView, { scroll: false });
 
@@ -12834,6 +12954,7 @@
       appState.kpis = recalculateKPIs(appState.orders);
       saveLocalOrders(appState);
       updateProductAndChannelDropdowns();
+      if (typeof syncAccountsCatalogWithOrders === 'function') syncAccountsCatalogWithOrders();
       renderAll();
 
       // Đồng bộ ngầm lên Google Apps Script nếu có cấu hình
@@ -14826,6 +14947,376 @@
     // KHO LƯU TRỮ TÀI KHOẢN, GÓI CƯỚC, NHÓM GIA ĐÌNH & 2FA (WEB -> TAB KhoTaiKhoan)
     // =========================================================================
     const ACCOUNTS_STORAGE_KEY = 'qlbh_accounts_data';
+    const DELETED_SEED_ACCOUNTS_KEY = 'qlbh_deleted_seed_accounts';
+    const VERIFIED_ULTRA_EMAILS = new Set([
+      'badaoqn136@gmail.com',
+      'badaoqn137@gmail.com',
+      'badaoqn138@gmail.com',
+      'badaoqn143@gmail.com',
+      'badaoqn270@gmail.com',
+      'badaoqn271@gmail.com',
+      'badaoqn272@gmail.com',
+      'badaoqn273@gmail.com',
+      'badaoqn274@gmail.com',
+      'badaoqn275@gmail.com',
+      'badaoqn276@gmail.com',
+      'chithanhhuynh11@gmail.com',
+      'dgahsv127@gmail.com',
+    ]);
+    const DISCOVERED_ACCOUNTS_SEED = [
+      {"service":"Gemini","tier":"Google AI Pro","username":"ayevehulo13@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Pro"},
+      {"service":"Gemini","tier":"Google AI Pro","username":"badaoqn132@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Pro · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn134@gmail.com","activatedAt":"2026-05-14","duration":"12","expiresAt":"2027-05-14","familyMembers":"Hằng Lê Thị (lethihanghung1979@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn135@gmail.com","activatedAt":"2026-04-25","duration":"12","expiresAt":"2027-06-17","familyMembers":"Thái Hoàng (hoangdt319319@gmail.com)\nLam Thanh Vu (lamthanhvu1984@gmail.com)\nGalatians Do (colossiansdo@gmail.com)\nMinh Đức (toanthayduc55555@gmail.com)\nThu Hoài (phanhh0311@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Ultra (Family)","username":"badaoqn136@gmail.com","activatedAt":"2026-05-03","duration":"12","expiresAt":"2027-06-17","familyMembers":"Nguyễn Quyết Thắng (nqthangthptchiemhoa@gmail.com)\nTrần Huế (tranhuenamdinhvb11@gmail.com)\nPanna Lotus (huuthomedic@gmail.com)\nBích Thảo (bichthao013310392@gmail.com)\nNguyễn Tuấn (tuantoan24@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Ultra","username":"badaoqn137@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Ultra / 20TB · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Ultra (Family)","username":"badaoqn138@gmail.com","activatedAt":"2026-04-19","duration":"12","expiresAt":"2027-05-14","familyMembers":"Thầy Việt Cận (viettoantaynguyen@gmail.com)\nHưng vũ (vuhung20101995@gmail.com)\nThiem Tranluong (tranluongthiem@gmail.com)\nNguyễn Long (nguyenlong.math97@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn139@gmail.com","activatedAt":"2026-03-18","duration":"12","expiresAt":"2027-04-06","familyMembers":"Phạm Đức (toangiaovientoan@gmail.com)\nHà Nguyên (nguyenanne1998@gmail.com)\nHa Trang (dttung.gv81@gmail.com)\nHuỳnh Giáp (Vuhuyen270693@gmail.com)\nHuỳnh Giáp (longthanhwelcome@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn140@gmail.com","activatedAt":"2026-07-17","duration":"18","expiresAt":"2028-01-17","familyMembers":"Huỳnh Văn Dụng (huynhvandungdakpo@gmail.com)\nN T Dũng (thanhdungnguyen102019@gmail.com)\nthầy Lai LQĐ (thanhlai282@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro","username":"badaoqn141@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro","username":"badaoqn142@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Ultra (Family)","username":"badaoqn143@gmail.com","activatedAt":"2026-04-09","duration":"12","expiresAt":"2027-04-15","familyMembers":"Trần Gia Chuân (giachuan85@gmail.com)\nNguyễn Thế Anh (nguyentheanh2062002@gmail.com)\nVũ (khethanhvu2016htk@gmail.com)\nLoan Trương (truongloan5896@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn145@gmail.com","activatedAt":"","duration":"","expiresAt":"2027-10-25","familyMembers":"anh Thành (icloudkb@gmail.com)\nanh Thành (hanhuthuyk37@gmail.com)\nTiên GV LQĐ (lethuytienlqdsinh@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn146@gmail.com","activatedAt":"2026-05-24","duration":"12","expiresAt":"2027-07-10","familyMembers":"Hoàng Xuân Phượng (Hoangphuong0263@gmail.com)\nNguyễn Hữu Tâm (mathqn@gmail.com)\nĐặng Thị Tuyết Trinh (dangthituyettrinhva@gmail.com)\nLộc minh (tienminhbgln@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn147@gmail.com","activatedAt":"2026-06-22","duration":"12","expiresAt":"2027-06-23","familyMembers":"Trịnh Tấn Anh Minh (trinhtananhminh28091997@gmail.com)\nTrần Đức Dương (tdduong262@gmail.com)\nĐặng Thành Quang (dtquang88@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn148@gmail.com","activatedAt":"2026-10-01","duration":"18","expiresAt":"2028-04-11","familyMembers":"linh nguyễn (vanlinhvcc@gmail.com)\ntriệu minh toàn (trieu.minhtoan@gmail.com)\nMai Anh (maianhtth2404@gmail.com)\nLê Bích (lebich.math.hnue@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn149@gmail.com","activatedAt":"2025-12-25","duration":"18","expiresAt":"2028-01-16","familyMembers":"Nguyễn Thanh Tùng (nttung166@gmail.com)\nRừng Hoa (lhhlamthptthanhha@gmail.com)\ndinh nguyen (rotdinh1900@gmail.com)\nNguyễn Long (nghiahoang120499@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn150@gmail.com","activatedAt":"2026-08-27","duration":"18","expiresAt":"2028-02-29","familyMembers":"Nguyễn Văn Rin (rinnguyen1991@gmail.com)\nNguyễn Lê Hoài Thông (thongnguyenlehoai@gmail.com)\nNguyễn Lê Hoài Thông (nguyetngasp@gmail.com)\nHằng Dương (duonghang.gv@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn151@gmail.com","activatedAt":"2026-09-03","duration":"18","expiresAt":"2028-03-05","familyMembers":"Ng Thu Hương (nguyenthuhuyen700@gmail.com)\nPhan Nhật Linh (duyhieuts4@gmail.com)\nPhan Nhật Linh (phamthanhdatk7cltv@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn152@gmail.com","activatedAt":"2026-09-27","duration":"18","expiresAt":"2028-03-29","familyMembers":"Mina Kimball (vanhuyent247@gmail.com)\ncát trắng (Loan.huynh40@gmail.com)\noanhha (nguyenthioanhha7@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn153@gmail.com","activatedAt":"2025-12-22","duration":"18","expiresAt":"2028-04-01","familyMembers":"Huyenhungthanhtq (huyenhungthanhtq@gmail.com)\nHuyền (huyentoangl2@gmail.com)\nHuyền Vũ (huyentoangl2@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn156@gmail.com","activatedAt":"2026-01-23","duration":"12","expiresAt":"2027-08-28","familyMembers":"Hảo Trần (Tranhao296@gmail.com)\nĐặng Đức Nam (dangducnam88@gmail.com)\nNguyễn Hiền (hiennguyen1601@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn232@gmail.com","activatedAt":"2026-08-11","duration":"12","expiresAt":"2027-08-20","familyMembers":"Kiều Linh (nklinh1979@gmail.com)\nMai Liên (Mailienqm@gmail.com)\nHà Nguyên (congvieclaptrinh@gmail.com)\nHà Nguyên (tuyenthaibinh1992@gmail.com)","note":"Cockpit Pro · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn253@gmail.com","activatedAt":"2026-03-23","duration":"12","expiresAt":"2027-06-23","familyMembers":"Dương Hiền (duonghien179@gmail.com)\nNguyễn Hồng Phương (nguyenhongphuongthcspd@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn255@gmail.com","activatedAt":"2026-08-06","duration":"18","expiresAt":"2028-02-08","familyMembers":"Hồng Thủy (susucarot73@gmail.com)\nKiệt Võ (trungkietvo79@gmail.com)\nDuc sciteach (msteduvn001@gmail.com)","note":"Cockpit Pro · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn256@gmail.com","activatedAt":"2026-07-20","duration":"18","expiresAt":"2028-01-20","familyMembers":"Huệ Chi (huechi.toanthcs@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn257@gmail.com","activatedAt":"","duration":"","expiresAt":"2028-04-20","familyMembers":"Nguyễn Lợi (huongloi88@gmail.com)\nTrung võ (trungbinhanltk@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro","username":"badaoqn258@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn259@gmail.com","activatedAt":"2026-08-23","duration":"18","expiresAt":"2028-02-26","familyMembers":"Nguyễn Hà (nvn.nguyenha@gmail.com)\nUyên Phương (uyenphuong288n@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn260@gmail.com","activatedAt":"2026-07-13","duration":"18","expiresAt":"2028-01-13","familyMembers":"Trần Văn Thiện (ducthienk7a@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn261@gmail.com","activatedAt":"2026-02-09","duration":"12","expiresAt":"2027-02-09","familyMembers":"Trần Nguyện (nguyenthcspb@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro","username":"badaoqn262@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn263@gmail.com","activatedAt":"2026-07-29","duration":"18","expiresAt":"2028-02-23","familyMembers":"Minh Lý (kendangyeu2704@gmail.com)\nĐào Thị Tuyết (tuyetdao1@gmail.com)\nDương Đức (tuaneee444@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"badaoqn264@gmail.com","activatedAt":"2026-07-26","duration":"18","expiresAt":"2028-01-26","familyMembers":"Dư Thúy Uyên (duthuyuyen09@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro","username":"badaoqn265@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro","username":"badaoqn268@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Ultra","username":"badaoqn270@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Ultra / 20TB · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Ultra","username":"badaoqn271@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Ultra / 20TB · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Ultra","username":"badaoqn272@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Ultra / 20TB · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Ultra","username":"badaoqn273@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Ultra / 20TB · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Ultra","username":"badaoqn274@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Ultra / 20TB · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Ultra","username":"badaoqn275@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Ultra / 20TB · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Ultra","username":"badaoqn276@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Ultra / 20TB · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro","username":"badaoqn277@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro","username":"badaoqn278@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Ultra","username":"chithanhhuynh11@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Ultra / 20TB · Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Ultra (Family)","username":"dgahsv127@gmail.com","activatedAt":"2026-08-08","duration":"12","expiresAt":"2027-08-08","familyMembers":"Duc sciteach (msteduvn002@gmail.com)","note":"Cockpit Ultra / 20TB"},
+      {"service":"Gemini","tier":"Free","username":"dimitrovyasar346@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":""},
+      {"service":"Gemini","tier":"Google AI Pro","username":"karinafan765@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Pro"},
+      {"service":"Gemini","tier":"Google AI Pro","username":"mijanspencer@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Pro"},
+      {"service":"Gemini","tier":"Google AI Pro (Family)","username":"nobitashop06@gmail.com","activatedAt":"2026-09-04","duration":"12","expiresAt":"2027-09-04","familyMembers":"Khánh Giang (ngkhgiang130308@gmail.com)","note":"Chrome Profile"},
+      {"service":"Gemini","tier":"Google AI Pro","username":"thuongkietlong87@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Pro"},
+      {"service":"Gemini","tier":"Google AI Pro","username":"thuongphuchi@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Pro"},
+      {"service":"Office","tier":"Microsoft 365 Family","username":"aavyauhills1x5@hotmail.com","activatedAt":"2026-09-23","duration":"12","expiresAt":"2027-09-23","familyMembers":"Phạm Đức (phamducww2501@gmail.com)","note":"Đồng bộ từ Sổ đơn hàng"},
+      {"service":"Mathpix","tier":"Mathpix Pro","username":"badaoqn136@gmail.com","activatedAt":"2026-04-23","duration":"12","expiresAt":"2027-09-15","familyMembers":"Minh Nga\nPhong Trần\nLê Trần Quỳnh Anh\nLê Toàn\nNguyễn Văn Tinh\nToan Nguyen\nNghiêm Phương Thảo\nThầy Thế Toán","note":"Đồng bộ từ Sổ đơn hàng"},
+      {"service":"ChatGPT","tier":"ChatGPT Go","username":"saoyen.vhxh.vinhthinh@gmail.com","activatedAt":"2026-10-10","duration":"4","expiresAt":"2027-02-10","familyMembers":"Tran le sao Yên (saoyen.vhxh.vinhthinh@gmail.com)","note":"Kèm dữ liệu ChatGPT (123.txt) · Đơn #125"},
+      {"service":"ChatGPT","tier":"ChatGPT Plus","username":"badaoqn151@gmail.com","activatedAt":"2026-10-07","duration":"4","expiresAt":"2027-02-07","familyMembers":"Ngô Thanh Tuấn","note":"Đơn #118"},
+      {"service":"Gemini","tier":"Google AI Ultra","username":"nguyenminhtamhy9999@gmail.com","activatedAt":"2026-08-12","duration":"12","expiresAt":"2027-08-12","familyMembers":"Hà Nguyên (nguyenminhtamhy9999@gmail.com)","note":"Gói Ultra theo đơn #55"},
+      {"service":"Gemini","tier":"Google AI Ultra","username":"phamhuongdx11@gmail.com","activatedAt":"2026-10-15","duration":"6","expiresAt":"2027-04-15","familyMembers":"Duc sciteach (phamhuongdx11@gmail.com)","note":"Gói Ultra theo đơn #127"},
+      {"service":"Gemini","tier":"Google AI Ultra","username":"nhavuonfc@gmail.com","activatedAt":"2026-10-15","duration":"6","expiresAt":"2027-04-15","familyMembers":"Duc sciteach (nhavuonfc@gmail.com)","note":"Gói Ultra theo đơn #128"},
+      {"service":"Gemini","tier":"Google AI Ultra","username":"huynhtrithien123@gmail.com","activatedAt":"2026-10-12","duration":"6","expiresAt":"2027-04-12","familyMembers":"trí thiện (huynhtrithien123@gmail.com)","note":"Gói Ultra theo đơn #131"},
+      {"service":"Netflix","tier":"Netflix Premium","username":"teresa25@helpnow.live","activatedAt":"2026-11-05","duration":"","expiresAt":"2026-12-23","familyMembers":"","note":"Nguồn net.txt · rate 105/3m"},
+      {"service":"Netflix","tier":"Netflix Premium","username":"sylvanbo91@helpnow.live","activatedAt":"2026-11-15","duration":"","expiresAt":"2026-12-22","familyMembers":"","note":"Nguồn net.txt · rate 105/3m"},
+      {"service":"Netflix","tier":"Netflix Premium","username":"rafaelamosburguk302@hotmail.com","activatedAt":"2026-11-08","duration":"","expiresAt":"2026-12-19","familyMembers":"","note":"Nguồn net.txt · rate 105/3m"},
+    ];
+
+    function normalizeServiceDisplayName(rawProduct) {
+      const raw = String(rawProduct ?? '').trim();
+      if (!raw) return 'Gemini';
+      const low = raw.toLowerCase();
+      const map = {
+        gemini: 'Gemini',
+        'chat gpt': 'ChatGPT',
+        chatgpt: 'ChatGPT',
+        office: 'Office',
+        mathpix: 'Mathpix',
+        netflix: 'Netflix',
+        capcut: 'CapCut',
+        canva: 'Canva',
+        youtube: 'YouTube',
+        spotify: 'Spotify',
+        gmail: 'Gmail',
+        github: 'GitHub',
+      };
+      if (map[low]) return map[low];
+      return raw.charAt(0).toUpperCase() + raw.slice(1);
+    }
+
+    function parseOrderSaleVnd(rawPrice) {
+      return parseToVndAmount(rawPrice);
+    }
+
+    function inferOrderPackageTier(order, { ultraEmails = VERIFIED_ULTRA_EMAILS } = {}) {
+      if (!order) return 'Pro';
+      const prod = String(order.product || '').trim().toLowerCase();
+      const fam = String(order.famEmail || '').trim().toLowerCase();
+      const cEmail = String(order.customerEmail || '').trim().toLowerCase();
+      const note = String(order.note || '');
+      const saleVnd = parseOrderSaleVnd(order.salePrice);
+
+      if (prod === 'gemini' || (!prod && fam)) {
+        const isUltra = ultraEmails.has(fam) || ultraEmails.has(cEmail) || saleVnd >= 1500000;
+        if (isUltra) return fam ? 'Google AI Ultra (Family)' : 'Google AI Ultra';
+        return fam ? 'Google AI Pro (Family)' : 'Google AI Pro';
+      }
+      if (prod === 'office') return fam ? 'Microsoft 365 Family' : 'Microsoft 365';
+      if (prod === 'chat gpt' || prod === 'chatgpt') {
+        if (cEmail === 'saoyen.vhxh.vinhthinh@gmail.com' || /\bgo\b/i.test(note)) return 'ChatGPT Go';
+        return fam ? 'ChatGPT Team' : 'ChatGPT Plus';
+      }
+      if (prod === 'mathpix') return 'Mathpix Pro';
+      if (prod === 'netflix') return 'Netflix Premium';
+      if (prod === 'capcut') return 'CapCut Pro';
+      return 'Pro';
+    }
+
+    function extractFamilyAccountsFromOrders(orders, { ultraEmails = VERIFIED_ULTRA_EMAILS } = {}) {
+      const groups = new Map();
+      const emailRe = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+
+      for (const o of orders || []) {
+        if (!o || o.renewedByRow) continue;
+        const famRaw = String(o.famEmail || '').trim();
+        if (!famRaw) continue;
+
+        const famLower = famRaw.toLowerCase();
+        const service = normalizeServiceDisplayName(o.product || 'Gemini');
+        const gKey = `${famLower}|${service.toLowerCase()}`;
+
+        if (!groups.has(gKey)) {
+          groups.set(gKey, {
+            service,
+            username: famRaw,
+            tier: '',
+            members: [],
+            seenMembers: new Set(),
+            buys: [],
+            ends: [],
+            maxMonths: 0,
+          });
+        }
+        const grp = groups.get(gKey);
+        const tier = inferOrderPackageTier(o, { ultraEmails });
+        if (!grp.tier || (tier.includes('Ultra') && !grp.tier.includes('Ultra'))) {
+          grp.tier = tier;
+        }
+
+        const custName = String(o.customerName || 'Khách').trim();
+        const custEmail = String(o.customerEmail || '').trim();
+        const primaryLabel = custEmail ? `${custName} (${custEmail})` : custName;
+        if (primaryLabel && !grp.seenMembers.has(primaryLabel.toLowerCase())) {
+          grp.seenMembers.add(primaryLabel.toLowerCase());
+          grp.members.push(primaryLabel);
+        }
+
+        const noteEmails = String(o.note || '').match(emailRe) || [];
+        for (const extraEmail of noteEmails) {
+          const exLow = extraEmail.toLowerCase();
+          if (exLow === famLower || exLow === custEmail.toLowerCase()) continue;
+          const exLabel = `${custName} (${extraEmail})`;
+          if (!grp.seenMembers.has(exLabel.toLowerCase())) {
+            grp.seenMembers.add(exLabel.toLowerCase());
+            grp.members.push(exLabel);
+          }
+        }
+
+        if (o.buyDateISO && /^\d{4}-\d{2}-\d{2}$/.test(o.buyDateISO)) grp.buys.push(o.buyDateISO);
+        if (o.endDateISO && /^\d{4}-\d{2}-\d{2}$/.test(o.endDateISO)) grp.ends.push(o.endDateISO);
+        const mNum = Number(String(o.months || '').trim());
+        if (Number.isInteger(mNum) && mNum > grp.maxMonths) grp.maxMonths = mNum;
+      }
+
+      return [...groups.values()].map((g) => ({
+        service: g.service,
+        tier: g.tier || (g.service === 'Gemini' ? 'Google AI Pro (Family)' : 'Pro'),
+        username: g.username,
+        activatedAt: g.buys.length ? g.buys.slice().sort()[0] : '',
+        duration: g.maxMonths ? String(g.maxMonths) : '',
+        expiresAt: g.ends.length ? g.ends.slice().sort().slice(-1)[0] : '',
+        familyMembers: g.members.join('\n'),
+        note: '',
+      }));
+    }
+
+    function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAccounts = [], deletedKeys = new Set()) {
+      const out = (existingAccounts || []).map((a) => ({ ...a }));
+      const indexByKey = new Map();
+
+      out.forEach((acc, idx) => {
+        const u = String(acc.username || '').trim().toLowerCase();
+        const s = normalizeServiceDisplayName(acc.service || 'Gemini').toLowerCase();
+        if (u) indexByKey.set(`${u}|${s}`, idx);
+      });
+
+      const applyRecord = (incoming) => {
+        if (!incoming || !incoming.username) return;
+        const u = String(incoming.username).trim();
+        const uLow = u.toLowerCase();
+        const service = normalizeServiceDisplayName(incoming.service || 'Gemini');
+        const sLow = service.toLowerCase();
+        const key = `${uLow}|${sLow}`;
+
+        if (!indexByKey.has(key)) {
+          if (deletedKeys.has(key) || deletedKeys.has(uLow)) return;
+          const cleanRec = normalizeAccountRecord({
+            id: String(incoming.id || `acc_${sLow.replace(/[^a-z0-9]/g, '')}_${uLow.replace(/[^a-z0-9]/g, '_')}`),
+            service,
+            tier: String(incoming.tier || '').trim(),
+            username: u,
+            password: '',
+            twoFa: '',
+            activatedAt: String(incoming.activatedAt || '').trim(),
+            duration: String(incoming.duration || '').trim(),
+            expiresAt: String(incoming.expiresAt || '').trim(),
+            familyMembers: String(incoming.familyMembers || '').trim(),
+            note: String(incoming.note || '').trim(),
+            updatedAt: String(incoming.updatedAt || getTodayISO()),
+          });
+          indexByKey.set(key, out.length);
+          out.push(cleanRec);
+          return;
+        }
+
+        const idx = indexByKey.get(key);
+        const cur = out[idx];
+        if (!cur.service) cur.service = service;
+
+        const mergedMembers = [];
+        const seenM = new Set();
+        for (const line of [...parseFamilyMembersList(cur.familyMembers), ...parseFamilyMembersList(incoming.familyMembers)]) {
+          const k = line.toLowerCase();
+          if (!seenM.has(k)) {
+            seenM.add(k);
+            mergedMembers.push(line);
+          }
+        }
+        cur.familyMembers = mergedMembers.join('\n');
+
+        const incTier = String(incoming.tier || '').trim();
+        if (!cur.tier && incTier) {
+          cur.tier = incTier;
+        } else if (cur.tier && incTier && incTier.includes('Ultra') && cur.tier.includes('Google AI Pro')) {
+          cur.tier = incTier;
+        }
+        if (cur.familyMembers) {
+          if (cur.tier === 'Google AI Pro') cur.tier = 'Google AI Pro (Family)';
+          else if (cur.tier === 'Google AI Ultra') cur.tier = 'Google AI Ultra (Family)';
+        }
+
+        if (!cur.activatedAt && incoming.activatedAt) cur.activatedAt = incoming.activatedAt;
+        if (!cur.duration && incoming.duration) cur.duration = incoming.duration;
+        if (!cur.expiresAt && incoming.expiresAt) cur.expiresAt = incoming.expiresAt;
+        if (!cur.note && incoming.note) cur.note = incoming.note;
+      };
+
+      for (const s of seedAccounts || []) applyRecord(s);
+      for (const d of derivedAccounts || []) applyRecord(d);
+      return out;
+    }
+
+    function getDeletedSeedAccountKeys() {
+      try {
+        const raw = localStorage.getItem(DELETED_SEED_ACCOUNTS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr.map((x) => String(x).toLowerCase()) : []);
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function markSeedAccountDeleted(acc) {
+      if (!acc || !acc.username) return;
+      const keys = getDeletedSeedAccountKeys();
+      const u = String(acc.username).trim().toLowerCase();
+      const s = normalizeServiceDisplayName(acc.service || 'Gemini').toLowerCase();
+      keys.add(`${u}|${s}`);
+      try {
+        localStorage.setItem(DELETED_SEED_ACCOUNTS_KEY, JSON.stringify([...keys]));
+      } catch (e) {}
+    }
+
+    function parseExtraOrdersFromSyncedReminders(existingOrders = []) {
+      const seenRows = new Set((existingOrders || []).map((o) => Number(o.rowNumber)));
+      const mergedMap = {
+        ...(window.EMBEDDED_INITIAL_SYNCED_REMINDERS || {}),
+        ...(typeof getLocalSyncedMap === 'function' ? getLocalSyncedMap() : {}),
+      };
+      const extras = [];
+      for (const [k, v] of Object.entries(mergedMap)) {
+        if (!k.endsWith(':0') || !v || !v.htmlLink) continue;
+        const rowNumber = Number(k.split(':')[0]);
+        if (!rowNumber || seenRows.has(rowNumber)) continue;
+        try {
+          const urlObj = new URL(v.htmlLink);
+          const det = urlObj.searchParams.get('details') || '';
+          if (!det) continue;
+          const rec = {
+            rowNumber,
+            customerName: '',
+            product: 'gemini',
+            customerEmail: '',
+            famEmail: '',
+            salePrice: '',
+            buyDateISO: '',
+            endDateISO: v.targetDate || '',
+            months: '',
+            note: '',
+          };
+          for (const line of det.split(/\r?\n/)) {
+            if (line.startsWith('Khách hàng: ')) rec.customerName = line.slice(12).trim();
+            else if (line.startsWith('Mặt hàng: ')) rec.product = line.slice(10).trim();
+            else if (line.startsWith('Email khách: ')) rec.customerEmail = line.slice(13).trim();
+            else if (line.startsWith('Mail Fam: ')) rec.famEmail = line.slice(10).trim();
+            else if (line.startsWith('Giá bán: ')) rec.salePrice = line.slice(9).replace(' đ', '').trim();
+            else if (line.startsWith('Lưu ý: ')) rec.note = line.slice(7).trim();
+          }
+          if (rec.customerName) {
+            seenRows.add(rowNumber);
+            extras.push(rec);
+          }
+        } catch (e) {}
+      }
+      return extras;
+    }
+
+    function syncAccountsCatalogWithOrders({ showFeedback = false, ignoreDeleted = false } = {}) {
+      const baseOrders = (appState && Array.isArray(appState.orders) && appState.orders.length)
+        ? appState.orders
+        : ((window.EMBEDDED_INITIAL_DATA && Array.isArray(window.EMBEDDED_INITIAL_DATA.orders)) ? window.EMBEDDED_INITIAL_DATA.orders : []);
+      const extraOrders = parseExtraOrdersFromSyncedReminders(baseOrders);
+      const allOrders = [...baseOrders, ...extraOrders];
+      const derived = extractFamilyAccountsFromOrders(allOrders, { ultraEmails: VERIFIED_ULTRA_EMAILS });
+      const deletedKeys = ignoreDeleted ? new Set() : getDeletedSeedAccountKeys();
+
+      const beforeJson = JSON.stringify(accountsState || []);
+      accountsState = mergeDiscoveredAccounts(accountsState || [], DISCOVERED_ACCOUNTS_SEED, derived, deletedKeys)
+        .map((a) => normalizeAccountRecord(a));
+      const afterJson = JSON.stringify(accountsState);
+
+      if (beforeJson !== afterJson || showFeedback) {
+        saveAccountsLocal();
+      } else {
+        updateAccountsBadges();
+      }
+      if (currentWorkspaceView === 'accounts') renderAccountsTable();
+
+      if (showFeedback) {
+        const famGroupsCount = accountsState.filter((a) => parseFamilyMembersList(a.familyMembers).length > 0).length;
+        showToast(`Đã đồng bộ ${accountsState.length} tài khoản (${famGroupsCount} nhóm gia đình & gói dịch vụ)!`);
+      }
+      return accountsState.length;
+    }
+
     let accountsState = [];
     let activeAccFilter = 'all';
     let revealedAccSecrets = new Set();
@@ -14871,16 +15362,31 @@
       if (!key) return [];
       const seen = new Set();
       const out = [];
-      for (const o of (appState?.orders || [])) {
+      const emailRe = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+      const baseOrders = appState?.orders || [];
+      const allOrders = [...baseOrders, ...parseExtraOrdersFromSyncedReminders(baseOrders)];
+      for (const o of allOrders) {
         if (!o || o.renewedByRow) continue;
         if (String(o.famEmail || '').trim().toLowerCase() !== key) continue;
-        const label = o.customerEmail
-          ? `${o.customerName || 'Khách'} (${o.customerEmail})`
-          : (o.customerName || o.phone || '');
+        const custName = String(o.customerName || 'Khách').trim();
+        const custEmail = String(o.customerEmail || '').trim();
+        const label = custEmail
+          ? `${custName} (${custEmail})`
+          : (custName || o.phone || '');
         const clean = String(label || '').trim();
         if (clean && !seen.has(clean.toLowerCase())) {
           seen.add(clean.toLowerCase());
           out.push(clean);
+        }
+        const extraEmails = String(o.note || '').match(emailRe) || [];
+        for (const ex of extraEmails) {
+          const exLow = ex.toLowerCase();
+          if (exLow === key || exLow === custEmail.toLowerCase()) continue;
+          const exLabel = `${custName} (${ex})`;
+          if (!seen.has(exLabel.toLowerCase())) {
+            seen.add(exLabel.toLowerCase());
+            out.push(exLabel);
+          }
         }
       }
       return out;
@@ -14925,6 +15431,7 @@
         console.warn('Lỗi đọc kho tài khoản:', e);
         accountsState = [];
       }
+      syncAccountsCatalogWithOrders();
       updateAccountsBadges();
     }
 
@@ -14938,7 +15445,7 @@
     }
 
     function getAccountServiceSuggestions() {
-      const defaults = ['Gmail', 'Gemini', 'ChatGPT', 'Netflix', 'Canva', 'Office', 'CapCut', 'YouTube', 'Facebook', 'Spotify', 'GitHub'];
+      const defaults = ['Gmail', 'Gemini', 'ChatGPT', 'Netflix', 'Canva', 'Office', 'Mathpix', 'CapCut', 'YouTube', 'Facebook', 'Spotify', 'GitHub'];
       const fromAcc = accountsState.map((a) => a.service).filter(Boolean);
       const fromOrders = (appState.orders || []).map((o) => String(o.product || '').trim()).filter(Boolean);
       const seen = new Set();
@@ -14954,7 +15461,7 @@
     }
 
     function getAccountTierSuggestions() {
-      const defaults = ['Pro', 'Plus', 'Ultra', 'Family', 'Team', 'Premium', 'Business', 'Edu', 'Free'];
+      const defaults = ['Google AI Pro', 'Google AI Ultra', 'Google AI Pro (Family)', 'Google AI Ultra (Family)', 'Microsoft 365 Family', 'Mathpix Pro', 'ChatGPT Go', 'ChatGPT Plus', 'Netflix Premium', 'Pro', 'Plus', 'Ultra', 'Family', 'Team', 'Premium', 'Business', 'Edu', 'Free'];
       const fromAcc = accountsState.map((a) => a.tier).filter(Boolean);
       const seen = new Set();
       const out = [];
@@ -15394,6 +15901,7 @@
       });
       if (!confirmed) return;
 
+      markSeedAccountDeleted(acc);
       accountsState = accountsState.filter((a) => a.id !== id);
       revealedAccSecrets.delete(id);
       saveAccountsLocal();
@@ -15600,6 +16108,7 @@
       switchWorkspaceView('accounts', { scroll: false });
       openAccountModal(null);
     });
+    document.getElementById('btnSyncFamPackagesAll')?.addEventListener('click', () => syncAccountsCatalogWithOrders({ showFeedback: true }));
     document.getElementById('btnPushAccountsToSheet')?.addEventListener('click', () => syncAccountsToSheet({ silent: false }));
     document.getElementById('btnExportAccounts')?.addEventListener('click', exportAccountsBackup);
     document.getElementById('btnImportAccounts')?.addEventListener('click', () => {

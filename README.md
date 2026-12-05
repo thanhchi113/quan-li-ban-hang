@@ -28,8 +28,8 @@ Hệ thống quản lý bán hàng online, theo dõi gia hạn dịch vụ, đ�
    - **Tính tiền hoàn khách (Pro-rata) & Mục Hoàn tiền:** Nhập ngày mua và ngày ngưng sử dụng (hoặc số ngày đã dùng) để tính số tiền hoàn tương ứng, lưu vào **Mục Hoàn tiền** (đồng bộ 1 chiều sang tab `HoanTien`) và tự trừ vào Doanh thu - Lợi nhuận với nút **Bật / Tắt** nhanh cho toàn mục hoặc từng khoản.
 
 3. **Kho lưu trữ Tài khoản, Mật khẩu & 2FA:**
-   - Tab riêng **Kho tài khoản & 2FA** để lưu Dịch vụ, Hạng tài khoản (`Pro`, `Plus`, `Family`...), Tài khoản, Mật khẩu, Chuỗi 2FA gốc, Ngày kích hoạt, Thời gian sử dụng / Ngày hết hạn, Thành viên nhóm gia đình (tự gợi ý từ Mail Fam đơn hàng) và Ghi chú ngay sau cổng đăng nhập Web.
-   - Che mặc định mật khẩu & 2FA trên bảng, hỗ trợ Hiện/Ẩn và Copy 1 chạm, kèm **Xuất / Nhập Backup (.json)**.
+   - Tab riêng **Kho tài khoản & 2FA** để lưu Dịch vụ, Hạng tài khoản (`Google AI Pro`, `Google AI Ultra`, `Google AI Pro (Family)`, `Google AI Ultra (Family)`, `Microsoft 365 Family`, `ChatGPT Go/Plus`, `Mathpix Pro`, `Netflix Premium`...), Tài khoản, Mật khẩu, Chuỗi 2FA gốc, Ngày kích hoạt, Thời gian sử dụng / Ngày hết hạn, Thành viên nhóm gia đình (tự đồng bộ & liên kết 2 chiều với cột `Mail Fam` của `Sổ đơn hàng`) và Ghi chú ngay sau cổng đăng nhập Web.
+   - Che mặc định mật khẩu & 2FA trên bảng, hỗ trợ Hiện/Ẩn và Copy 1 chạm, kèm **Xuất / Nhập Backup (.json)** và nút **Đồng bộ Gói & Gia đình**.
    - Đồng bộ **1 chiều Web → Google Sheet** sang tab riêng `KhoTaiKhoan` khi cập nhật [`GoogleAppsScript.js`](GoogleAppsScript.js).
 
 4. **Cơ chế đồng bộ dữ liệu linh hoạt (2 cách):**

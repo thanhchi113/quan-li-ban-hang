@@ -388,4 +388,107 @@ const renewedRow9Orders = sampleMissedOrders.map((o) => (
 const resNewCycle = classifyMissedReminders(renewedRow9Orders, state2);
 assert.equal(resNewCycle.unremindedItems.some((it) => it.rowNumber === 9), true);
 
+// 12. Package tier inference & family member extraction/merge
+const {
+  inferOrderPackageTier,
+  extractFamilyAccountsFromOrders,
+  mergeDiscoveredAccounts,
+} = require('./lib');
+
+const ultraSet = new Set(['badaoqn136@gmail.com', 'badaoqn138@gmail.com']);
+assert.equal(
+  inferOrderPackageTier({ product: 'gemini', famEmail: 'badaoqn136@gmail.com', salePrice: '620' }, { ultraEmails: ultraSet }),
+  'Google AI Ultra (Family)'
+);
+assert.equal(
+  inferOrderPackageTier({ product: 'gemini', customerEmail: 'duc@gmail.com', salePrice: '3.600' }, { ultraEmails: ultraSet }),
+  'Google AI Ultra'
+);
+assert.equal(
+  inferOrderPackageTier({ product: 'gemini', famEmail: 'badaoqn255@gmail.com', salePrice: '620' }, { ultraEmails: ultraSet }),
+  'Google AI Pro (Family)'
+);
+assert.equal(
+  inferOrderPackageTier({ product: 'office', famEmail: 'aavyauhills1x5@hotmail.com', salePrice: '250' }, { ultraEmails: ultraSet }),
+  'Microsoft 365 Family'
+);
+assert.equal(
+  inferOrderPackageTier({ product: 'chat gpt', customerEmail: 'saoyen.vhxh.vinhthinh@gmail.com', salePrice: '1.300' }, { ultraEmails: ultraSet }),
+  'ChatGPT Go'
+);
+
+const sampleOrdersForFam = [
+  {
+    rowNumber: 17,
+    customerName: 'Minh Nga',
+    product: 'mathpix',
+    customerEmail: '',
+    famEmail: 'badaoqn136@gmail.com',
+    buyDateISO: '2026-08-14',
+    endDateISO: '2027-08-14',
+    months: '12',
+    salePrice: '350',
+    note: '',
+  },
+  {
+    rowNumber: 46,
+    customerName: 'Nguyễn Quyết Thắng',
+    product: 'gemini',
+    customerEmail: 'nqthangthptchiemhoa@gmail.com',
+    famEmail: 'badaoqn136@gmail.com',
+    buyDateISO: '2026-05-05',
+    endDateISO: '2027-05-05',
+    months: '12',
+    salePrice: '620',
+    note: '',
+  },
+  {
+    rowNumber: 145,
+    customerName: 'anh Thành',
+    product: 'gemini',
+    customerEmail: 'icloudkb@gmail.com',
+    famEmail: 'badaoqn145@gmail.com',
+    buyDateISO: '2026-10-24',
+    endDateISO: '2027-10-24',
+    months: '12',
+    salePrice: '800',
+    note: 'mua 2 mail, mail 2: hanhuthuyk37@gmail.com',
+  },
+];
+
+const extracted = extractFamilyAccountsFromOrders(sampleOrdersForFam, { ultraEmails: ultraSet });
+assert.equal(extracted.length, 3);
+const gemini136 = extracted.find((a) => a.username === 'badaoqn136@gmail.com' && a.service === 'Gemini');
+const mathpix136 = extracted.find((a) => a.username === 'badaoqn136@gmail.com' && a.service === 'Mathpix');
+const gemini145 = extracted.find((a) => a.username === 'badaoqn145@gmail.com' && a.service === 'Gemini');
+assert.equal(gemini136.tier, 'Google AI Ultra (Family)');
+assert.equal(mathpix136.tier, 'Mathpix Pro');
+assert.ok(gemini145.familyMembers.includes('anh Thành (icloudkb@gmail.com)'));
+assert.ok(gemini145.familyMembers.includes('anh Thành (hanhuthuyk37@gmail.com)'));
+
+const merged = mergeDiscoveredAccounts(
+  [
+    {
+      id: 'existing-1',
+      service: 'Gemini',
+      tier: '',
+      username: 'badaoqn145@gmail.com',
+      password: 'kept-password',
+      twoFa: 'KEPT-2FA',
+      familyMembers: 'Tiên GV LQĐ (lethuytienlqdsinh@gmail.com)',
+    },
+  ],
+  [{ service: 'Gemini', tier: 'Google AI Pro', username: 'badaoqn277@gmail.com', familyMembers: '' }],
+  extracted,
+  new Set(['badaoqn277@gmail.com|gemini'])
+);
+assert.equal(merged.length, 3);
+const m145 = merged.find((a) => a.username === 'badaoqn145@gmail.com');
+assert.equal(m145.password, 'kept-password');
+assert.equal(m145.twoFa, 'KEPT-2FA');
+assert.equal(m145.tier, 'Google AI Pro (Family)');
+assert.ok(m145.familyMembers.includes('Tiên GV LQĐ (lethuytienlqdsinh@gmail.com)'));
+assert.ok(m145.familyMembers.includes('anh Thành (hanhuthuyk37@gmail.com)'));
+assert.equal(merged.some((a) => a.username === 'badaoqn277@gmail.com'), false);
+
 console.log('ALL TESTS PASSED');

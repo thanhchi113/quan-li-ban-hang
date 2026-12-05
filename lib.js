@@ -678,6 +678,211 @@ function classifyMissedReminders(orders, stateMap = {}, { thresholdDays = MISSED
   };
 }
 
+function normalizeServiceDisplayName(rawProduct) {
+  const raw = String(rawProduct ?? '').trim();
+  if (!raw) return 'Gemini';
+  const low = raw.toLowerCase();
+  const map = {
+    gemini: 'Gemini',
+    'chat gpt': 'ChatGPT',
+    chatgpt: 'ChatGPT',
+    office: 'Office',
+    mathpix: 'Mathpix',
+    netflix: 'Netflix',
+    capcut: 'CapCut',
+    canva: 'Canva',
+    youtube: 'YouTube',
+    spotify: 'Spotify',
+    gmail: 'Gmail',
+    github: 'GitHub',
+  };
+  if (map[low]) return map[low];
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+function parseOrderSaleVnd(rawPrice) {
+  const s = String(rawPrice ?? '').trim().replace(/[^\d]/g, '');
+  if (!s) return 0;
+  const n = Number(s);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return n < 100000 ? n * 1000 : n;
+}
+
+function inferOrderPackageTier(order, { ultraEmails = new Set() } = {}) {
+  if (!order) return 'Pro';
+  const prod = String(order.product || '').trim().toLowerCase();
+  const fam = String(order.famEmail || '').trim().toLowerCase();
+  const cEmail = String(order.customerEmail || '').trim().toLowerCase();
+  const note = String(order.note || '');
+  const saleVnd = parseOrderSaleVnd(order.salePrice);
+
+  if (prod === 'gemini' || (!prod && fam)) {
+    const isUltra = ultraEmails.has(fam) || ultraEmails.has(cEmail) || saleVnd >= 1500000;
+    if (isUltra) return fam ? 'Google AI Ultra (Family)' : 'Google AI Ultra';
+    return fam ? 'Google AI Pro (Family)' : 'Google AI Pro';
+  }
+  if (prod === 'office') return fam ? 'Microsoft 365 Family' : 'Microsoft 365';
+  if (prod === 'chat gpt' || prod === 'chatgpt') {
+    if (cEmail === 'saoyen.vhxh.vinhthinh@gmail.com' || /\bgo\b/i.test(note)) return 'ChatGPT Go';
+    return fam ? 'ChatGPT Team' : 'ChatGPT Plus';
+  }
+  if (prod === 'mathpix') return 'Mathpix Pro';
+  if (prod === 'netflix') return 'Netflix Premium';
+  if (prod === 'capcut') return 'CapCut Pro';
+  return 'Pro';
+}
+
+function extractFamilyAccountsFromOrders(orders, { ultraEmails = new Set() } = {}) {
+  const groups = new Map();
+  const emailRe = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+
+  for (const o of orders || []) {
+    if (!o || o.renewedByRow) continue;
+    const famRaw = String(o.famEmail || '').trim();
+    if (!famRaw) continue;
+
+    const famLower = famRaw.toLowerCase();
+    const service = normalizeServiceDisplayName(o.product || 'Gemini');
+    const gKey = `${famLower}|${service.toLowerCase()}`;
+
+    if (!groups.has(gKey)) {
+      groups.set(gKey, {
+        service,
+        username: famRaw,
+        tier: '',
+        members: [],
+        seenMembers: new Set(),
+        buys: [],
+        ends: [],
+        maxMonths: 0,
+      });
+    }
+    const grp = groups.get(gKey);
+    const tier = inferOrderPackageTier(o, { ultraEmails });
+    if (!grp.tier || (tier.includes('Ultra') && !grp.tier.includes('Ultra'))) {
+      grp.tier = tier;
+    }
+
+    const custName = String(o.customerName || 'Khách').trim();
+    const custEmail = String(o.customerEmail || '').trim();
+    const primaryLabel = custEmail ? `${custName} (${custEmail})` : custName;
+    if (primaryLabel && !grp.seenMembers.has(primaryLabel.toLowerCase())) {
+      grp.seenMembers.add(primaryLabel.toLowerCase());
+      grp.members.push(primaryLabel);
+    }
+
+    const noteEmails = String(o.note || '').match(emailRe) || [];
+    for (const extraEmail of noteEmails) {
+      const exLow = extraEmail.toLowerCase();
+      if (exLow === famLower || exLow === custEmail.toLowerCase()) continue;
+      const exLabel = `${custName} (${extraEmail})`;
+      if (!grp.seenMembers.has(exLabel.toLowerCase())) {
+        grp.seenMembers.add(exLabel.toLowerCase());
+        grp.members.push(exLabel);
+      }
+    }
+
+    if (o.buyDateISO && /^\d{4}-\d{2}-\d{2}$/.test(o.buyDateISO)) grp.buys.push(o.buyDateISO);
+    if (o.endDateISO && /^\d{4}-\d{2}-\d{2}$/.test(o.endDateISO)) grp.ends.push(o.endDateISO);
+    const mNum = Number(String(o.months || '').trim());
+    if (Number.isInteger(mNum) && mNum > grp.maxMonths) grp.maxMonths = mNum;
+  }
+
+  return [...groups.values()].map((g) => ({
+    service: g.service,
+    tier: g.tier || (g.service === 'Gemini' ? 'Google AI Pro (Family)' : 'Pro'),
+    username: g.username,
+    activatedAt: g.buys.length ? g.buys.slice().sort()[0] : '',
+    duration: g.maxMonths ? String(g.maxMonths) : '',
+    expiresAt: g.ends.length ? g.ends.slice().sort().slice(-1)[0] : '',
+    familyMembers: g.members.join('\n'),
+    note: '',
+  }));
+}
+
+function splitMemberLines(raw) {
+  return String(raw || '')
+    .split(/[\r\n;,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAccounts = [], deletedKeys = new Set()) {
+  const out = (existingAccounts || []).map((a) => ({ ...a }));
+  const indexByKey = new Map();
+
+  out.forEach((acc, idx) => {
+    const u = String(acc.username || '').trim().toLowerCase();
+    const s = normalizeServiceDisplayName(acc.service || 'Gemini').toLowerCase();
+    if (u) indexByKey.set(`${u}|${s}`, idx);
+  });
+
+  const applyRecord = (incoming) => {
+    if (!incoming || !incoming.username) return;
+    const u = String(incoming.username).trim();
+    const uLow = u.toLowerCase();
+    const service = normalizeServiceDisplayName(incoming.service || 'Gemini');
+    const sLow = service.toLowerCase();
+    const key = `${uLow}|${sLow}`;
+
+    if (!indexByKey.has(key)) {
+      if (deletedKeys.has(key) || deletedKeys.has(uLow)) return;
+      const cleanRec = {
+        id: String(incoming.id || `acc_${sLow.replace(/[^a-z0-9]/g, '')}_${uLow.replace(/[^a-z0-9]/g, '_')}`),
+        service,
+        tier: String(incoming.tier || '').trim(),
+        username: u,
+        password: '',
+        twoFa: '',
+        activatedAt: String(incoming.activatedAt || '').trim(),
+        duration: String(incoming.duration || '').trim(),
+        expiresAt: String(incoming.expiresAt || '').trim(),
+        familyMembers: String(incoming.familyMembers || '').trim(),
+        note: String(incoming.note || '').trim(),
+        updatedAt: String(incoming.updatedAt || todayVN()),
+      };
+      indexByKey.set(key, out.length);
+      out.push(cleanRec);
+      return;
+    }
+
+    const idx = indexByKey.get(key);
+    const cur = out[idx];
+    if (!cur.service) cur.service = service;
+
+    const mergedMembers = [];
+    const seenM = new Set();
+    for (const line of [...splitMemberLines(cur.familyMembers), ...splitMemberLines(incoming.familyMembers)]) {
+      const k = line.toLowerCase();
+      if (!seenM.has(k)) {
+        seenM.add(k);
+        mergedMembers.push(line);
+      }
+    }
+    cur.familyMembers = mergedMembers.join('\n');
+
+    const incTier = String(incoming.tier || '').trim();
+    if (!cur.tier && incTier) {
+      cur.tier = incTier;
+    } else if (cur.tier && incTier && incTier.includes('Ultra') && cur.tier.includes('Google AI Pro')) {
+      cur.tier = incTier;
+    }
+    if (cur.familyMembers) {
+      if (cur.tier === 'Google AI Pro') cur.tier = 'Google AI Pro (Family)';
+      else if (cur.tier === 'Google AI Ultra') cur.tier = 'Google AI Ultra (Family)';
+    }
+
+    if (!cur.activatedAt && incoming.activatedAt) cur.activatedAt = incoming.activatedAt;
+    if (!cur.duration && incoming.duration) cur.duration = incoming.duration;
+    if (!cur.expiresAt && incoming.expiresAt) cur.expiresAt = incoming.expiresAt;
+    if (!cur.note && incoming.note) cur.note = incoming.note;
+  };
+
+  for (const s of seedAccounts || []) applyRecord(s);
+  for (const d of derivedAccounts || []) applyRecord(d);
+  return out;
+}
+
 module.exports = {
   ACCOUNTS_SHEET_NAME,
   REFUNDS_SHEET_NAME,
@@ -703,6 +908,10 @@ module.exports = {
   stepJumpIndex,
   buildMissedReminderKey,
   classifyMissedReminders,
+  normalizeServiceDisplayName,
+  inferOrderPackageTier,
+  extractFamilyAccountsFromOrders,
+  mergeDiscoveredAccounts,
   hashPassword,
   verifyPassword,
   createSessionToken,
