@@ -22,6 +22,9 @@ const {
   buildBatchRowWrite,
   buildReminderPlans,
   sanitizeBrowserProfileLabel,
+  extractValidOrderPhone,
+  inferServiceFromLoginUrl,
+  mergeDiscoveredAccounts,
   buildAccountsSheetOps,
   buildRefundsSheetOps,
   mergeUnifiedService,
@@ -153,6 +156,10 @@ function openSqliteReadOnlySafe(dbPath) {
 function inflateGzipMemberAt(buf, pos) {
   if (pos + 10 >= buf.length) return null;
   const flg = buf[pos + 3];
+  const xfl = buf[pos + 8];
+  const osb = buf[pos + 9];
+  if ((flg & 0xe0) !== 0) return null;
+  if ((xfl !== 0 && xfl !== 2 && xfl !== 4) || (osb > 13 && osb !== 255)) return null;
   let off = pos + 10;
   if (flg & 0x04) {
     if (off + 2 > buf.length) return null;
@@ -169,7 +176,10 @@ function inflateGzipMemberAt(buf, pos) {
   if (flg & 0x02) off += 2;
   if (off >= buf.length) return null;
   try {
-    return zlib.inflateRawSync(buf.subarray(off), { maxOutputLength: 2 * 1024 * 1024 });
+    return zlib.inflateRawSync(buf.subarray(off, Math.min(buf.length, off + 98304)), {
+      maxOutputLength: 524288,
+      finishFlush: zlib.constants.Z_SYNC_FLUSH,
+    });
   } catch {
     return null;
   }
@@ -310,6 +320,187 @@ function formatFamilyMemberEntry(email, name = '', role = 'MEMBER') {
   return base;
 }
 
+const VALID_EMAIL_RE = /^[a-zA-Z0-9._%+-]{2,64}@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,15}$/;
+const RECOVERY_EMAIL_RE = /^[a-zA-Z0-9._%+-]{2,64}@(gmail\.com|yahoo\.[a-z.]+|outlook\.[a-z.]+|hotmail\.[a-z.]+|icloud\.com|live\.[a-z.]+|[a-z0-9.-]+\.edu\.vn)$/i;
+const profileScanCache = new Map();
+
+function buildProfileScanSignature(profileDir) {
+  const relFiles = [
+    'Preferences',
+    'History',
+    'Web Data',
+    'Login Data',
+    'Login Data For Account',
+    'passkey_enclave_state',
+    path.join('Cache', 'Cache_Data', 'data_1'),
+    path.join('Cache', 'Cache_Data', 'data_2'),
+    path.join('Cache', 'Cache_Data', 'data_3'),
+  ];
+  const parts = [];
+  for (const rel of relFiles) {
+    try {
+      const st = fs.statSync(path.join(profileDir, rel));
+      parts.push(`${st.size}:${Math.trunc(st.mtimeMs)}`);
+    } catch {
+      parts.push('0');
+    }
+  }
+  return parts.join('|');
+}
+
+function extractProfileWebDataContacts(webDataPath, excludedEmailsLowerSet = new Set()) {
+  const res = { phone: '', recoveryEmail: '' };
+  const conn = openSqliteReadOnlySafe(webDataPath);
+  if (!conn) return res;
+  try {
+    const queries = [
+      "SELECT value FROM address_type_tokens WHERE trim(value) != ''",
+      "SELECT value FROM autofill WHERE trim(value) != ''",
+      "SELECT number AS value FROM autofill_profile_phones WHERE trim(number) != ''",
+    ];
+    for (const sql of queries) {
+      let rows = [];
+      try {
+        rows = conn.db.prepare(sql).all();
+      } catch {
+        continue;
+      }
+      for (const r of rows) {
+        const val = String(r?.value || '').trim();
+        if (!val) continue;
+        if (!res.phone) {
+          const validPhone = extractValidOrderPhone(val);
+          if (validPhone) res.phone = validPhone;
+        }
+        if (!res.recoveryEmail && RECOVERY_EMAIL_RE.test(val) && !excludedEmailsLowerSet.has(val.toLowerCase())) {
+          res.recoveryEmail = val;
+        }
+        if (res.phone && res.recoveryEmail) break;
+      }
+      if (res.phone && res.recoveryEmail) break;
+    }
+  } finally {
+    conn.cleanup();
+  }
+  return res;
+}
+
+function extractProfileSavedServiceLogins(profileDir) {
+  const byEmail = new Map();
+  for (const fileName of ['Login Data', 'Login Data For Account']) {
+    const dbPath = path.join(profileDir, fileName);
+    const conn = openSqliteReadOnlySafe(dbPath);
+    if (!conn) continue;
+    try {
+      const rows = conn.db
+        .prepare("SELECT origin_url, action_url, signon_realm, username_value FROM logins WHERE blacklisted_by_user = 0 AND trim(username_value) != ''")
+        .all();
+      for (const r of rows) {
+        const username = String(r?.username_value || '').trim();
+        if (!VALID_EMAIL_RE.test(username)) continue;
+        const svc = inferServiceFromLoginUrl(r.origin_url || r.signon_realm || r.action_url);
+        if (!svc) continue;
+        const key = username.toLowerCase();
+        const prev = byEmail.get(key);
+        if (!prev) {
+          byEmail.set(key, { email: username, service: svc });
+        } else {
+          prev.service = mergeUnifiedService(prev.service, svc);
+        }
+      }
+    } catch {
+      // ignore corrupted Login Data schema
+    } finally {
+      conn.cleanup();
+    }
+  }
+  return [...byEmail.values()];
+}
+
+function extractSingleProfileRaw(browser, userDataDir, dir, info = {}) {
+  const profileDir = path.join(userDataDir, dir);
+  const sig = buildProfileScanSignature(profileDir);
+  const cacheKey = `${browser}:${dir}`;
+  const cached = profileScanCache.get(cacheKey);
+  if (cached && cached.sig === sig) {
+    return cached.data;
+  }
+
+  let primaryEmail = String(info.user_name || '').trim();
+  let gaiaId = String(info.gaia_id || '').trim();
+  const secondaryAccounts = [];
+  const localGaiaEntries = [];
+
+  try {
+    const prefPath = path.join(profileDir, 'Preferences');
+    if (fs.existsSync(prefPath)) {
+      const prefs = JSON.parse(fs.readFileSync(prefPath, 'utf8'));
+      const accList = Array.isArray(prefs?.account_info) ? prefs.account_info : [];
+      for (const accInfo of accList) {
+        if (!accInfo || !accInfo.email) continue;
+        const aEmail = String(accInfo.email).trim();
+        const aGaia = String(accInfo.gaia || accInfo.gaia_id || '').trim();
+        const aName = String(accInfo.full_name || accInfo.given_name || '').trim();
+        if (aGaia && aEmail) localGaiaEntries.push({ gaiaId: aGaia, email: aEmail, name: aName });
+        if (!primaryEmail && VALID_EMAIL_RE.test(aEmail)) primaryEmail = aEmail;
+        if (!gaiaId && aGaia && primaryEmail && aEmail.toLowerCase() === primaryEmail.toLowerCase()) gaiaId = aGaia;
+        if (VALID_EMAIL_RE.test(aEmail)) {
+          secondaryAccounts.push({ email: aEmail, gaiaId: aGaia, name: aName });
+        }
+      }
+    }
+  } catch {
+    // ignore corrupted Preferences
+  }
+
+  const gaiaName = String(info.gaia_name || info.shortcut_name || '').trim();
+  if (gaiaId && primaryEmail) {
+    localGaiaEntries.push({ gaiaId, email: primaryEmail, name: gaiaName });
+  }
+  const profileLabel = sanitizeBrowserProfileLabel(dir, info.name || '', gaiaName, primaryEmail, browser);
+
+  let passkey = '';
+  try {
+    const pkPath = path.join(profileDir, 'passkey_enclave_state');
+    if (fs.existsSync(pkPath) && fs.statSync(pkPath).size > 200) {
+      passkey = 'Đã bật Passkey (Chrome Enclave)';
+    }
+  } catch {
+    // ignore stat errors
+  }
+
+  const historyHints = extractHistoryFamilyAndHints(path.join(profileDir, 'History'));
+  if (!passkey && historyHints.hasPasskeyUrl) {
+    passkey = 'Đã thiết lập Passkey Google';
+  }
+  const cacheEntries = scanProfileFamilyCache(profileDir);
+  const excludedEmails = new Set([
+    ...(primaryEmail ? [primaryEmail.toLowerCase()] : []),
+    ...secondaryAccounts.map((a) => a.email.toLowerCase()),
+  ]);
+  const contacts = extractProfileWebDataContacts(path.join(profileDir, 'Web Data'), excludedEmails);
+  const savedLogins = extractProfileSavedServiceLogins(profileDir);
+
+  const data = {
+    browser,
+    dir,
+    primaryEmail,
+    gaiaId,
+    gaiaName,
+    profileLabel,
+    secondaryAccounts,
+    localGaiaEntries,
+    passkey,
+    historyHints,
+    cacheEntries,
+    phone: contacts.phone,
+    recoveryEmail: contacts.recoveryEmail,
+    savedLogins,
+  };
+  profileScanCache.set(cacheKey, { sig, data });
+  return data;
+}
+
 function scanLocalBrowserProfiles() {
   const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
   const roots = [
@@ -318,88 +509,46 @@ function scanLocalBrowserProfiles() {
   ];
   const rawProfiles = [];
   const globalGaiaMap = new Map();
-  const deadlineMs = Date.now() + 18000;
 
   for (const { browser, userDataDir } of roots) {
-    const localStatePath = path.join(userDataDir, 'Local State');
-    if (!fs.existsSync(localStatePath)) continue;
+    if (!fs.existsSync(userDataDir)) continue;
     let infoCache = {};
-    try {
-      const localState = JSON.parse(fs.readFileSync(localStatePath, 'utf8'));
-      infoCache = localState?.profile?.info_cache || {};
-    } catch {
-      continue;
+    const localStatePath = path.join(userDataDir, 'Local State');
+    if (fs.existsSync(localStatePath)) {
+      try {
+        const localState = JSON.parse(fs.readFileSync(localStatePath, 'utf8'));
+        infoCache = localState?.profile?.info_cache || {};
+      } catch {
+        infoCache = {};
+      }
     }
 
-    for (const [dir, info] of Object.entries(infoCache)) {
-      if (!info || typeof info !== 'object') continue;
-      const profileDir = path.join(userDataDir, dir);
-      let email = String(info.user_name || '').trim();
-      let gaiaId = String(info.gaia_id || '').trim();
-      try {
-        const prefPath = path.join(profileDir, 'Preferences');
-        if (fs.existsSync(prefPath)) {
-          const prefs = JSON.parse(fs.readFileSync(prefPath, 'utf8'));
-          const accList = Array.isArray(prefs?.account_info) ? prefs.account_info : [];
-          for (const accInfo of accList) {
-            if (!accInfo || !accInfo.email) continue;
-            const aEmail = String(accInfo.email).trim();
-            const aGaia = String(accInfo.gaia || accInfo.gaia_id || '').trim();
-            const aName = String(accInfo.full_name || accInfo.given_name || '').trim();
-            if (aGaia && aEmail && !globalGaiaMap.has(aGaia)) {
-              globalGaiaMap.set(aGaia, { email: aEmail, name: aName });
-            }
-            if (!email) email = aEmail;
-            if (!gaiaId && aGaia && aEmail.toLowerCase() === email.toLowerCase()) gaiaId = aGaia;
-          }
+    let diskDirs = [];
+    try {
+      diskDirs = fs.readdirSync(userDataDir).filter((d) => d === 'Default' || /^Profile \d+$/i.test(d));
+    } catch {
+      diskDirs = [];
+    }
+    const allDirs = new Set([...Object.keys(infoCache), ...diskDirs]);
+
+    for (const dir of allDirs) {
+      const info = infoCache[dir] && typeof infoCache[dir] === 'object' ? infoCache[dir] : {};
+      const extracted = extractSingleProfileRaw(browser, userDataDir, dir, info);
+      for (const g of extracted.localGaiaEntries) {
+        if (g.gaiaId && g.email && !globalGaiaMap.has(g.gaiaId)) {
+          globalGaiaMap.set(g.gaiaId, { email: g.email, name: g.name });
         }
-      } catch {
-        // ignore corrupted Preferences
       }
-
-      const gaiaName = String(info.gaia_name || info.shortcut_name || '').trim();
-      if (gaiaId && email && !globalGaiaMap.has(gaiaId)) {
-        globalGaiaMap.set(gaiaId, { email, name: gaiaName });
-      }
-      const profileLabel = sanitizeBrowserProfileLabel(dir, info.name || '', gaiaName, email, browser);
-      let passkey = '';
-      try {
-        const pkPath = path.join(profileDir, 'passkey_enclave_state');
-        if (fs.existsSync(pkPath) && fs.statSync(pkPath).size > 200) {
-          passkey = 'Đã bật Passkey (Chrome Enclave)';
-        }
-      } catch {
-        // ignore stat errors
-      }
-
-      const underBudget = Date.now() < deadlineMs;
-      const historyHints = underBudget
-        ? extractHistoryFamilyAndHints(path.join(profileDir, 'History'))
-        : { memberGaiaIds: [], removedGaiaIds: new Set(), hasGoogleOne: false, hasGemini: false, isFamilyManager: false, hasPasskeyUrl: false, tierHint: '' };
-      if (!passkey && historyHints.hasPasskeyUrl) {
-        passkey = 'Đã thiết lập Passkey Google';
-      }
-      const cacheEntries = underBudget ? scanProfileFamilyCache(profileDir) : [];
-
-      rawProfiles.push({
-        browser,
-        dir,
-        email,
-        gaiaId,
-        gaiaName,
-        profileLabel,
-        service: mergeUnifiedService('Gmail', historyHints.hasGemini ? 'Gemini' : ''),
-        tier: historyHints.tierHint,
-        passkey,
-        historyHints,
-        cacheEntries,
-      });
+      rawProfiles.push(extracted);
     }
   }
 
   const managerByMemberEmail = new Map();
-  const profiles = rawProfiles.map((p) => {
-    const ownLow = p.email.toLowerCase();
+  const allOutputProfiles = [];
+
+  for (const p of rawProfiles) {
+    const savedSvcByEmail = new Map(p.savedLogins.map((l) => [l.email.toLowerCase(), l]));
+    const ownLow = p.primaryEmail.toLowerCase();
     const removedEmails = new Set();
     for (const rGaia of p.historyHints.removedGaiaIds) {
       const resolved = globalGaiaMap.get(rGaia);
@@ -419,7 +568,7 @@ function scanLocalBrowserProfiles() {
       }
       seenEmails.add(eLow);
       memberLines.push(formatFamilyMemberEntry(entry.email, entry.name, entry.role));
-      if (entry.role === 'MANAGER') {
+      if (entry.role === 'MANAGER' && ownLow) {
         managerByMemberEmail.set(ownLow, entry.email);
       }
     }
@@ -433,30 +582,79 @@ function scanLocalBrowserProfiles() {
       memberLines.push(formatFamilyMemberEntry(resolved.email, resolved.name, 'MEMBER'));
     }
 
-    if (isManager || p.cacheEntries.some((e) => e.email.toLowerCase() === ownLow && e.role === 'MANAGER')) {
+    if (isManager || (ownLow && p.cacheEntries.some((e) => e.email.toLowerCase() === ownLow && e.role === 'MANAGER'))) {
       for (const eLow of seenEmails) {
-        if (!managerByMemberEmail.has(eLow) && p.email) {
-          managerByMemberEmail.set(eLow, p.email);
+        if (!managerByMemberEmail.has(eLow) && p.primaryEmail) {
+          managerByMemberEmail.set(eLow, p.primaryEmail);
         }
       }
     }
 
-    const dedupedMembers = dedupeFamilyMemberLines(memberLines);
-    return {
-      browser: p.browser,
-      dir: p.dir,
-      email: p.email,
-      gaiaName: p.gaiaName,
-      profileLabel: p.profileLabel,
-      service: p.service,
-      tier: p.tier,
-      passkey: p.passkey,
-      isFamilyManager: isManager,
-      familyMembers: dedupedMembers.join('\n'),
-    };
-  });
+    const emittedProfileEmails = new Set();
+    if (p.primaryEmail) {
+      emittedProfileEmails.add(ownLow);
+      const savedPrimary = savedSvcByEmail.get(ownLow);
+      let primarySvc = mergeUnifiedService('Gmail', p.historyHints.hasGemini ? 'Gemini' : '');
+      if (savedPrimary) primarySvc = mergeUnifiedService(primarySvc, savedPrimary.service);
+      allOutputProfiles.push({
+        browser: p.browser,
+        dir: p.dir,
+        email: p.primaryEmail,
+        gaiaName: p.gaiaName,
+        profileLabel: p.profileLabel,
+        service: primarySvc,
+        tier: p.historyHints.tierHint,
+        passkey: p.passkey,
+        phone: p.phone,
+        recoveryEmail: p.recoveryEmail,
+        isFamilyManager: isManager,
+        familyMembers: dedupeFamilyMemberLines(memberLines).join('\n'),
+      });
+    }
 
-  for (const prof of profiles) {
+    for (const sec of p.secondaryAccounts) {
+      const sLow = sec.email.toLowerCase();
+      if (emittedProfileEmails.has(sLow)) continue;
+      emittedProfileEmails.add(sLow);
+      const savedSec = savedSvcByEmail.get(sLow);
+      allOutputProfiles.push({
+        browser: p.browser,
+        dir: p.dir,
+        email: sec.email,
+        gaiaName: sec.name || p.gaiaName,
+        profileLabel: p.profileLabel,
+        service: savedSec ? mergeUnifiedService('Google / Gmail', savedSec.service) : 'Google / Gmail',
+        tier: '',
+        passkey: '',
+        phone: p.phone,
+        recoveryEmail: '',
+        isFamilyManager: false,
+        familyMembers: '',
+      });
+    }
+
+    for (const saved of p.savedLogins) {
+      const lLow = saved.email.toLowerCase();
+      if (emittedProfileEmails.has(lLow)) continue;
+      emittedProfileEmails.add(lLow);
+      allOutputProfiles.push({
+        browser: p.browser,
+        dir: p.dir,
+        email: saved.email,
+        gaiaName: '',
+        profileLabel: p.profileLabel,
+        service: saved.service,
+        tier: '',
+        passkey: '',
+        phone: '',
+        recoveryEmail: '',
+        isFamilyManager: false,
+        familyMembers: '',
+      });
+    }
+  }
+
+  for (const prof of allOutputProfiles) {
     const ownLow = prof.email.toLowerCase();
     const mgrEmail = managerByMemberEmail.get(ownLow);
     if (mgrEmail && !prof.isFamilyManager && mgrEmail.toLowerCase() !== ownLow) {
@@ -465,7 +663,7 @@ function scanLocalBrowserProfiles() {
     }
   }
 
-  return profiles;
+  return allOutputProfiles;
 }
 
 function getPublicUrl() {
@@ -1202,6 +1400,74 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (req.method === 'GET' && url.pathname === '/api/machine/retrieve') {
+      const profiles = scanLocalBrowserProfiles();
+      let vaultAccounts = [];
+      if (fs.existsSync(LOCAL_ACCOUNTS_VAULT_FILE)) {
+        try {
+          const parsedVault = JSON.parse(fs.readFileSync(LOCAL_ACCOUNTS_VAULT_FILE, 'utf8') || '[]');
+          vaultAccounts = Array.isArray(parsedVault)
+            ? parsedVault
+            : (Array.isArray(parsedVault?.accounts) ? parsedVault.accounts : []);
+        } catch {
+          vaultAccounts = [];
+        }
+      }
+      let localOrdersData = null;
+      const dataJsonPath = path.join(__dirname, 'data.json');
+      if (fs.existsSync(dataJsonPath)) {
+        try {
+          localOrdersData = JSON.parse(fs.readFileSync(dataJsonPath, 'utf8') || 'null');
+        } catch {
+          localOrdersData = null;
+        }
+      }
+      const syncedReminders = loadSyncedMap();
+      const browserRecords = profiles
+        .filter((p) => p && p.email)
+        .map((p) => ({
+          profile: p.profileLabel || '',
+          service: p.service || 'Google / Gmail',
+          tier: p.tier || '',
+          username: p.email,
+          passkey: p.passkey || '',
+          phone: p.phone || '',
+          recoveryEmail: p.recoveryEmail || '',
+          familyMembers: p.familyMembers || '',
+          isFamilyManager: Boolean(p.isFamilyManager),
+          note: p.browser ? `Hồ sơ ${p.browser}` : '',
+        }));
+      const mergedAccounts = mergeDiscoveredAccounts(vaultAccounts, [], browserRecords, new Set());
+      const remoteAddr = String(req.socket?.remoteAddress || '');
+      const isLoopback = remoteAddr === '127.0.0.1' || remoteAddr === '::1' || remoteAddr === '::ffff:127.0.0.1';
+      if (isLoopback && mergedAccounts.length > 0) {
+        try {
+          const payload = {
+            exportedAt: new Date().toISOString(),
+            app: 'quan-li-ban-hang',
+            version: 5,
+            accounts: mergedAccounts,
+          };
+          fs.writeFileSync(LOCAL_ACCOUNTS_VAULT_FILE, JSON.stringify(payload, null, 2), 'utf8');
+        } catch {
+          // ignore vault write failure on retrieve
+        }
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        profiles,
+        vaultAccounts: mergedAccounts,
+        localOrdersData,
+        syncedReminders,
+        stats: {
+          profileCount: profiles.length,
+          uniqueEmails: mergedAccounts.length,
+          vaultCount: vaultAccounts.length,
+        },
+        syncedAt: new Date().toISOString(),
+      });
+    }
+
     if (req.method === 'GET' && url.pathname === '/api/accounts/local-vault') {
       if (!fs.existsSync(LOCAL_ACCOUNTS_VAULT_FILE)) {
         return sendJson(res, 200, { ok: true, exists: false, accounts: [] });
@@ -1368,6 +1634,13 @@ if (require.main === module) {
   server.listen(PORT, HOST, () => {
     console.log(`Web App Quản lí & Nhắc hẹn đang chạy tại: http://${HOST}:${PORT}`);
   });
+  setTimeout(() => {
+    try {
+      scanLocalBrowserProfiles();
+    } catch {
+      // ignore initial warm scan errors
+    }
+  }, 800).unref();
 }
 
 module.exports = { server };

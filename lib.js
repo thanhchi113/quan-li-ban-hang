@@ -1384,6 +1384,32 @@ function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], thirdArg =
   return out;
 }
 
+function inferServiceFromLoginUrl(rawUrl) {
+  const raw = String(rawUrl || '').trim();
+  if (!raw) return '';
+  let host = raw.toLowerCase();
+  try {
+    host = new URL(raw).hostname.toLowerCase();
+  } catch {
+    host = host.replace(/^https?:\/\//i, '').split(/[/?#:]/)[0];
+  }
+  host = host.replace(/^www\./, '');
+  if (!host) return '';
+  if (/(^|\.)(accounts|myaccount|mail|gemini|one)\.google\.com$|(^|\.)youtube\.com$/.test(host)) {
+    return 'Google / Gmail';
+  }
+  if (/(^|\.)(openai|chatgpt)\.com$/.test(host)) return 'ChatGPT';
+  if (/(^|\.)netflix\.com$/.test(host)) return 'Netflix';
+  if (/(^|\.)canva\.com$/.test(host)) return 'Canva';
+  if (/(^|\.)mathpix\.com$/.test(host)) return 'Mathpix';
+  if (/(^|\.)capcut\.com$/.test(host)) return 'CapCut';
+  if (/(^|\.)spotify\.com$/.test(host)) return 'Spotify';
+  if (/^(login\.live\.com|login\.microsoftonline\.com|account\.microsoft\.com)$|(^|\.)(office|microsoft365)\.com$/.test(host)) {
+    return 'Office';
+  }
+  return '';
+}
+
 module.exports = {
   ACCOUNTS_SHEET_NAME,
   REFUNDS_SHEET_NAME,
@@ -1417,7 +1443,9 @@ module.exports = {
   dedupeFamilyMemberLines,
   splitMemberLines,
   mergeProfileLabels,
+  inferServiceFromLoginUrl,
   inferOrderPackageTier,
+  extractValidOrderPhone,
   normalizeBase32TwoFa,
   generateTotpSync,
   auditAccountHealth,

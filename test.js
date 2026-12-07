@@ -523,6 +523,7 @@ const {
   generateTotpSync,
   auditAccountHealth,
   extractStandaloneAccountsFromOrders,
+  inferServiceFromLoginUrl,
 } = require('./lib');
 
 const b32Spaced = normalizeBase32TwoFa('jbsw y3dp ehp k3px p===');
@@ -945,5 +946,68 @@ assert.equal(health4.hasPhone, true);
 assert.equal(health4.hasRecoveryEmail, true);
 assert.equal(health4.profileSyncedWithEmail, true);
 assert.deepEqual(health4.issues, []);
+
+// 14. Browser saved-login URL service inference & retrieval merge safety
+assert.equal(inferServiceFromLoginUrl('https://accounts.google.com/v3/signin'), 'Google / Gmail');
+assert.equal(inferServiceFromLoginUrl('https://mail.google.com/mail/u/0/'), 'Google / Gmail');
+assert.equal(inferServiceFromLoginUrl('https://gemini.google.com/app'), 'Google / Gmail');
+assert.equal(inferServiceFromLoginUrl('https://one.google.com/about/plans'), 'Google / Gmail');
+assert.equal(inferServiceFromLoginUrl('https://auth.openai.com/log-in'), 'ChatGPT');
+assert.equal(inferServiceFromLoginUrl('https://chatgpt.com/'), 'ChatGPT');
+assert.equal(inferServiceFromLoginUrl('https://www.netflix.com/login'), 'Netflix');
+assert.equal(inferServiceFromLoginUrl('https://www.canva.com/login'), 'Canva');
+assert.equal(inferServiceFromLoginUrl('https://mathpix.com/login'), 'Mathpix');
+assert.equal(inferServiceFromLoginUrl('https://www.capcut.com/login'), 'CapCut');
+assert.equal(inferServiceFromLoginUrl('https://accounts.spotify.com/en/login'), 'Spotify');
+assert.equal(inferServiceFromLoginUrl('https://login.microsoftonline.com/common/oauth2'), 'Office');
+assert.equal(inferServiceFromLoginUrl('https://login.live.com/login.srf'), 'Office');
+assert.equal(inferServiceFromLoginUrl('https://www.office.com/'), 'Office');
+assert.equal(inferServiceFromLoginUrl('https://www.facebook.com/'), '');
+assert.equal(inferServiceFromLoginUrl('https://vio.edu.vn/'), '');
+assert.equal(inferServiceFromLoginUrl('https://auth.garena.com/'), '');
+assert.equal(inferServiceFromLoginUrl('https://xbox.microsoft.com/'), '');
+
+const retrievedMerged = mergeDiscoveredAccounts(
+  [
+    {
+      id: 'acc-existing',
+      profile: 'Profile 10 · Thanh Chí',
+      service: 'Google / Gmail',
+      tier: 'Google AI Pro (Family)',
+      username: 'badaoqn134@gmail.com',
+      password: 'kept-secret-password',
+      twoFa: 'JBSWY3DPEHPK3PXP',
+      familyMembers: 'Thành viên A (a@gmail.com)',
+    },
+  ],
+  [],
+  [
+    {
+      profile: 'Profile 10 · Thanh Chí',
+      service: 'ChatGPT',
+      username: 'badaoqn134@gmail.com',
+    },
+    {
+      profile: 'Edge Default · Chính',
+      service: 'Office',
+      username: 'office_user@hotmail.com',
+    },
+    {
+      profile: 'Profile 199 · Mới',
+      service: 'Mathpix',
+      username: 'newmathpix@gmail.com',
+    },
+  ],
+  new Set()
+);
+assert.equal(retrievedMerged.length, 3);
+const retExisting = retrievedMerged.find((a) => a.username === 'badaoqn134@gmail.com');
+assert.equal(retExisting.service, 'Google / Gmail + ChatGPT');
+assert.equal(retExisting.tier, 'Google AI Pro (Family)');
+assert.equal(retExisting.password, 'kept-secret-password');
+assert.equal(retExisting.twoFa, 'JBSWY3DPEHPK3PXP');
+assert.ok(retExisting.familyMembers.includes('Thành viên A (a@gmail.com)'));
+assert.equal(retrievedMerged.find((a) => a.username === 'office_user@hotmail.com').service, 'Office');
+assert.equal(retrievedMerged.find((a) => a.username === 'newmathpix@gmail.com').service, 'Mathpix');
 
 console.log('ALL TESTS PASSED');
