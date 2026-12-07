@@ -6,7 +6,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 const { execFile } = require('node:child_process');
+let DatabaseSync = null;
+try {
+  ({ DatabaseSync } = require('node:sqlite'));
+} catch {
+  // Optional on older Node runtimes
+}
 const {
   ACCOUNTS_SHEET_NAME,
   REFUNDS_SHEET_NAME,
@@ -17,6 +24,9 @@ const {
   sanitizeBrowserProfileLabel,
   buildAccountsSheetOps,
   buildRefundsSheetOps,
+  mergeUnifiedService,
+  mergeUnifiedTier,
+  dedupeFamilyMemberLines,
   hashPassword,
   verifyPassword,
   createSessionToken,
@@ -100,13 +110,215 @@ function saveAuthConfig(cfg) {
   fs.renameSync(tmp, AUTH_FILE);
 }
 
+const GZIP_MAGIC = Buffer.from([0x1f, 0x8b, 0x08]);
+const FAMILY_CACHE_MARKER = Buffer.from('lh3.googleusercontent.com');
+const CACHE_F_FILE_MAX_BYTES = 32 * 1024;
+const CACHE_DATA_FILE_MAX_BYTES = 64 * 1024 * 1024;
+
+function readFileShareSafe(filePath, maxBytes = CACHE_DATA_FILE_MAX_BYTES) {
+  try {
+    const st = fs.statSync(filePath);
+    if (!st.isFile() || st.size <= 0 || st.size > maxBytes) return null;
+    return fs.readFileSync(filePath);
+  } catch {
+    return null;
+  }
+}
+
+function openSqliteReadOnlySafe(dbPath) {
+  if (!DatabaseSync || !fs.existsSync(dbPath)) return null;
+  const toUri = (p) => `file:${p.replace(/\\/g, '/')}?immutable=1`;
+  try {
+    const db = new DatabaseSync(toUri(dbPath), { readOnly: true });
+    return { db, cleanup: () => { try { db.close(); } catch {} } };
+  } catch {
+    try {
+      const buf = fs.readFileSync(dbPath);
+      const tmp = path.join(os.tmpdir(), `qlbh_sqlite_${process.pid}_${Date.now()}_${Math.random().toString(36).slice(2)}.db`);
+      fs.writeFileSync(tmp, buf);
+      const db = new DatabaseSync(toUri(tmp), { readOnly: true });
+      return {
+        db,
+        cleanup: () => {
+          try { db.close(); } catch {}
+          try { fs.unlinkSync(tmp); } catch {}
+        },
+      };
+    } catch {
+      return null;
+    }
+  }
+}
+
+function inflateGzipMemberAt(buf, pos) {
+  if (pos + 10 >= buf.length) return null;
+  const flg = buf[pos + 3];
+  let off = pos + 10;
+  if (flg & 0x04) {
+    if (off + 2 > buf.length) return null;
+    off += 2 + buf.readUInt16LE(off);
+  }
+  if (flg & 0x08) {
+    while (off < buf.length && buf[off] !== 0) off += 1;
+    off += 1;
+  }
+  if (flg & 0x10) {
+    while (off < buf.length && buf[off] !== 0) off += 1;
+    off += 1;
+  }
+  if (flg & 0x02) off += 2;
+  if (off >= buf.length) return null;
+  try {
+    return zlib.inflateRawSync(buf.subarray(off), { maxOutputLength: 2 * 1024 * 1024 });
+  } catch {
+    return null;
+  }
+}
+
+function parseFamilyCacheProtobuf(payloadBuf) {
+  const entries = [];
+  const emailByteRe = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,10}$/;
+  for (let i = 0; i < payloadBuf.length - 8; i++) {
+    if (payloadBuf[i] !== 0x22) continue;
+    const eLen = payloadBuf[i + 1];
+    if (eLen < 5 || eLen > 0x45 || i + 2 + eLen + 2 >= payloadBuf.length) continue;
+    if (payloadBuf[i + 2 + eLen] !== 0x2a) continue;
+    const email = payloadBuf.subarray(i + 2, i + 2 + eLen).toString('utf8');
+    if (!emailByteRe.test(email)) continue;
+
+    let pos = i + 2 + eLen + 1;
+    const lLen = payloadBuf[pos];
+    pos += 1;
+    if (lLen < 1 || lLen > 0x40 || pos + lLen > payloadBuf.length) continue;
+    const lastName = payloadBuf.subarray(pos, pos + lLen).toString('utf8').trim();
+    pos += lLen;
+
+    let firstName = '';
+    if (pos + 2 < payloadBuf.length && payloadBuf[pos] === 0x32) {
+      const fLen = payloadBuf[pos + 1];
+      if (fLen >= 1 && fLen <= 0x40 && pos + 2 + fLen <= payloadBuf.length) {
+        firstName = payloadBuf.subarray(pos + 2, pos + 2 + fLen).toString('utf8').trim();
+      }
+    }
+    const fullName = [firstName, lastName].filter(Boolean).join(' ').trim();
+    const tail = payloadBuf.subarray(pos, Math.min(payloadBuf.length, pos + 200)).toString('utf8').toLowerCase();
+    let role = 'MEMBER';
+    if (tail.includes('quản lý gia đình') || tail.includes('family manager')) role = 'MANAGER';
+    else if (tail.includes('lời mời') || tail.includes('invitation') || tail.includes('đang chờ') || tail.includes('pending')) {
+      role = 'INVITED';
+    }
+    entries.push({ email: email.trim(), name: fullName, role });
+  }
+  return entries;
+}
+
+function scanProfileFamilyCache(profileDir) {
+  const cacheDir = path.join(profileDir, 'Cache', 'Cache_Data');
+  if (!fs.existsSync(cacheDir)) return [];
+  const foundByEmail = new Map();
+  let files = [];
+  try {
+    files = fs.readdirSync(cacheDir);
+  } catch {
+    return [];
+  }
+
+  const targets = [];
+  for (const name of files) {
+    if (name === 'data_1' || name === 'data_2' || name === 'data_3') {
+      targets.push({ filePath: path.join(cacheDir, name), maxBytes: CACHE_DATA_FILE_MAX_BYTES });
+    } else if (/^f_[0-9a-f]+$/i.test(name)) {
+      targets.push({ filePath: path.join(cacheDir, name), maxBytes: CACHE_F_FILE_MAX_BYTES });
+    }
+  }
+
+  for (const { filePath, maxBytes } of targets) {
+    const buf = readFileShareSafe(filePath, maxBytes);
+    if (!buf) continue;
+    let idx = 0;
+    while (idx >= 0 && idx < buf.length - 10) {
+      idx = buf.indexOf(GZIP_MAGIC, idx);
+      if (idx === -1) break;
+      const inflated = inflateGzipMemberAt(buf, idx);
+      if (inflated && inflated.includes(FAMILY_CACHE_MARKER)) {
+        for (const entry of parseFamilyCacheProtobuf(inflated)) {
+          const key = entry.email.toLowerCase();
+          const prev = foundByEmail.get(key);
+          if (!prev || (prev.role === 'MEMBER' && entry.role !== 'MEMBER') || entry.name.length > prev.name.length) {
+            foundByEmail.set(key, entry);
+          }
+        }
+      }
+      idx += 3;
+    }
+  }
+  return [...foundByEmail.values()];
+}
+
+function extractHistoryFamilyAndHints(historyPath) {
+  const res = {
+    memberGaiaIds: [],
+    removedGaiaIds: new Set(),
+    hasGoogleOne: false,
+    hasGemini: false,
+    isFamilyManager: false,
+    hasPasskeyUrl: false,
+    tierHint: '',
+  };
+  const conn = openSqliteReadOnlySafe(historyPath);
+  if (!conn) return res;
+  try {
+    const rows = conn.db
+      .prepare(
+        "SELECT url, title FROM urls WHERE url LIKE '%myaccount.google.com%' OR url LIKE '%one.google.com%' OR url LIKE '%gemini.google.com%' OR url LIKE '%accounts.google.com%challenge/pk%'"
+      )
+      .all();
+    const memberSet = new Set();
+    for (const r of rows) {
+      const url = String(r.url || '');
+      const title = String(r.title || '');
+      const mMem = url.match(/family\/member\/g\/(\d+)/i);
+      if (mMem) memberSet.add(mMem[1]);
+      const mRem = url.match(/family\/remove\/g\/(\d+)/i);
+      if (mRem) res.removedGaiaIds.add(mRem[1]);
+      if (/family\/(create|invitemembers)/i.test(url)) res.isFamilyManager = true;
+      if (/one\.google\.com/i.test(url)) res.hasGoogleOne = true;
+      if (/gemini\.google\.com/i.test(url)) res.hasGemini = true;
+      if (/signinoptions\/passkeys|challenge\/pk/i.test(url)) res.hasPasskeyUrl = true;
+      if (/ultra/i.test(title) || /ultra/i.test(url)) res.tierHint = mergeUnifiedTier(res.tierHint, 'Google AI Ultra');
+      else if (/5tb/i.test(title)) res.tierHint = mergeUnifiedTier(res.tierHint, 'Google AI Pro (5TB)');
+      else if (/google ai pro|ai premium/i.test(title)) res.tierHint = mergeUnifiedTier(res.tierHint, 'Google AI Pro');
+      else if (/google ai plus/i.test(title)) res.tierHint = mergeUnifiedTier(res.tierHint, 'Google AI Plus');
+    }
+    res.memberGaiaIds = [...memberSet].filter((id) => !res.removedGaiaIds.has(id));
+  } catch {
+    // ignore locked or malformed History
+  } finally {
+    conn.cleanup();
+  }
+  return res;
+}
+
+function formatFamilyMemberEntry(email, name = '', role = 'MEMBER') {
+  const cleanEmail = String(email || '').trim();
+  const cleanName = String(name || '').trim();
+  const base = cleanName && cleanName.toLowerCase() !== cleanEmail.toLowerCase()
+    ? `${cleanName} (${cleanEmail})`
+    : cleanEmail;
+  if (role === 'MANAGER') return `${base} (Quản lý)`;
+  if (role === 'INVITED') return `${base} (Chờ lời mời)`;
+  return base;
+}
+
 function scanLocalBrowserProfiles() {
   const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
   const roots = [
     { browser: 'Chrome', userDataDir: path.join(localAppData, 'Google', 'Chrome', 'User Data') },
     { browser: 'Edge', userDataDir: path.join(localAppData, 'Microsoft', 'Edge', 'User Data') },
   ];
-  const profiles = [];
+  const rawProfiles = [];
+  const globalGaiaMap = new Map();
+  const deadlineMs = Date.now() + 18000;
 
   for (const { browser, userDataDir } of roots) {
     const localStatePath = path.join(userDataDir, 'Local State');
@@ -121,25 +333,38 @@ function scanLocalBrowserProfiles() {
 
     for (const [dir, info] of Object.entries(infoCache)) {
       if (!info || typeof info !== 'object') continue;
+      const profileDir = path.join(userDataDir, dir);
       let email = String(info.user_name || '').trim();
-      if (!email) {
-        try {
-          const prefPath = path.join(userDataDir, dir, 'Preferences');
-          if (fs.existsSync(prefPath)) {
-            const prefs = JSON.parse(fs.readFileSync(prefPath, 'utf8'));
-            const accInfo = Array.isArray(prefs?.account_info) ? prefs.account_info[0] : null;
-            if (accInfo && accInfo.email) email = String(accInfo.email).trim();
+      let gaiaId = String(info.gaia_id || '').trim();
+      try {
+        const prefPath = path.join(profileDir, 'Preferences');
+        if (fs.existsSync(prefPath)) {
+          const prefs = JSON.parse(fs.readFileSync(prefPath, 'utf8'));
+          const accList = Array.isArray(prefs?.account_info) ? prefs.account_info : [];
+          for (const accInfo of accList) {
+            if (!accInfo || !accInfo.email) continue;
+            const aEmail = String(accInfo.email).trim();
+            const aGaia = String(accInfo.gaia || accInfo.gaia_id || '').trim();
+            const aName = String(accInfo.full_name || accInfo.given_name || '').trim();
+            if (aGaia && aEmail && !globalGaiaMap.has(aGaia)) {
+              globalGaiaMap.set(aGaia, { email: aEmail, name: aName });
+            }
+            if (!email) email = aEmail;
+            if (!gaiaId && aGaia && aEmail.toLowerCase() === email.toLowerCase()) gaiaId = aGaia;
           }
-        } catch {
-          // ignore corrupted Preferences
         }
+      } catch {
+        // ignore corrupted Preferences
       }
 
       const gaiaName = String(info.gaia_name || info.shortcut_name || '').trim();
+      if (gaiaId && email && !globalGaiaMap.has(gaiaId)) {
+        globalGaiaMap.set(gaiaId, { email, name: gaiaName });
+      }
       const profileLabel = sanitizeBrowserProfileLabel(dir, info.name || '', gaiaName, email, browser);
       let passkey = '';
       try {
-        const pkPath = path.join(userDataDir, dir, 'passkey_enclave_state');
+        const pkPath = path.join(profileDir, 'passkey_enclave_state');
         if (fs.existsSync(pkPath) && fs.statSync(pkPath).size > 200) {
           passkey = 'Đã bật Passkey (Chrome Enclave)';
         }
@@ -147,14 +372,96 @@ function scanLocalBrowserProfiles() {
         // ignore stat errors
       }
 
-      profiles.push({
+      const underBudget = Date.now() < deadlineMs;
+      const historyHints = underBudget
+        ? extractHistoryFamilyAndHints(path.join(profileDir, 'History'))
+        : { memberGaiaIds: [], removedGaiaIds: new Set(), hasGoogleOne: false, hasGemini: false, isFamilyManager: false, hasPasskeyUrl: false, tierHint: '' };
+      if (!passkey && historyHints.hasPasskeyUrl) {
+        passkey = 'Đã thiết lập Passkey Google';
+      }
+      const cacheEntries = underBudget ? scanProfileFamilyCache(profileDir) : [];
+
+      rawProfiles.push({
         browser,
         dir,
         email,
+        gaiaId,
         gaiaName,
         profileLabel,
+        service: mergeUnifiedService('Gmail', historyHints.hasGemini ? 'Gemini' : ''),
+        tier: historyHints.tierHint,
         passkey,
+        historyHints,
+        cacheEntries,
       });
+    }
+  }
+
+  const managerByMemberEmail = new Map();
+  const profiles = rawProfiles.map((p) => {
+    const ownLow = p.email.toLowerCase();
+    const removedEmails = new Set();
+    for (const rGaia of p.historyHints.removedGaiaIds) {
+      const resolved = globalGaiaMap.get(rGaia);
+      if (resolved && resolved.email) removedEmails.add(resolved.email.toLowerCase());
+    }
+
+    const memberLines = [];
+    const seenEmails = new Set();
+    let isManager = p.historyHints.isFamilyManager;
+
+    for (const entry of p.cacheEntries) {
+      const eLow = entry.email.toLowerCase();
+      if (removedEmails.has(eLow)) continue;
+      if (eLow === ownLow) {
+        if (entry.role === 'MANAGER') isManager = true;
+        continue;
+      }
+      seenEmails.add(eLow);
+      memberLines.push(formatFamilyMemberEntry(entry.email, entry.name, entry.role));
+      if (entry.role === 'MANAGER') {
+        managerByMemberEmail.set(ownLow, entry.email);
+      }
+    }
+
+    for (const mGaia of p.historyHints.memberGaiaIds) {
+      const resolved = globalGaiaMap.get(mGaia);
+      if (!resolved || !resolved.email) continue;
+      const eLow = resolved.email.toLowerCase();
+      if (eLow === ownLow || removedEmails.has(eLow) || seenEmails.has(eLow)) continue;
+      seenEmails.add(eLow);
+      memberLines.push(formatFamilyMemberEntry(resolved.email, resolved.name, 'MEMBER'));
+    }
+
+    if (isManager || p.cacheEntries.some((e) => e.email.toLowerCase() === ownLow && e.role === 'MANAGER')) {
+      for (const eLow of seenEmails) {
+        if (!managerByMemberEmail.has(eLow) && p.email) {
+          managerByMemberEmail.set(eLow, p.email);
+        }
+      }
+    }
+
+    const dedupedMembers = dedupeFamilyMemberLines(memberLines);
+    return {
+      browser: p.browser,
+      dir: p.dir,
+      email: p.email,
+      gaiaName: p.gaiaName,
+      profileLabel: p.profileLabel,
+      service: p.service,
+      tier: p.tier,
+      passkey: p.passkey,
+      isFamilyManager: isManager,
+      familyMembers: dedupedMembers.join('\n'),
+    };
+  });
+
+  for (const prof of profiles) {
+    const ownLow = prof.email.toLowerCase();
+    const mgrEmail = managerByMemberEmail.get(ownLow);
+    if (mgrEmail && !prof.isFamilyManager && mgrEmail.toLowerCase() !== ownLow) {
+      const existing = prof.familyMembers ? prof.familyMembers.split('\n') : [];
+      prof.familyMembers = dedupeFamilyMemberLines([`Chủ nhóm: ${mgrEmail}`, ...existing]).join('\n');
     }
   }
 

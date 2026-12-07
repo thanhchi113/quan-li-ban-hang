@@ -716,6 +716,9 @@ function normalizeServiceDisplayName(rawProduct) {
   const low = raw.toLowerCase();
   const map = {
     gemini: 'Gemini',
+    google: 'Google',
+    'google one': 'Google One',
+    'google ai': 'Google AI',
     'chat gpt': 'ChatGPT',
     chatgpt: 'ChatGPT',
     office: 'Office',
@@ -727,9 +730,76 @@ function normalizeServiceDisplayName(rawProduct) {
     spotify: 'Spotify',
     gmail: 'Gmail',
     github: 'GitHub',
+    drive: 'Drive',
   };
   if (map[low]) return map[low];
   return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+function isGoogleEcosystemService(service) {
+  const low = String(service ?? '').trim().toLowerCase();
+  if (!low) return false;
+  if (low === 'google / gmail') return true;
+  return /\b(gmail|google(?:\s*(?:one|ai))?|gemini|youtube|drive)\b/i.test(low);
+}
+
+function splitServiceTokens(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return [];
+  return s
+    .split(/\s*\+\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+function mergeUnifiedService(curSvc, nextSvc) {
+  let hasGoogle = false;
+  const others = [];
+  const seenOthers = new Set();
+  for (const rawSrc of [curSvc, nextSvc]) {
+    for (const tok of splitServiceTokens(rawSrc)) {
+      if (isGoogleEcosystemService(tok)) {
+        hasGoogle = true;
+      } else {
+        const norm = normalizeServiceDisplayName(tok);
+        const low = norm.toLowerCase();
+        if (norm && !seenOthers.has(low)) {
+          seenOthers.add(low);
+          others.push(norm);
+        }
+      }
+    }
+  }
+  if (hasGoogle) {
+    return others.length ? `Google / Gmail + ${others.join(' + ')}` : 'Google / Gmail';
+  }
+  return others.join(' + ');
+}
+
+function getTierRank(rawTier) {
+  const t = String(rawTier ?? '').trim().toLowerCase();
+  if (!t) return 0;
+  if (t === 'free' || t === 'miễn phí' || t === 'mien phi') return 1;
+  if (t === 'tài khoản gmail' || t === 'tai khoan gmail' || t === 'gmail') return 2;
+  if (t === 'pro') return 10;
+  if (/google\s*ai\s*ultra/i.test(t)) return /\(family\)/i.test(t) ? 42 : 40;
+  if (/google\s*ai\s*pro/i.test(t)) {
+    if (/5tb/i.test(t)) return 35;
+    return /\(family\)/i.test(t) ? 32 : 30;
+  }
+  if (/google\s*ai\s*plus/i.test(t)) return /\(family\)/i.test(t) ? 24 : 22;
+  return 20;
+}
+
+function mergeUnifiedTier(curTier, nextTier) {
+  const cur = String(curTier ?? '').trim();
+  const next = String(nextTier ?? '').trim();
+  if (!cur) return next;
+  if (!next) return cur;
+  const rCur = getTierRank(cur);
+  const rNext = getTierRank(next);
+  if (rNext > rCur) return next;
+  return cur;
 }
 
 function parseOrderSaleVnd(rawPrice) {
@@ -929,14 +999,32 @@ function auditAccountHealth(acc, todayISO = todayVN()) {
 
 function dedupeFamilyMemberLines(lines) {
   const byEmailIdx = new Map();
+  const byOwnerEmailIdx = new Map();
   const byLineSet = new Set();
   const out = [];
-  const emailInParensRe = /\(([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\)\s*$/;
+  const emailInParensRe = /\(([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\)/;
+  const emailPlainRe = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/;
 
   for (const raw of lines || []) {
     const line = String(raw || '').trim();
     if (!line) continue;
-    const m = line.match(emailInParensRe);
+    const isOwnerLine = /^Chủ nhóm\s*:/i.test(line);
+    if (isOwnerLine) {
+      const om = line.match(emailPlainRe);
+      if (om) {
+        const ownerKey = om[1].toLowerCase();
+        if (byOwnerEmailIdx.has(ownerKey)) {
+          const idx = byOwnerEmailIdx.get(ownerKey);
+          if (line.length > out[idx].length) out[idx] = line;
+          continue;
+        }
+        byOwnerEmailIdx.set(ownerKey, out.length);
+        out.push(line);
+        continue;
+      }
+    }
+    const isFellowLine = /^Thành viên cùng nhóm\s*:/i.test(line);
+    const m = !isOwnerLine && !isFellowLine ? line.match(emailInParensRe) : null;
     if (m) {
       const emailKey = m[1].toLowerCase();
       if (byEmailIdx.has(emailKey)) {
@@ -1103,7 +1191,8 @@ function extractStandaloneAccountsFromOrders(orders, { ultraEmails = new Set(), 
 
 function splitMemberLines(raw) {
   return String(raw || '')
-    .split(/[\r\n;,]+/)
+    .split(/[\r\n]+/)
+    .flatMap((line) => (/^(Chủ nhóm|Thành viên cùng nhóm)\s*:/i.test(line.trim()) ? [line.trim()] : line.split(/[;,]+/)))
     .map((s) => s.trim())
     .filter(Boolean);
 }
@@ -1130,40 +1219,91 @@ function extractRecoveryEmailFromNote(note) {
   return m ? m[1].trim() : '';
 }
 
-function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAccounts = [], deletedKeys = new Set()) {
-  const out = (existingAccounts || []).map((a) => {
-    const copy = { ...a };
-    if (!String(copy.recoveryEmail || '').trim() && copy.note) {
-      const fromNote = extractRecoveryEmailFromNote(copy.note);
-      if (fromNote) copy.recoveryEmail = fromNote;
+function isAccountDeleted(deletedKeys, key, uLow, rawSLow, service) {
+  if (!deletedKeys || deletedKeys.size === 0) return false;
+  if (deletedKeys.has(key) || deletedKeys.has(uLow)) return true;
+  if (rawSLow && deletedKeys.has(`${uLow}|${rawSLow}`)) return true;
+  if (isGoogleEcosystemService(service)) {
+    if (
+      deletedKeys.has(`${uLow}|gemini`) ||
+      deletedKeys.has(`${uLow}|gmail`) ||
+      deletedKeys.has(`${uLow}|google`) ||
+      deletedKeys.has(`${uLow}|google / gmail`)
+    ) {
+      return true;
     }
-    return copy;
-  });
+  }
+  return false;
+}
+
+function mergeAccountNotes(curNote, incNote) {
+  const cur = String(curNote || '').trim();
+  const inc = String(incNote || '').trim();
+  if (!cur) return inc;
+  if (!inc || cur === inc) return cur;
+  if (/^Hồ sơ (Chrome|Edge)$/i.test(inc)) return cur;
+  const parts = cur.split(/\s*\|\s*/).map((s) => s.trim()).filter(Boolean);
+  const incLow = inc.toLowerCase();
+  if (parts.some((p) => p.toLowerCase() === incLow || p.toLowerCase().includes(incLow))) {
+    return cur;
+  }
+  if (/^Hồ sơ (Chrome|Edge)$/i.test(cur)) return inc;
+  return `${cur} | ${inc}`;
+}
+
+function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], thirdArg = [], fourthArg = new Set()) {
+  let derivedAccounts = [];
+  let deletedKeys = new Set();
+  if (Array.isArray(thirdArg)) {
+    derivedAccounts = thirdArg;
+    if (fourthArg instanceof Set) {
+      deletedKeys = fourthArg;
+    } else if (fourthArg && typeof fourthArg === 'object') {
+      if (fourthArg.deletedKeys instanceof Set) deletedKeys = fourthArg.deletedKeys;
+      else if (Array.isArray(fourthArg.deletedKeys)) deletedKeys = new Set(fourthArg.deletedKeys);
+    }
+  } else if (thirdArg instanceof Set) {
+    deletedKeys = thirdArg;
+  } else if (thirdArg && typeof thirdArg === 'object') {
+    if (Array.isArray(thirdArg.derivedAccounts)) derivedAccounts = thirdArg.derivedAccounts;
+    if (thirdArg.deletedKeys instanceof Set) deletedKeys = thirdArg.deletedKeys;
+    else if (Array.isArray(thirdArg.deletedKeys)) deletedKeys = new Set(thirdArg.deletedKeys);
+  }
+
+  const out = [];
   const indexByKey = new Map();
 
-  out.forEach((acc, idx) => {
-    const u = String(acc.username || '').trim().toLowerCase();
-    const s = normalizeServiceDisplayName(acc.service || 'Gemini').toLowerCase();
-    if (u) indexByKey.set(`${u}|${s}`, idx);
-  });
-
-  const applyRecord = (incoming) => {
-    if (!incoming || !incoming.username) return;
-    const u = String(incoming.username).trim();
-    const uLow = u.toLowerCase();
-    const service = normalizeServiceDisplayName(incoming.service || 'Gemini');
-    const sLow = service.toLowerCase();
-    const key = `${uLow}|${sLow}`;
-
+  const applyRecord = (incoming, { isExisting = false } = {}) => {
+    if (!incoming || typeof incoming !== 'object') return;
+    const u = String(incoming.username || '').trim();
+    const rawService = String(incoming.service || '').trim();
+    const rawSLow = rawService.toLowerCase();
     const incNote = String(incoming.note || '').trim();
     const incRecovery = String(incoming.recoveryEmail || '').trim() || extractRecoveryEmailFromNote(incNote);
 
+    if (!u) {
+      if (isExisting) {
+        const copy = { ...incoming };
+        if (rawService) copy.service = mergeUnifiedService(rawService, '');
+        if (!String(copy.recoveryEmail || '').trim() && incRecovery) copy.recoveryEmail = incRecovery;
+        out.push(copy);
+      }
+      return;
+    }
+
+    const uLow = u.toLowerCase();
+    const isEmail = uLow.includes('@');
+    const unifiedNewSvc = mergeUnifiedService(rawService || 'Gemini', '');
+    const key = isEmail ? uLow : `${uLow}|${unifiedNewSvc.toLowerCase()}`;
+
     if (!indexByKey.has(key)) {
-      if (deletedKeys.has(key) || deletedKeys.has(uLow)) return;
+      if (!isExisting && isAccountDeleted(deletedKeys, key, uLow, rawSLow, unifiedNewSvc)) return;
+      const cleanMembers = dedupeFamilyMemberLines(splitMemberLines(incoming.familyMembers));
       const cleanRec = {
-        id: String(incoming.id || `acc_${sLow.replace(/[^a-z0-9]/g, '')}_${uLow.replace(/[^a-z0-9]/g, '_')}`),
+        ...(isExisting ? incoming : {}),
+        id: String(incoming.id || `acc_${unifiedNewSvc.toLowerCase().replace(/[^a-z0-9]/g, '')}_${uLow.replace(/[^a-z0-9]/g, '_')}`),
         profile: mergeProfileLabels('', incoming.profile),
-        service,
+        service: unifiedNewSvc,
         tier: String(incoming.tier || '').trim(),
         username: u,
         password: String(incoming.password || ''),
@@ -1174,7 +1314,7 @@ function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAcc
         activatedAt: String(incoming.activatedAt || '').trim(),
         duration: String(incoming.duration || '').trim(),
         expiresAt: String(incoming.expiresAt || '').trim(),
-        familyMembers: dedupeFamilyMemberLines(splitMemberLines(incoming.familyMembers)).join('\n'),
+        familyMembers: cleanMembers.join('\n'),
         note: incNote,
         updatedAt: String(incoming.updatedAt || todayVN()),
       };
@@ -1185,8 +1325,7 @@ function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAcc
 
     const idx = indexByKey.get(key);
     const cur = out[idx];
-    if (!cur.service) cur.service = service;
-
+    cur.service = rawService ? mergeUnifiedService(cur.service, rawService) : mergeUnifiedService(cur.service, '');
     cur.profile = mergeProfileLabels(cur.profile, incoming.profile);
 
     const mergedMembers = dedupeFamilyMemberLines([
@@ -1196,15 +1335,16 @@ function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAcc
     cur.familyMembers = mergedMembers.join('\n');
 
     const incTier = String(incoming.tier || '').trim();
-    if (!cur.tier && incTier) {
-      cur.tier = incTier;
-    } else if (cur.tier && incTier && incTier.includes('Ultra') && cur.tier.includes('Google AI Pro')) {
-      cur.tier = incTier;
-    } else if (cur.tier === 'Google AI Pro' && incTier.includes('5TB')) {
-      cur.tier = incTier;
-    }
-    const isFam = Boolean(incoming.isFamilyGroup) || /\(Family\)/i.test(cur.tier) || /\(Family\)/i.test(incTier) || mergedMembers.length > 1;
-    if (isFam && cur.familyMembers) {
+    cur.tier = mergeUnifiedTier(cur.tier, incTier);
+
+    const actualMemberLines = mergedMembers.filter((line) => !/^(Chủ nhóm|Thành viên cùng nhóm)\s*:/i.test(line));
+    const hasOwnerLine = mergedMembers.some((line) => /^Chủ nhóm\s*:/i.test(line));
+    const isFam =
+      Boolean(incoming.isFamilyGroup) ||
+      /\(Family\)/i.test(cur.tier) ||
+      /\(Family\)/i.test(incTier) ||
+      (!hasOwnerLine && actualMemberLines.length > 1);
+    if (isFam && actualMemberLines.length > 0) {
       if (cur.tier === 'Google AI Pro') cur.tier = 'Google AI Pro (Family)';
       else if (cur.tier === 'Google AI Ultra') cur.tier = 'Google AI Ultra (Family)';
     }
@@ -1231,15 +1371,16 @@ function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAcc
       }
     }
 
-    if (!cur.note && incNote) cur.note = incNote;
+    cur.note = mergeAccountNotes(cur.note, incNote);
     if (!cur.recoveryEmail && cur.note) {
       const fromCurNote = extractRecoveryEmailFromNote(cur.note);
       if (fromCurNote) cur.recoveryEmail = fromCurNote;
     }
   };
 
-  for (const s of seedAccounts || []) applyRecord(s);
-  for (const d of derivedAccounts || []) applyRecord(d);
+  for (const a of existingAccounts || []) applyRecord(a, { isExisting: true });
+  for (const s of seedAccounts || []) applyRecord(s, { isExisting: false });
+  for (const d of derivedAccounts || []) applyRecord(d, { isExisting: false });
   return out;
 }
 
@@ -1270,6 +1411,12 @@ module.exports = {
   buildMissedReminderKey,
   classifyMissedReminders,
   normalizeServiceDisplayName,
+  isGoogleEcosystemService,
+  mergeUnifiedService,
+  mergeUnifiedTier,
+  dedupeFamilyMemberLines,
+  splitMemberLines,
+  mergeProfileLabels,
   inferOrderPackageTier,
   normalizeBase32TwoFa,
   generateTotpSync,

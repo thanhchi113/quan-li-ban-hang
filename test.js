@@ -411,6 +411,10 @@ const {
   inferOrderPackageTier,
   extractFamilyAccountsFromOrders,
   mergeDiscoveredAccounts,
+  isGoogleEcosystemService,
+  mergeUnifiedService,
+  mergeUnifiedTier,
+  dedupeFamilyMemberLines,
 } = require('./lib');
 
 const ultraSet = new Set(['badaoqn136@gmail.com', 'badaoqn138@gmail.com']);
@@ -500,13 +504,17 @@ const merged = mergeDiscoveredAccounts(
   extracted,
   new Set(['badaoqn277@gmail.com|gemini'])
 );
-assert.equal(merged.length, 3);
+assert.equal(merged.length, 2);
 const m145 = merged.find((a) => a.username === 'badaoqn145@gmail.com');
+assert.equal(m145.service, 'Google / Gmail');
 assert.equal(m145.password, 'kept-password');
 assert.equal(m145.twoFa, 'KEPT-2FA');
 assert.equal(m145.tier, 'Google AI Pro (Family)');
 assert.ok(m145.familyMembers.includes('Tiên GV LQĐ (lethuytienlqdsinh@gmail.com)'));
 assert.ok(m145.familyMembers.includes('anh Thành (hanhuthuyk37@gmail.com)'));
+const m136 = merged.find((a) => a.username === 'badaoqn136@gmail.com');
+assert.equal(m136.service, 'Google / Gmail + Mathpix');
+assert.equal(m136.tier, 'Google AI Ultra (Family)');
 assert.equal(merged.some((a) => a.username === 'badaoqn277@gmail.com'), false);
 
 // 13. 2FA Base32 TOTP verification, health audit, email deduplication & standalone extraction
@@ -800,10 +808,120 @@ assert.equal(merged10.phone, '0901111222');
 assert.equal(merged10.recoveryEmail, 'recover10@gmail.com');
 
 const mergedNew2 = merged4Fields.find((a) => a.username === 'newgmail2@gmail.com');
+assert.equal(mergedNew2.service, 'Google / Gmail');
 assert.equal(mergedNew2.profile, 'Profile 2 · Bách');
 assert.equal(mergedNew2.passkey, 'Đã thiết lập Passkey Google');
 assert.equal(mergedNew2.phone, '0912345678');
 assert.equal(mergedNew2.recoveryEmail, 'backup2@gmail.com');
+
+// Unified Google / Gmail helpers, email-keyed self-deduplication & tier upgrade
+assert.equal(isGoogleEcosystemService('Gmail'), true);
+assert.equal(isGoogleEcosystemService('Gemini'), true);
+assert.equal(isGoogleEcosystemService('Google One'), true);
+assert.equal(isGoogleEcosystemService('Google AI'), true);
+assert.equal(isGoogleEcosystemService('YouTube'), true);
+assert.equal(isGoogleEcosystemService('Drive'), true);
+assert.equal(isGoogleEcosystemService('ChatGPT'), false);
+
+assert.equal(mergeUnifiedService('Gmail', 'Gemini'), 'Google / Gmail');
+assert.equal(mergeUnifiedService('Gmail', ''), 'Google / Gmail');
+assert.equal(mergeUnifiedService('Google / Gmail', 'ChatGPT'), 'Google / Gmail + ChatGPT');
+assert.equal(mergeUnifiedService('Gmail', 'Gemini + ChatGPT'), 'Google / Gmail + ChatGPT');
+assert.equal(mergeUnifiedService('ChatGPT', 'Gemini'), 'Google / Gmail + ChatGPT');
+assert.equal(mergeUnifiedService('Google / Gmail + ChatGPT', 'ChatGPT'), 'Google / Gmail + ChatGPT');
+assert.equal(mergeUnifiedService('Google / Gmail + ChatGPT', 'Mathpix'), 'Google / Gmail + ChatGPT + Mathpix');
+
+assert.equal(mergeUnifiedTier('Tài khoản Gmail', 'Google AI Pro'), 'Google AI Pro');
+assert.equal(mergeUnifiedTier('Miễn phí', 'Google AI Plus'), 'Google AI Plus');
+assert.equal(mergeUnifiedTier('Google AI Pro', 'Tài khoản Gmail'), 'Google AI Pro');
+assert.equal(mergeUnifiedTier('Free', 'Google AI Ultra'), 'Google AI Ultra');
+assert.equal(mergeUnifiedTier('', 'Tài khoản Gmail'), 'Tài khoản Gmail');
+
+// Self-dedup duplicate-email rows already present in currentAccounts without losing secrets/family
+const selfDeduped = mergeDiscoveredAccounts(
+  [
+    {
+      id: 'dup-1',
+      profile: 'Profile 15 · Chí',
+      service: 'Gmail',
+      tier: 'Tài khoản Gmail',
+      username: 'badaoqn151@gmail.com',
+      password: '',
+      passkey: 'Đã bật Passkey (Chrome Enclave)',
+      twoFa: '',
+      phone: '0901112233',
+      recoveryEmail: '',
+      familyMembers: 'Thành viên A (a@gmail.com)',
+      note: 'Hồ sơ Chrome',
+    },
+    {
+      id: 'dup-2',
+      profile: 'Profile 15 · Chí',
+      service: 'Gemini',
+      tier: 'Google AI Pro',
+      username: 'badaoqn151@gmail.com',
+      password: 'kept-vault-password',
+      twoFa: 'JBSWY3DPEHPK3PXP',
+      recoveryEmail: 'backup151@gmail.com',
+      activatedAt: '2026-09-01',
+      duration: '12',
+      expiresAt: '2027-09-01',
+      familyMembers: 'Thành viên B (b@gmail.com)',
+      note: 'Ghi chú Gemini',
+    },
+    {
+      id: 'dup-3',
+      service: 'ChatGPT',
+      tier: 'ChatGPT Plus',
+      username: 'BADAOQN151@GMAIL.COM',
+      note: 'Dùng chung ChatGPT',
+    },
+    {
+      id: 'member-1',
+      service: 'Gmail',
+      tier: 'Tài khoản Gmail',
+      username: 'badaoqn270@gmail.com',
+      familyMembers: 'Chủ nhóm: phunbui964@gmail.com',
+    },
+  ],
+  [
+    {
+      service: 'Google / Gmail',
+      tier: 'Tài khoản Gmail',
+      username: 'badaoqn270@gmail.com',
+      profile: 'Profile 174 · Thành viên',
+    },
+  ],
+  { deletedKeys: new Set() }
+);
+assert.equal(selfDeduped.length, 2);
+const u151 = selfDeduped.find((a) => a.username.toLowerCase() === 'badaoqn151@gmail.com');
+assert.equal(u151.service, 'Google / Gmail + ChatGPT');
+assert.equal(u151.tier, 'Google AI Pro (Family)');
+assert.equal(u151.password, 'kept-vault-password');
+assert.equal(u151.twoFa, 'JBSWY3DPEHPK3PXP');
+assert.equal(u151.passkey, 'Đã bật Passkey (Chrome Enclave)');
+assert.equal(u151.phone, '0901112233');
+assert.equal(u151.recoveryEmail, 'backup151@gmail.com');
+assert.ok(u151.familyMembers.includes('Thành viên A (a@gmail.com)'));
+assert.ok(u151.familyMembers.includes('Thành viên B (b@gmail.com)'));
+assert.ok(u151.note.includes('Ghi chú Gemini'));
+assert.ok(u151.note.includes('Dùng chung ChatGPT'));
+
+const u270 = selfDeduped.find((a) => a.username.toLowerCase() === 'badaoqn270@gmail.com');
+assert.equal(u270.service, 'Google / Gmail');
+assert.equal(u270.tier, 'Tài khoản Gmail');
+assert.equal(u270.familyMembers, 'Chủ nhóm: phunbui964@gmail.com');
+
+assert.deepEqual(
+  dedupeFamilyMemberLines([
+    'Chủ nhóm: phunbui964@gmail.com',
+    'Chủ nhóm: phunbui964@gmail.com',
+    'Thành viên A (a@gmail.com)',
+    'Thành viên A Đầy Đủ (a@gmail.com) (Quản lý)',
+  ]),
+  ['Chủ nhóm: phunbui964@gmail.com', 'Thành viên A Đầy Đủ (a@gmail.com) (Quản lý)']
+);
 
 const health4 = auditAccountHealth(
   {
