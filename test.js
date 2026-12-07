@@ -924,6 +924,21 @@ assert.deepEqual(
   ['Chủ nhóm: phunbui964@gmail.com', 'Thành viên A Đầy Đủ (a@gmail.com) (Quản lý)']
 );
 
+assert.deepEqual(
+  dedupeFamilyMemberLines([
+    'Chủ nhóm: mrrusssiuuuuu@gmail.com (Marko Rusei)',
+    'Thành viên cùng nhóm: Bo Jack (jack4tr9@gmail.com) · cadoff cortez (cortezcadoffkvc66@gmail.com)',
+    'Marko Rusei (mrrusssiuuuuu@gmail.com) (Quản lý)',
+    'Bo Jack (jack4tr9@gmail.com)',
+    'cadoff cortez (cortezcadoffkvc66@gmail.com)',
+  ]),
+  [
+    'Chủ nhóm: mrrusssiuuuuu@gmail.com (Marko Rusei)',
+    'Bo Jack (jack4tr9@gmail.com)',
+    'cadoff cortez (cortezcadoffkvc66@gmail.com)',
+  ]
+);
+
 const health4 = auditAccountHealth(
   {
     profile: 'Profile 1 · Thanh Chí',

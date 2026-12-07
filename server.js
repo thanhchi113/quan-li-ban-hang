@@ -569,7 +569,8 @@ function scanLocalBrowserProfiles() {
       seenEmails.add(eLow);
       memberLines.push(formatFamilyMemberEntry(entry.email, entry.name, entry.role));
       if (entry.role === 'MANAGER' && ownLow) {
-        managerByMemberEmail.set(ownLow, entry.email);
+        const mgrVal = entry.name && entry.name.toLowerCase() !== eLow ? `${entry.email} (${entry.name})` : entry.email;
+        managerByMemberEmail.set(ownLow, mgrVal);
       }
     }
 
@@ -585,7 +586,8 @@ function scanLocalBrowserProfiles() {
     if (isManager || (ownLow && p.cacheEntries.some((e) => e.email.toLowerCase() === ownLow && e.role === 'MANAGER'))) {
       for (const eLow of seenEmails) {
         if (!managerByMemberEmail.has(eLow) && p.primaryEmail) {
-          managerByMemberEmail.set(eLow, p.primaryEmail);
+          const mgrVal = p.gaiaName && p.gaiaName.toLowerCase() !== ownLow ? `${p.primaryEmail} (${p.gaiaName})` : p.primaryEmail;
+          managerByMemberEmail.set(eLow, mgrVal);
         }
       }
     }
@@ -656,10 +658,12 @@ function scanLocalBrowserProfiles() {
 
   for (const prof of allOutputProfiles) {
     const ownLow = prof.email.toLowerCase();
-    const mgrEmail = managerByMemberEmail.get(ownLow);
-    if (mgrEmail && !prof.isFamilyManager && mgrEmail.toLowerCase() !== ownLow) {
+    const mgrLabel = managerByMemberEmail.get(ownLow);
+    const mgrEmailMatch = mgrLabel ? mgrLabel.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/) : null;
+    const mgrEmailLow = mgrEmailMatch ? mgrEmailMatch[1].toLowerCase() : '';
+    if (mgrLabel && !prof.isFamilyManager && mgrEmailLow !== ownLow) {
       const existing = prof.familyMembers ? prof.familyMembers.split('\n') : [];
-      prof.familyMembers = dedupeFamilyMemberLines([`Chủ nhóm: ${mgrEmail}`, ...existing]).join('\n');
+      prof.familyMembers = dedupeFamilyMemberLines([`Chủ nhóm: ${mgrLabel}`, ...existing]).join('\n');
     }
   }
 

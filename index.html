@@ -2562,30 +2562,134 @@
     }
 
     /* Account & 2FA Vault */
-    table.acc-table {
-      min-width: 1180px;
+    #accountVaultSection {
+      padding: 14px 16px;
     }
-    col.ca-stt { width: 46px; }
-    col.ca-srv { width: 11%; }
-    col.ca-user { width: 16%; }
-    col.ca-pass { width: 13%; }
-    col.ca-2fa { width: 13%; }
-    col.ca-verify { width: 14%; }
-    col.ca-time { width: 12%; }
-    col.ca-fam { width: 15%; }
-    col.ca-act { width: 134px; }
+    #accountVaultSection .table-container {
+      max-height: calc(100vh - 230px);
+      min-height: 480px;
+    }
+    .acc-panel-head {
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .acc-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .acc-head-actions .btn {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 12.5px;
+    }
+    .filter-cards.acc-filter-cards {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    #accountVaultSection .f-card {
+      height: 54px;
+      padding: 7px 10px;
+    }
+    #accountVaultSection .table-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    #accountVaultSection .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    #accountVaultSection .toolbar-left select.select-control {
+      height: 30px;
+      max-width: 170px;
+      font-size: 12px;
+      padding: 0 22px 0 8px;
+    }
+    #accountVaultSection .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+    #accountVaultSection .vis-toggle-group {
+      height: 30px;
+    }
+    #accountVaultSection .vis-toggle-btn,
+    #accountVaultSection .vis-default-btn {
+      font-size: 11.5px;
+      padding: 0 8px;
+    }
+    table.acc-table {
+      min-width: 1120px;
+    }
+    table.acc-table th,
+    table.acc-table td {
+      overflow: hidden;
+    }
+    table.acc-table thead th {
+      height: auto;
+      padding: 8px 7px;
+      white-space: normal;
+      line-height: 1.25;
+      vertical-align: middle;
+    }
+    table.acc-table td {
+      height: auto;
+      padding: 8px 7px;
+      vertical-align: top;
+      white-space: normal;
+    }
+    col.ca-stt    { width: 38px; }
+    col.ca-srv    { width: 11%; }
+    col.ca-user   { width: 19.5%; }
+    col.ca-pass   { width: 11%; }
+    col.ca-2fa    { width: 10%; }
+    col.ca-verify { width: 13.5%; }
+    col.ca-time   { width: 10.5%; }
+    col.ca-fam    { width: 24.5%; }
+    col.ca-act    { width: 86px; }
+    .hide-pkg-expiry col.ca-srv    { width: 11.5%; }
+    .hide-pkg-expiry col.ca-user   { width: 21.5%; }
+    .hide-pkg-expiry col.ca-pass   { width: 11.5%; }
+    .hide-pkg-expiry col.ca-2fa    { width: 10%; }
+    .hide-pkg-expiry col.ca-verify { width: 14.5%; }
+    .hide-pkg-expiry col.ca-fam    { width: 31%; }
+    .acc-srv-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      min-width: 0;
+    }
+    .acc-srv-stack .prod-tag,
+    .acc-srv-stack .acc-tier-badge {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .acc-stack-list {
       display: grid;
-      gap: 5px;
+      gap: 4px;
       min-width: 0;
     }
     .acc-profile-pill {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      padding: 4px 8px;
-      border-radius: 7px;
+      gap: 5px;
+      padding: 3px 6px;
+      border-radius: 6px;
       background: var(--accent-tint);
       color: var(--accent);
       border: 0;
@@ -2600,13 +2704,54 @@
       font-size: 11.5px;
       font-weight: 700;
     }
+    .acc-email-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      min-width: 0;
+      padding: 1px 0;
+    }
+    .acc-email-val {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .acc-icon-btn {
+      flex: none;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: 0;
+      border-radius: 5px;
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-grid;
+      place-items: center;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .acc-icon-btn:hover {
+      background: var(--accent-tint);
+      color: var(--accent);
+    }
+    .acc-icon-btn svg {
+      width: 12px;
+      height: 12px;
+      stroke-width: 2.1;
+    }
     .acc-info-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      padding: 4px 8px;
-      border-radius: 7px;
+      gap: 5px;
+      padding: 3px 6px;
+      border-radius: 6px;
       background: var(--raised);
       border: 0;
       min-width: 0;
@@ -2651,10 +2796,11 @@
     .acc-sub-line {
       font-size: 11.5px;
       color: var(--muted);
-      margin-top: 3px;
+      margin-top: 2px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      max-width: 100%;
     }
     .acc-fam-wrap {
       display: grid;
@@ -2664,21 +2810,27 @@
     .acc-fam-head {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 5px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      min-width: 0;
     }
     .acc-fam-list {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 4px;
       min-width: 0;
     }
+    .acc-fam-list.is-multi {
+      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+    }
     .acc-fam-cell {
-      display: flex;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
       align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 5px 8px;
-      border-radius: 7px;
+      gap: 5px;
+      padding: 4px 6px;
+      border-radius: 6px;
       background: var(--raised);
       min-width: 0;
     }
@@ -2686,6 +2838,7 @@
       background: var(--active);
     }
     .acc-fam-cell.is-manager-link {
+      grid-column: 1 / -1;
       background: var(--pill-info-bg);
       border-left: 3px solid var(--accent);
     }
@@ -2693,6 +2846,7 @@
       background: var(--accent-tint);
     }
     .acc-fam-cell.is-fellow-link {
+      grid-column: 1 / -1;
       background: var(--surface);
       border-left: 3px solid var(--muted);
     }
@@ -2706,7 +2860,7 @@
       border-radius: 5px;
       background: var(--accent);
       color: #ffffff;
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
@@ -2728,14 +2882,14 @@
       background: var(--pill-info-bg);
       color: var(--pill-info-ink);
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .acc-fam-cell-main {
       display: flex;
-      align-items: baseline;
-      gap: 6px;
+      flex-direction: column;
+      gap: 1px;
       min-width: 0;
-      flex: 1;
-      flex-wrap: wrap;
     }
     .acc-fam-idx {
       flex: none;
@@ -2752,17 +2906,59 @@
       justify-content: center;
     }
     .acc-fam-name {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--text);
-      word-break: break-word;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .acc-fam-email {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--muted);
       overflow: hidden;
       text-overflow: ellipsis;
+      white-space: nowrap;
       max-width: 100%;
+    }
+    .acc-row-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 3px;
+    }
+    .acc-act-pair {
+      display: flex;
+      gap: 3px;
+    }
+    .acc-act-btn {
+      flex: 1;
+      height: 22px;
+      padding: 0 5px;
+      border: 0;
+      border-radius: 5px;
+      background: var(--raised);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .acc-act-btn:hover {
+      background: var(--active);
+      color: var(--accent);
+    }
+    .acc-act-btn.is-primary {
+      background: var(--accent-tint);
+      color: var(--accent);
+    }
+    .acc-act-btn.is-danger {
+      background: var(--pill-negative-bg);
+      color: var(--pill-negative-ink);
     }
     .fam-rows-editor {
       display: grid;
@@ -2819,10 +3015,10 @@
     }
     .acc-mini-btn {
       flex: none;
-      height: 24px;
-      padding: 0 7px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 5px;
+      border: 0;
       background: var(--surface);
       color: var(--muted);
       font-size: 11px;
@@ -2832,10 +3028,10 @@
       align-items: center;
       justify-content: center;
       gap: 3px;
-      transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+      white-space: nowrap;
+      transition: color 120ms ease, background-color 120ms ease;
     }
     .acc-mini-btn:hover {
-      border-color: var(--accent);
       color: var(--accent);
       background: var(--accent-tint);
     }
@@ -2899,22 +3095,24 @@
     .acc-totp-row {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       margin-bottom: 3px;
     }
     .acc-totp-code {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       color: var(--accent);
       background: var(--accent-tint);
       padding: 1px 6px;
       border-radius: 5px;
+      white-space: nowrap;
     }
     .acc-totp-sec {
       font-size: 11px;
       color: var(--muted);
-      min-width: 24px;
+      min-width: 22px;
+      white-space: nowrap;
     }
     .hide-pkg-expiry .acc-tier-badge,
     .hide-pkg-expiry .fam-link-chip,
@@ -4127,39 +4325,39 @@
 
         <!-- Account, Password & 2FA Vault Section (Web -> Tab KhoTaiKhoan) -->
         <section class="panel" id="accountVaultSection" style="display:none;">
-          <div class="panel-head" style="gap:12px;">
-            <div>
-              <h2>Kho lưu trữ Tài khoản, Gói cước, Nhóm gia đình &amp; 2FA (Web → Tab KhoTaiKhoan)</h2>
-              <span class="panel-meta" id="accTableMeta">Hiển thị 0 tài khoản · Lưu trên Web &amp; đẩy 1 chiều sang tab KhoTaiKhoan trên Google Sheet</span>
+          <div class="panel-head acc-panel-head">
+            <div style="min-width:0;flex:1 1 300px;">
+              <h2>Kho Tài khoản, Nhóm gia đình &amp; 2FA</h2>
+              <span class="panel-meta" id="accTableMeta">0 TK · Đồng bộ 1 chiều sang tab KhoTaiKhoan</span>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="acc-head-actions">
               <button type="button" class="btn primary" id="btnOpenAccountModal">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
-                <span>Thêm tài khoản</span>
+                <span>Thêm TK</span>
               </button>
               <button type="button" class="btn accent-outline" id="btnAccRetrieveMachineData" title="Truy xuất &amp; tải lại toàn bộ tài khoản đã đăng nhập trước đó hoặc mới đăng nhập trên Chrome/Edge và kho dữ liệu trên máy">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                <span id="btnAccRetrieveMachineDataLabel">Truy xuất dữ liệu máy</span>
+                <span id="btnAccRetrieveMachineDataLabel">Truy xuất máy</span>
               </button>
               <button type="button" class="btn" id="btnSyncFamPackagesAll" title="Quét lại Hồ sơ Chrome &amp; Edge, Sổ đơn hàng &amp; dữ liệu gói để cập nhật Hồ sơ, Gmail, Passkey và Thành viên gia đình">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-                <span>Đồng bộ Hồ sơ, Gmail &amp; Gói</span>
+                <span>Đồng bộ đơn</span>
               </button>
               <button type="button" class="btn" id="btnAuditAccountsHealth" title="Kiểm tra 2FA Base32, mật khẩu, tên gói và chuẩn hóa hạn sử dụng toàn bộ kho">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-                <span>Kiểm tra TK &amp; 2FA</span>
+                <span>Kiểm tra 2FA</span>
               </button>
               <button type="button" class="btn accent-outline" id="btnPushAccountsToSheet">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                <span>Đẩy Kho TK lên Sheet</span>
+                <span>Đẩy lên Sheet</span>
               </button>
               <button type="button" class="btn" id="btnExportAccounts" title="Xuất toàn bộ kho tài khoản ra file JSON để sao lưu">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                <span>Xuất Backup (.json)</span>
+                <span>Xuất JSON</span>
               </button>
               <button type="button" class="btn" id="btnImportAccounts" title="Nhập lại từ file JSON backup đã xuất">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-                <span>Nhập Backup</span>
+                <span>Nhập JSON</span>
               </button>
               <input type="file" id="importAccountsFileInput" accept=".json,application/json" hidden />
             </div>
@@ -4193,7 +4391,7 @@
           </div>
 
           <div class="table-toolbar">
-            <div class="toolbar-left" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="toolbar-left">
               <select id="accServiceSelect" class="select-control" aria-label="Lọc theo dịch vụ">
                 <option value="all">Tất cả dịch vụ (0)</option>
               </select>
@@ -4201,7 +4399,7 @@
                 <option value="all">Tất cả hạng TK</option>
               </select>
               <select id="accSecurityFilterSelect" class="select-control" aria-label="Lọc theo Hồ sơ và Xác minh">
-                <option value="all">Tất cả Hồ sơ &amp; Xác minh</option>
+                <option value="all">Tất cả Hồ sơ / XM</option>
                 <option value="hasProfile">Đã đồng bộ Hồ sơ</option>
                 <option value="noProfile">Chưa gắn Hồ sơ</option>
                 <option value="hasPasskey">Đã có Passkey</option>
@@ -4210,17 +4408,19 @@
                 <option value="missingVerify">Thiếu SĐT &amp; Email XM</option>
               </select>
               <select id="accSortSelect" class="select-control" aria-label="Sắp xếp kho tài khoản">
-                <option value="updatedDesc">Thứ tự: Mới cập nhật nhất</option>
+                <option value="updatedDesc">Sắp xếp: Mới cập nhật</option>
                 <option value="expSoon">Hạn dùng: Gần hết hạn nhất</option>
                 <option value="actDesc">Kích hoạt: Mới nhất trước</option>
                 <option value="oldest">Thứ tự: Cũ nhất trước</option>
                 <option value="serviceAsc">Dịch vụ: A → Z</option>
                 <option value="userAsc">Tài khoản: A → Z</option>
               </select>
+            </div>
+            <div class="toolbar-right">
               <div class="vis-toggle-group" title="Bật/tắt hiển thị Mật khẩu &amp; 2FA và đặt trạng thái mặc định khi mở Web">
                 <button type="button" class="vis-toggle-btn" id="btnToggleRevealAllAcc">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:14px;height:14px;stroke-width:2;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                  <span id="btnToggleRevealAllAccLabel">MK &amp; 2FA: ĐANG ẨN</span>
+                  <span id="btnToggleRevealAllAccLabel">MK &amp; 2FA: ẨN</span>
                 </button>
                 <button type="button" class="vis-default-btn" id="btnSetDefaultRevealAcc" title="Lưu trạng thái mặc định khi mở kho">Mặc định: Ẩn</button>
               </div>
@@ -4229,7 +4429,6 @@
                 <button type="button" class="vis-default-btn" id="btnSetDefaultPkgExpiry" title="Lưu mặc định hiển thị Gói &amp; Hạn">Mặc định: Hiện</button>
               </div>
             </div>
-            <span class="panel-meta">Tạo mã OTP 6 số trực tiếp · Cài được mặc định Ẩn/Hiện MK, 2FA, Gói &amp; Hạn · Bấm dòng để xem/sửa</span>
           </div>
 
           <div class="table-container">
@@ -4250,12 +4449,12 @@
                   <th class="c-center">STT</th>
                   <th>Dịch vụ &amp; Hạng</th>
                   <th>Hồ sơ &amp; Gmail</th>
-                  <th>Mật khẩu &amp; Passkey</th>
-                  <th>2FA &amp; Mã OTP 6 số</th>
-                  <th>SĐT &amp; Email xác minh</th>
-                  <th class="acc-col-time">Kích hoạt &amp; Thời hạn</th>
+                  <th>MK &amp; Passkey</th>
+                  <th>2FA &amp; OTP 6 số</th>
+                  <th>SĐT &amp; Email XM</th>
+                  <th class="acc-col-time">Kích hoạt &amp; Hạn</th>
                   <th>Nhóm gia đình</th>
-                  <th class="num" style="padding-right:14px;">Thao tác</th>
+                  <th class="c-center">Thao tác</th>
                 </tr>
               </thead>
               <tbody id="accountsBody"></tbody>
@@ -10424,7 +10623,8 @@
     let currentChartMode = 'orders';
     let selectedChartBucketKey = null;
     let lastRenderedBuckets = [];
-    let currentWorkspaceView = localStorage.getItem('qlbh_workspace_view') || 'overview';
+    const initialUrlParams = new URLSearchParams(window.location.search);
+    let currentWorkspaceView = initialUrlParams.get('view') || localStorage.getItem('qlbh_workspace_view') || 'overview';
     let jumpQuery = '';
     let activeOrderJumpRow = null;
     let lastOrderMatches = [];
@@ -10874,10 +11074,12 @@
       const titleH1 = document.querySelector('.title-row h1');
       const btnSyncUpcoming = document.getElementById('btnSyncUpcoming');
       const btnSyncAllUnsynced = document.getElementById('btnSyncAllUnsynced');
+      const btnOpenRefundCalc = document.getElementById('btnOpenRefundCalc');
       const btnToggleComposer = document.getElementById('btnToggleComposer');
       const btnTopNewAccount = document.getElementById('btnTopNewAccount');
       const btnTopNewRefund = document.getElementById('btnTopNewRefund');
       const searchInputEl = document.getElementById('searchInput');
+      const findingLineEl = document.getElementById('findingLine');
 
       const isAccountsView = viewName === 'accounts';
       const isRefundsView = viewName === 'refunds';
@@ -10885,9 +11087,13 @@
       const hideOrderBtns = isAccountsView || isRefundsView;
       if (btnSyncUpcoming) btnSyncUpcoming.style.display = hideOrderBtns ? 'none' : '';
       if (btnSyncAllUnsynced) btnSyncAllUnsynced.style.display = hideOrderBtns ? 'none' : '';
+      if (btnOpenRefundCalc) btnOpenRefundCalc.style.display = isAccountsView ? 'none' : '';
       if (btnToggleComposer) btnToggleComposer.style.display = hideOrderBtns ? 'none' : '';
-      if (btnTopNewAccount) btnTopNewAccount.style.display = isAccountsView ? '' : 'none';
+      if (btnTopNewAccount) btnTopNewAccount.style.display = 'none';
       if (btnTopNewRefund) btnTopNewRefund.style.display = isRefundsView ? '' : 'none';
+      if (findingLineEl && isAccountsView) {
+        findingLineEl.textContent = 'Quản lý tập trung tài khoản, nhóm gia đình, mật khẩu, Passkey & mã OTP 2FA 6 số';
+      }
       if (searchInputEl) {
         searchInputEl.placeholder = isAccountsView
           ? 'Điền mail, dịch vụ, hạng, thành viên gia đình để nhảy tới ô...'
@@ -15624,28 +15830,67 @@
       const out = [];
       const emailInParensRe = /\(([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\)/;
       const emailPlainRe = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/;
+
+      const expanded = [];
       for (const raw of lines || []) {
         const line = String(raw || '').trim();
         if (!line) continue;
-        const isOwnerLine = /^Chủ nhóm\s*:/i.test(line);
+        const fellowMatch = line.match(/^Thành\s*viên\s*cùng\s*nhóm\s*:\s*(.+)$/i);
+        if (fellowMatch) {
+          for (const seg of fellowMatch[1].split(/\s+·\s+/)) {
+            const clean = seg.trim();
+            if (clean) expanded.push(clean);
+          }
+          continue;
+        }
+        expanded.push(line);
+      }
+
+      for (const line of expanded) {
+        const isOwnerLine = /^Chủ\s*nhóm\s*:/i.test(line);
         if (isOwnerLine) {
           const om = line.match(emailPlainRe);
           if (om) {
             const ownerKey = om[1].toLowerCase();
+            let nextLine = line;
+            if (byEmailIdx.has(ownerKey)) {
+              const prevIdx = byEmailIdx.get(ownerKey);
+              const prevLine = out[prevIdx] || '';
+              const prevPm = prevLine.match(/^(.*?)\s*\(([^()]*@[^()]*)\)/);
+              const prevName = prevPm ? prevPm[1].trim() : '';
+              if (prevName && !nextLine.includes('(')) {
+                nextLine = `Chủ nhóm: ${om[1]} (${prevName})`;
+              }
+              out[prevIdx] = null;
+              byEmailIdx.delete(ownerKey);
+            }
             if (byOwnerEmailIdx.has(ownerKey)) {
               const idx = byOwnerEmailIdx.get(ownerKey);
-              if (line.length > out[idx].length) out[idx] = line;
+              if (nextLine.length > out[idx].length) out[idx] = nextLine;
               continue;
             }
             byOwnerEmailIdx.set(ownerKey, out.length);
-            out.push(line);
+            out.push(nextLine);
             continue;
           }
         }
-        const isFellowLine = /^Thành viên cùng nhóm\s*:/i.test(line);
-        const m = !isOwnerLine && !isFellowLine ? line.match(emailInParensRe) : null;
+        const m = !isOwnerLine ? line.match(emailInParensRe) : null;
         if (m) {
           const emailKey = m[1].toLowerCase();
+          if (byOwnerEmailIdx.has(emailKey)) {
+            const ownerIdx = byOwnerEmailIdx.get(emailKey);
+            const curOwner = out[ownerIdx] || '';
+            if (!curOwner.includes('(')) {
+              const nameBefore = line.slice(0, m.index).trim();
+              if (nameBefore) {
+                const ownerEmailMatch = curOwner.match(emailPlainRe);
+                if (ownerEmailMatch) {
+                  out[ownerIdx] = `Chủ nhóm: ${ownerEmailMatch[1]} (${nameBefore})`;
+                }
+              }
+            }
+            continue;
+          }
           if (byEmailIdx.has(emailKey)) {
             const idx = byEmailIdx.get(emailKey);
             if (line.length > out[idx].length) out[idx] = line;
@@ -15661,7 +15906,7 @@
           out.push(line);
         }
       }
-      return out;
+      return out.filter(Boolean);
     }
     const VERIFIED_ULTRA_EMAILS = new Set([
       'badaoqn136@gmail.com',
@@ -15693,7 +15938,7 @@
       {"id":"acc_chatgpt_alexawagner1291_hihicute_com","profile":"Profile 84 · Trâm","service":"ChatGPT","tier":"","username":"alexawagner1291@hihicute.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_chatgpt_andrasgormont2101_outlook_com","profile":"Profile 163 · Duc Thinh","service":"ChatGPT","tier":"","username":"andrasgormont2101@outlook.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_office_anhbau1080_gmail_com","profile":"","service":"Office","tier":"Microsoft 365","username":"anhbau1080@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-09-25","duration":"12","expiresAt":"2027-09-25","familyMembers":"anh báu (anhbau1080@gmail.com)","note":"Khách lẻ · Đơn #110","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_anhngocnguyntr4_gmail_com","profile":"Profile 129 · Ngọc Ánh","service":"Google / Gmail + Office","tier":"Tài khoản Gmail","username":"anhngocnguyntr4@gmail.com","passkey":"","phone":"0799071208","recoveryEmail":"khuephan31@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn153@gmail.com (huỳnh chí)\nThành viên cùng nhóm: huỳnh chí (badaoqn141@gmail.com) · Phước Bình Trường THCS (nguyenthcspb@gmail.com) · pham thanh Huyen (huyentoangl2@gmail.com) · Nguyen Trung Kien (nguyentrungkien77@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_anhngocnguyntr4_gmail_com","profile":"Profile 129 · Ngọc Ánh","service":"Google / Gmail + Office","tier":"Tài khoản Gmail","username":"anhngocnguyntr4@gmail.com","passkey":"","phone":"0799071208","recoveryEmail":"khuephan31@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn153@gmail.com (huỳnh chí)\nhuỳnh chí (badaoqn141@gmail.com)\nPhước Bình Trường THCS (nguyenthcspb@gmail.com)\npham thanh Huyen (huyentoangl2@gmail.com)\nNguyen Trung Kien (nguyentrungkien77@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_anvuvanha_gmail_com","profile":"Profile 66 · An","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"anvuvanha@gmail.com","passkey":"Đã bật Passkey (Chrome Enclave)","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_netflix_atlastnetflixsp_v3250_gmail_com","profile":"Profile 100 · Nguyễn","service":"Netflix","tier":"","username":"atlastnetflixsp+v3250@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_ayevehulo13_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro","username":"ayevehulo13@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Pro","updatedAt":"2026-12-08"},
@@ -15704,12 +15949,12 @@
       {"id":"acc_gemini_badaoqn134_gmail_com","profile":"Profile 107 · Chí Thanh","service":"Google / Gmail","tier":"Google AI Pro (Family)","username":"badaoqn134@gmail.com","passkey":"","phone":"","recoveryEmail":"thuytoanclc@gmail.com","activatedAt":"2026-05-14","duration":"12","expiresAt":"2027-05-14","familyMembers":"Hằng Lê Thị (lethihanghung1979@gmail.com)\nthi thuy hoang (hoangthithuy47atoan@gmail.com)\nMinh Hoàng Lê Trần (workminhhoang@gmail.com)\nNghĩa Hoàng Trọng (nghiahoangbts@gmail.com)\nNguyễn Nam Hoàng (namhoang26072000@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn135_gmail_com","profile":"Profile 89 · huỳnh chí | Default · Cá nhân 1 | Profile 70 · Lê Thị Thanh Quý | Edge Default · Profile 1","service":"Google / Gmail + ChatGPT + Office","tier":"Google AI Pro (Family)","username":"badaoqn135@gmail.com","passkey":"","phone":"0905957716","recoveryEmail":"Hoang319319@gmail.com","activatedAt":"2026-06-17","duration":"12","expiresAt":"2027-06-17","familyMembers":"Thái Hoàng (hoangdt319319@gmail.com)\nLam Thanh Vu (lamthanhvu1984@gmail.com)\nĐăng Hoàng Đỗ (colossiansdo@gmail.com)\nMinh Đức (toanthayduc55555@gmail.com)\nThu Hoài (phanhh0311@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn136_gmail_com","profile":"Profile 119 · huỳnh chí | Default · Cá nhân 1 | Profile 77 · Huyen | Edge Default · Profile 1","service":"Google / Gmail + Mathpix + Office + ChatGPT","tier":"Google AI Ultra (Family)","username":"badaoqn136@gmail.com","passkey":"","phone":"0905957716","recoveryEmail":"","activatedAt":"2026-06-17","duration":"12","expiresAt":"2027-06-17","familyMembers":"Nguyễn Quyết Thắng (nqthangthptchiemhoa@gmail.com)\nTrần Huế (tranhuenamdinhvb11@gmail.com)\nPanna Lotus (huuthomedic@gmail.com)\nThảo Nguyễn (bichthao013310392@gmail.com)\nNguyễn Tuấn (tuantoan24@gmail.com)\nMinh Nga\nPhong Trần\nLê Trần Quỳnh Anh\nLê Toàn\nNguyễn Văn Tinh\nToan Nguyen\nNghiêm Phương Thảo\nThầy Thế Toán","note":"Cockpit Ultra / 20TB · Chrome Profile | Đồng bộ từ Sổ đơn hàng","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_badaoqn137_gmail_com","profile":"Profile 27 · huỳnh chí | Default · Cá nhân 1 | Edge Default · Profile 1","service":"Google / Gmail + Mathpix + Office","tier":"Google AI Ultra (Family)","username":"badaoqn137@gmail.com","passkey":"","phone":"0905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Tung Nguyen (kyonishino1@gmail.com)\nReed Samuel (kelvori246@gmail.com)\nTùng Đoàn (duyytunggp@gmail.com)\nChủ nhóm: badaoqn140@gmail.com\nhuỳnh chí (badaoqn140@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_badaoqn137_gmail_com","profile":"Profile 27 · huỳnh chí | Default · Cá nhân 1 | Edge Default · Profile 1","service":"Google / Gmail + Mathpix + Office","tier":"Google AI Ultra (Family)","username":"badaoqn137@gmail.com","passkey":"","phone":"0905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Tung Nguyen (kyonishino1@gmail.com)\nReed Samuel (kelvori246@gmail.com)\nTùng Đoàn (duyytunggp@gmail.com)\nChủ nhóm: badaoqn140@gmail.com (huỳnh chí)","note":"Cockpit Ultra / 20TB · Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn138_gmail_com","profile":"Profile 117 · huỳnh chí","service":"Google / Gmail","tier":"Google AI Ultra (Family)","username":"badaoqn138@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-05-14","duration":"12","expiresAt":"2027-05-14","familyMembers":"Trương Công Việt (viettoantaynguyen@gmail.com)\nHưng vũ (vuhung20101995@gmail.com)\nThiem tran luong (tranluongthiem@gmail.com)\nNguyễn Long (nguyenlong.math97@gmail.com)\nHảo Lại Thị (laihaodhsptn@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn139_gmail_com","profile":"Profile 114 · huỳnh chí","service":"Google / Gmail","tier":"Google AI Pro (Family)","username":"badaoqn139@gmail.com","passkey":"","phone":"","recoveryEmail":"diepkhanhlinh19112000@gmail.com","activatedAt":"2026-03-18","duration":"12","expiresAt":"2027-04-06","familyMembers":"Toan GiaovienToan (toangiaovientoan@gmail.com)\nNguyên An Nguyễn (nguyenanne1998@gmail.com)\nĐặng Thanh Tùng (dttung.gv81@gmail.com)\nHuỳnh Giáp (Vuhuyen270693@gmail.com)\nHuỳnh Giáp (longthanhwelcome@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_badaoqn140_gmail_com","profile":"Profile 121 · huỳnh chí | Default · Cá nhân 1","service":"Google / Gmail","tier":"Google AI Pro (Family)","username":"badaoqn140@gmail.com","passkey":"","phone":"0905957716","recoveryEmail":"pennydiring20071996tuwbz@outlook.com","activatedAt":"2026-07-17","duration":"18","expiresAt":"2028-01-17","familyMembers":"Huỳnh Văn Dụng (huynhvandungdakpo@gmail.com)\nDũng Nguyễn (thanhdungnguyen102019@gmail.com)\nthầy Lai LQĐ (thanhlai282@gmail.com)\nDương Cao Quốc Huy (msi.official.vn@gmail.com)\nhuỳnh chí (badaoqn137@gmail.com)\nChủ nhóm: badaoqn137@gmail.com","note":"Chrome Profile","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_badaoqn141_gmail_com","profile":"Profile 9 · huỳnh chí | Default · Cá nhân 1 | Edge Default · Profile 1","service":"Google / Gmail + Mathpix + ChatGPT","tier":"Google AI Pro","username":"badaoqn141@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"0905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn153@gmail.com (huỳnh chí)\nThành viên cùng nhóm: Phước Bình Trường THCS (nguyenthcspb@gmail.com) · Nguyễn Trần Ngọc Ánh (anhngocnguyntr4@gmail.com) · pham thanh Huyen (huyentoangl2@gmail.com) · Nguyen Trung Kien (nguyentrungkien77@gmail.com)\nhuỳnh chí (badaoqn153@gmail.com) (Quản lý)\nPhước Bình Trường THCS (nguyenthcspb@gmail.com)\nNguyễn Trần Ngọc Ánh (anhngocnguyntr4@gmail.com)\npham thanh Huyen (huyentoangl2@gmail.com)\nNguyen Trung Kien (nguyentrungkien77@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_badaoqn142_gmail_com","profile":"Profile 131 · huỳnh chí | Profile 92 · 0165 Nguyễn Trần Trung","service":"Google / Gmail + Netflix","tier":"Google AI Pro","username":"badaoqn142@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"0905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: doi9.pvchien@gmail.com (Phạm Văn Chiến)\nThành viên cùng nhóm: Khải Phan Văn (khaipv.sec@gmail.com) · Truong Tran Quoc (qtr2912207@gmail.com) · anh (anhn14090@gmail.com) · Kinh Code Tang (tangkinhcode@gmail.com)\nKhải Phan Văn (khaipv.sec@gmail.com)\nTruong Tran Quoc (qtr2912207@gmail.com)\nKinh Code Tang (tangkinhcode@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_badaoqn140_gmail_com","profile":"Profile 121 · huỳnh chí | Default · Cá nhân 1","service":"Google / Gmail","tier":"Google AI Pro (Family)","username":"badaoqn140@gmail.com","passkey":"","phone":"0905957716","recoveryEmail":"pennydiring20071996tuwbz@outlook.com","activatedAt":"2026-07-17","duration":"18","expiresAt":"2028-01-17","familyMembers":"Huỳnh Văn Dụng (huynhvandungdakpo@gmail.com)\nDũng Nguyễn (thanhdungnguyen102019@gmail.com)\nthầy Lai LQĐ (thanhlai282@gmail.com)\nDương Cao Quốc Huy (msi.official.vn@gmail.com)\nChủ nhóm: badaoqn137@gmail.com (huỳnh chí)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_badaoqn141_gmail_com","profile":"Profile 9 · huỳnh chí | Default · Cá nhân 1 | Edge Default · Profile 1","service":"Google / Gmail + Mathpix + ChatGPT","tier":"Google AI Pro","username":"badaoqn141@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"0905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn153@gmail.com (huỳnh chí)\nPhước Bình Trường THCS (nguyenthcspb@gmail.com)\nNguyễn Trần Ngọc Ánh (anhngocnguyntr4@gmail.com)\npham thanh Huyen (huyentoangl2@gmail.com)\nNguyen Trung Kien (nguyentrungkien77@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_badaoqn142_gmail_com","profile":"Profile 131 · huỳnh chí | Profile 92 · 0165 Nguyễn Trần Trung","service":"Google / Gmail + Netflix","tier":"Google AI Pro","username":"badaoqn142@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"0905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: doi9.pvchien@gmail.com (Phạm Văn Chiến)\nKhải Phan Văn (khaipv.sec@gmail.com)\nTruong Tran Quoc (qtr2912207@gmail.com)\nanh (anhn14090@gmail.com)\nKinh Code Tang (tangkinhcode@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn143_gmail_com","profile":"Profile 11 · huỳnh chí | Profile 51 · huỳnh chí | Default · Cá nhân 1 | Profile 14 · Châu | Profile 20 · Châu | Profile 70 · Lê Thị Thanh Quý | Profile 92 · 0165 Nguyễn Trần Trung | Edge Default · Profile 1","service":"Google / Gmail + Netflix","tier":"Google AI Ultra (Family)","username":"badaoqn143@gmail.com","passkey":"Đã bật Passkey (Chrome Enclave)","phone":"","recoveryEmail":"","activatedAt":"2026-04-09","duration":"12","expiresAt":"2027-04-15","familyMembers":"Trần Gia Chuân (giachuan85@gmail.com)\nNguyễn Thế Anh (nguyentheanh2062002@gmail.com)\nvũ khê (khethanhvu2016htk@gmail.com)\nLoan Trương (truongloan5896@gmail.com)\nDung Nguyễn Võ Thuỳ (nvtdung2003@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn145_gmail_com","profile":"Profile 38 · huỳnh chí","service":"Google / Gmail","tier":"Google AI Pro (Family)","username":"badaoqn145@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"+84905957716","recoveryEmail":"tphanthu21@gmail.com","activatedAt":"2026-10-24","duration":"12","expiresAt":"2027-10-25","familyMembers":"Nguyễn Thành (icloudkb@gmail.com)\nHà Như Thùy (hanhuthuyk37@gmail.com)\nLê Thủy Tiên (lethuytienlqdsinh@gmail.com)\nKatơr Thị Na (katorthina2004@gmail.com)\nnguyendinh tam (tammath11@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn146_gmail_com","profile":"Profile 54 · huỳnh chí | Default · Cá nhân 1 | Profile 156 · Hùng | Edge Default · Profile 1","service":"Google / Gmail + Spotify","tier":"Google AI Pro (Family)","username":"badaoqn146@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"0905957716","recoveryEmail":"","activatedAt":"2026-07-10","duration":"12","expiresAt":"2027-07-10","familyMembers":"Hoàng Xuân Phượng (Hoangphuong0263@gmail.com)\nNguyễn Hữu Tâm (mathqn@gmail.com)\nĐặng Thị Tuyết Trinh (dangthituyettrinhva@gmail.com)\nLộc minh (tienminhbgln@gmail.com)\nThao Huong (huongthao.sptoan@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
@@ -15733,19 +15978,19 @@
       {"id":"acc_gemini_badaoqn262_gmail_com","profile":"Profile 49 · Chí Huỳnh","service":"Google / Gmail","tier":"Google AI Pro","username":"badaoqn262@gmail.com","passkey":"Đã bật Passkey (Chrome Enclave)","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn263_gmail_com","profile":"Profile 61 · Thanh Chí","service":"Google / Gmail","tier":"Google AI Pro (Family)","username":"badaoqn263@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"","recoveryEmail":"","activatedAt":"2026-08-23","duration":"18","expiresAt":"2028-02-23","familyMembers":"Minh Lý (kendangyeu2704@gmail.com)\nĐào Thị Tuyết (tuyetdao1@gmail.com)\nDương Đức (tuaneee444@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn264_gmail_com","profile":"Profile 71 · Chí Huỳnh","service":"Google / Gmail","tier":"Google AI Pro (Family)","username":"badaoqn264@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"0905957716","recoveryEmail":"ngochalien@gmail.com","activatedAt":"2026-07-26","duration":"18","expiresAt":"2028-01-26","familyMembers":"Dư Thúy Uyên (duthuyuyen09@gmail.com)\nHương Nguyễn (nguyenhuong21022006@gmail.com)\nĐào Tuấn Đạt (datphys@gmail.com)\nCNCT - Nguyễn Thị Vân Anh (vananh.ng1612@gmail.com)\n0165_Nguyễn Trần Trung Kiên (trungkienjr1508@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_badaoqn265_gmail_com","profile":"Profile 75 · Thanh Chí Huỳnh","service":"Google / Gmail","tier":"Google AI Pro","username":"badaoqn265@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: hackgametop1vnok@gmail.com (ff hack)\nThành viên cùng nhóm: Minh Trần (minh789751@gmail.com) · Tran Dinh Hung (hung1504@gmail.com)\nff hack (hackgametop1vnok@gmail.com) (Quản lý)\nMinh Trần (minh789751@gmail.com)\nTran Dinh Hung (hung1504@gmail.com)\nThanh Thanh (badaoqn257@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_badaoqn265_gmail_com","profile":"Profile 75 · Thanh Chí Huỳnh","service":"Google / Gmail","tier":"Google AI Pro","username":"badaoqn265@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: hackgametop1vnok@gmail.com (ff hack)\nMinh Trần (minh789751@gmail.com)\nTran Dinh Hung (hung1504@gmail.com)\nThanh Thanh (badaoqn257@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn268_gmail_com","profile":"Profile 91 · Chí Huỳnh","service":"Google / Gmail","tier":"Google AI Pro","username":"badaoqn268@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_badaoqn270_gmail_com","profile":"Profile 159 · Thanh Chí Huỳnh | Edge Default · Profile 1","service":"Google / Gmail","tier":"Google AI Ultra","username":"badaoqn270@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"","recoveryEmail":"chithanhhuynh11@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: phunbui964@gmail.com (bui phun)\nThành viên cùng nhóm: TVS90 Phụ Kiện Xe (haphivu291290@gmail.com) · Blevins Jeanne (jeanneblevins456321@gmail.com) · leon leon (banlinhcuocdoi79@gmail.com)\nphun bui (phunbui964@gmail.com) (Quản lý)\nPhụ Kiện Xe TVS90 (haphivu291290@gmail.com)\nJeanne Blevins (jeanneblevins456321@gmail.com)\nleon leon (banlinhcuocdoi79@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_badaoqn270_gmail_com","profile":"Profile 159 · Thanh Chí Huỳnh | Edge Default · Profile 1","service":"Google / Gmail","tier":"Google AI Ultra","username":"badaoqn270@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"","recoveryEmail":"chithanhhuynh11@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: phunbui964@gmail.com (bui phun)\nTVS90 Phụ Kiện Xe (haphivu291290@gmail.com)\nBlevins Jeanne (jeanneblevins456321@gmail.com)\nleon leon (banlinhcuocdoi79@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn271_gmail_com","profile":"Profile 175 · Thanh Chí Huỳnh","service":"Google / Gmail","tier":"Google AI Ultra (Family)","username":"badaoqn271@gmail.com","passkey":"","phone":"+84905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Lê Anh Tuấn (anhtuanqn840@gmail.com)\nMinh Toàn Triệu (tmtoan.dhnh@gmail.com)\ndũng nguyễn (kimdung291984@gmail.com)\nle duong (2026duongle@gmail.com)\nOrsted GD (gdorsted@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn272_gmail_com","profile":"Profile 177 · Thanh Chí Huỳnh","service":"Google / Gmail","tier":"Google AI Ultra (Family)","username":"badaoqn272@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"+84905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Trần Hùng (tranhunghn1sp2@gmail.com)\ntuyết trinh đặng (dangthituyettrinhva@gmail.com)\nTrung Nguyễn Tuấn (trungamser@gmail.com)\ngiang nguyen (vangiang608179@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_badaoqn273_gmail_com","profile":"Profile 179 · Thanh Chí Huỳnh | Edge Default · Profile 1","service":"Google / Gmail","tier":"Google AI Ultra","username":"badaoqn273@gmail.com","passkey":"","phone":"+84528337899","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: phamgia86998@gmail.com (linhkimphu thiyphuy)\nThành viên cùng nhóm: Ky Nong (nongvankydx1@gmail.com) · حسن محمد (hm01032024210@gmail.com) · Nguyen Phuong (khanhann16092021@gmail.com)\nlinhkimphu thiyphuy (phamgia86998@gmail.com) (Quản lý)\nKy Nong (nongvankydx1@gmail.com)\nحسن محمد (hm01032024210@gmail.com)\nNguyen Phuong (khanhann16092021@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_badaoqn273_gmail_com","profile":"Profile 179 · Thanh Chí Huỳnh | Edge Default · Profile 1","service":"Google / Gmail","tier":"Google AI Ultra","username":"badaoqn273@gmail.com","passkey":"","phone":"+84528337899","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: phamgia86998@gmail.com (linhkimphu thiyphuy)\nKy Nong (nongvankydx1@gmail.com)\nحسن محمد (hm01032024210@gmail.com)\nNguyen Phuong (khanhann16092021@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn274_gmail_com","profile":"Profile 184 · Thanh Chí Huỳnh | Edge Default · Profile 1","service":"Google / Gmail","tier":"Google AI Ultra","username":"badaoqn274@gmail.com","passkey":"","phone":"+84905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Ultra / 20TB · Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn275_gmail_com","profile":"Profile 186 · Thanh Nguyen | Edge Default · Profile 1","service":"Google / Gmail","tier":"Google AI Ultra","username":"badaoqn275@gmail.com","passkey":"","phone":"+84905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Cockpit Ultra / 20TB · Chrome Profile","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_badaoqn276_gmail_com","profile":"Profile 189 · nguyen thanh | Edge Default · Profile 1","service":"Google / Gmail","tier":"Google AI Ultra","username":"badaoqn276@gmail.com","passkey":"","phone":"+84905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: mrrusssiuuuuu@gmail.com (Marko Rusei)\nThành viên cùng nhóm: Bo Jack (jack4tr9@gmail.com) · cadoff cortez (cortezcadoffkvc66@gmail.com)\nMarko Rusei (mrrusssiuuuuu@gmail.com) (Quản lý)\nBo Jack (jack4tr9@gmail.com)\ncadoff cortez (cortezcadoffkvc66@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_badaoqn276_gmail_com","profile":"Profile 189 · nguyen thanh | Edge Default · Profile 1","service":"Google / Gmail","tier":"Google AI Ultra","username":"badaoqn276@gmail.com","passkey":"","phone":"+84905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: mrrusssiuuuuu@gmail.com (Marko Rusei)\nBo Jack (jack4tr9@gmail.com)\ncadoff cortez (cortezcadoffkvc66@gmail.com)","note":"Cockpit Ultra / 20TB · Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_badaoqn277_gmail_com","profile":"Profile 194 · Thanh Thanh","service":"Google / Gmail","tier":"Google AI Pro (Family)","username":"badaoqn277@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Huy Huỳnh Đỗ Bảo (henikennvkd@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_badaoqn278_gmail_com","profile":"Profile 195 · Nguyen Thanh | Edge Default · Profile 1","service":"Google / Gmail","tier":"Google AI Pro","username":"badaoqn278@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: tankoerena@gmail.com (Erena Tanko)\nThành viên cùng nhóm: Hai Le Hoang (yomispectre@gmail.com) · Trần Thị Chinh (tranchinh1511@gmail.com) · Phan Huy Tú (phanhuytuai@gmail.com) · Thuy An le (thuyanle7890@gmail.com)\nTanko Erena (tankoerena@gmail.com) (Quản lý)\nLe Hoang Hai (yomispectre@gmail.com)\nChinh Trần Thị (tranchinh1511@gmail.com)\nHuy Tú Phan (phanhuytuai@gmail.com)\nAn le Thuy (thuyanle7890@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_badaoqn278_gmail_com","profile":"Profile 195 · Nguyen Thanh | Edge Default · Profile 1","service":"Google / Gmail","tier":"Google AI Pro","username":"badaoqn278@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: tankoerena@gmail.com (Erena Tanko)\nHai Le Hoang (yomispectre@gmail.com)\nTrần Thị Chinh (tranchinh1511@gmail.com)\nPhan Huy Tú (phanhuytuai@gmail.com)\nThuy An le (thuyanle7890@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_office_bakiyaasify_hotmail_com","profile":"Edge Default · Profile 1","service":"Office","tier":"","username":"bakiyaasify@hotmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Edge","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_bapbichthuy2407_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro","username":"bapbichthuy2407@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-10-12","duration":"18","expiresAt":"2028-04-12","familyMembers":"Chủ nhóm: badaoqn148@gmail.com (chí huỳnh)\nThành viên cùng nhóm: miju bích (lebich.math.hnue@gmail.com) · Trieu Minh Toan (trieu.minhtoan@gmail.com) · NGUYỄN LĨNH (vanlinhvcc@gmail.com) · ANH MAI (maianhtth2404@gmail.com)","note":"Khách lẻ · Đơn #132","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_bapbichthuy2407_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro","username":"bapbichthuy2407@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-10-12","duration":"18","expiresAt":"2028-04-12","familyMembers":"Chủ nhóm: badaoqn148@gmail.com (chí huỳnh)\nmiju bích (lebich.math.hnue@gmail.com)\nTrieu Minh Toan (trieu.minhtoan@gmail.com)\nNGUYỄN LĨNH (vanlinhvcc@gmail.com)\nANH MAI (maianhtth2404@gmail.com)","note":"Khách lẻ · Đơn #132","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_beba04102002_gmail_com","profile":"Profile 130 · Anh Thư","service":"Google / Gmail + ChatGPT","tier":"Tài khoản Gmail","username":"beba04102002@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_chatgpt_benjamin8wunbm_hotmail_com","profile":"Profile 163 · Duc Thinh","service":"ChatGPT","tier":"","username":"benjamin8wunbm@hotmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_gmail_besttoan79_gmail_com","profile":"Profile 140 · Tử Công","service":"Google / Gmail","tier":"Free","username":"besttoan79@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
@@ -15790,7 +16035,7 @@
       {"id":"acc_gmail_dphucthcsbson_gmail_com","profile":"Profile 138 · Phúc","service":"Google / Gmail","tier":"Free","username":"dphucthcsbson@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_office_duanphapluat27_skype_thuvienphapluat_net","profile":"Profile 126 · Khánh Linh","service":"Office","tier":"","username":"duanphapluat27.skype@thuvienphapluat.net","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_office_ductt_hoangmaistarschool_edu_vn","profile":"Profile 43 · Thanh Thanh","service":"Office","tier":"","username":"ductt@hoangmaistarschool.edu.vn","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
-      {"id":"acc_gmail_ductt111_gmail_com","profile":"Profile 10 · nezuko | Default · Cá nhân 1","service":"Google / Gmail","tier":"Free","username":"ductt111@gmail.com","passkey":"","phone":"0905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: hahahhehehhe05@gmail.com (SyrW T)\nThành viên cùng nhóm: Premium 송3 (01025717993a@gmail.com) · Khang Chi (chikhanglkc@gmail.com) · Premium 김3 (01025674302a@gmail.com) · Thắng Đỗ Việt (dovietthangdeptrai@gmail.com)\nSyrW T (hahahhehehhe05@gmail.com) (Quản lý)\nPremium 송3 (01025717993a@gmail.com)\nKhang Chi (chikhanglkc@gmail.com)\nPremium 김3 (01025674302a@gmail.com)\nThắng Đỗ Việt (dovietthangdeptrai@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gmail_ductt111_gmail_com","profile":"Profile 10 · nezuko | Default · Cá nhân 1","service":"Google / Gmail","tier":"Free","username":"ductt111@gmail.com","passkey":"","phone":"0905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: hahahhehehhe05@gmail.com (SyrW T)\nPremium 송3 (01025717993a@gmail.com)\nKhang Chi (chikhanglkc@gmail.com)\nPremium 김3 (01025674302a@gmail.com)\nThắng Đỗ Việt (dovietthangdeptrai@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_chatgpt_dungchuyen_gmail_com","profile":"Profile 124 · Phúc Toàn","service":"ChatGPT","tier":"","username":"dungchuyen@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_mathpix_duongquang_mt_gmail_com","profile":"Default · Cá nhân 1 | Edge Default · Profile 1","service":"Mathpix","tier":"","username":"duongquang.mt@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_office_elienykonam_hotmail_com","profile":"Default · Cá nhân 1 | Edge Default · Profile 1","service":"Office","tier":"","username":"elienykonam@hotmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
@@ -15801,7 +16046,7 @@
       {"id":"acc_chatgpt_finisterrascon00_outlook_com","profile":"Profile 163 · Duc Thinh","service":"ChatGPT","tier":"","username":"finisterrascon00@outlook.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_office_flamesong13_hotmail_com","profile":"Default · Cá nhân 1 | Edge Default · Profile 1","service":"Office","tier":"","username":"flamesong13@hotmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_fundorascatenato_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro (5TB)","username":"fundorascatenato@gmail.com","passkey":"","phone":"","recoveryEmail":"jokahanaoj@hotmail.com","activatedAt":"2026-11-17","duration":"12","expiresAt":"2027-11-17","familyMembers":"","note":"GG1 5TB AI Pro 12T - Edu US · Khôi phục: jokahanaoj@hotmail.com","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_gdorsted_gmail_com","profile":"Profile 176 · Orsted GD","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"gdorsted@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn271@gmail.com (Thanh Chí Huỳnh)\nThành viên cùng nhóm: Lê Anh Tuấn (anhtuanqn840@gmail.com) · Minh Toàn Triệu (tmtoan.dhnh@gmail.com) · dũng nguyễn (kimdung291984@gmail.com) · le duong (2026duongle@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_gdorsted_gmail_com","profile":"Profile 176 · Orsted GD","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"gdorsted@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn271@gmail.com (Thanh Chí Huỳnh)\nLê Anh Tuấn (anhtuanqn840@gmail.com)\nMinh Toàn Triệu (tmtoan.dhnh@gmail.com)\ndũng nguyễn (kimdung291984@gmail.com)\nle duong (2026duongle@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_capcut_gemsi80_ahihi15_tempdukviet_site","profile":"Default · Cá nhân 1 | Edge Default · Profile 1","service":"CapCut","tier":"","username":"gemsi80@ahihi15.tempdukviet.site","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_giahanphong1_gmail_com","profile":"Profile 13 · Gia Hân","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"giahanphong1@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gmail_giahanphong2_gmail_com","profile":"Profile 32 · Hân","service":"Google / Gmail","tier":"Free","username":"giahanphong2@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
@@ -15810,7 +16055,7 @@
       {"id":"acc_chatgpt_gpt2_love2k_onmicrosoft_com","profile":"Profile 4 · Thi","service":"ChatGPT","tier":"","username":"gpt2@love2k.onmicrosoft.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_chatgpt_gpt3062025_baret_pro","profile":"Profile 110 · gv toan vu thi hong thao","service":"ChatGPT","tier":"","username":"gpt3062025@baret.pro","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_chatgpt_gptvippro321_baret_pro","profile":"Edge Default · Profile 1","service":"ChatGPT","tier":"","username":"gptvippro321@baret.pro","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Edge","updatedAt":"2026-12-08"},
-      {"id":"acc_gmail_guitar_phanthiet_gmail_com","profile":"Profile 214 · Danh Acoustic","service":"Google / Gmail","tier":"Free","username":"guitar.phanthiet@gmail.com","passkey":"Đã bật Passkey (Chrome Enclave)","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: lebaly0010@gmail.com (0010 LBLy)\nThành viên cùng nhóm: Bích Hà Chu (dr.chu.bich.ha@gmail.com) · Đỗ Thùy Dung (dungdt1985@gmail.com)\n0010 LBLy (lebaly0010@gmail.com) (Quản lý)\nBích Hà Chu (dr.chu.bich.ha@gmail.com)\nĐỗ Thùy Dung (dungdt1985@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gmail_guitar_phanthiet_gmail_com","profile":"Profile 214 · Danh Acoustic","service":"Google / Gmail","tier":"Free","username":"guitar.phanthiet@gmail.com","passkey":"Đã bật Passkey (Chrome Enclave)","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: lebaly0010@gmail.com (0010 LBLy)\nBích Hà Chu (dr.chu.bich.ha@gmail.com)\nĐỗ Thùy Dung (dungdt1985@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_netflix_h1_gnote_icu","profile":"Profile 84 · Trâm","service":"Netflix","tier":"","username":"h1@gnote.icu","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_ha241975_gmail_com","profile":"Profile 34 · Nhu Ha","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"ha241975@gmail.com","passkey":"","phone":"079175020618","recoveryEmail":"ha.thcspbq9@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmail_hackgametop1vnok_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro (Family)","username":"hackgametop1vnok@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Thanh Chí Huỳnh (badaoqn265@gmail.com)\nMinh Trần (minh789751@gmail.com)\nTran Dinh Hung (hung1504@gmail.com)","note":"Chủ nhóm Family (ff hack · từ cache trình duyệt)","updatedAt":"2026-12-08"},
@@ -15848,7 +16093,7 @@
       {"id":"acc_netflix_kimberlydella8633_deptraivch_com","profile":"Profile 84 · Trâm","service":"Netflix","tier":"","username":"kimberlydella8633@deptraivch.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmail_kiophuong1_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro (Family)","username":"kiophuong1@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"HUYNH LINH (hvml.linh@gmail.com)\nNguyen Russ (russnguyen28@gmail.com)\nHuỳnh Ngọc Bích (hnbich96@gmail.com)\nShah Pratik (p.a.shah07282020@gmail.com)","note":"Chủ nhóm Family (Phương Kio · từ cache trình duyệt)","updatedAt":"2026-12-08"},
       {"id":"acc_chatgpt_komasvtheamy4oyv_hotmail_com","profile":"Profile 163 · Duc Thinh","service":"ChatGPT","tier":"","username":"komasvtheamy4oyv@hotmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_laihaodhsptn_gmail_com","profile":"Default · Cá nhân 1 | Edge Default · Profile 1","service":"Google / Gmail + Mathpix","tier":"Google AI Pro","username":"Laihaodhsptn@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-08-28","duration":"18","expiresAt":"2028-02-28","familyMembers":"Chủ nhóm: badaoqn138@gmail.com (huỳnh chí)\nThành viên cùng nhóm: hung vu (vuhung20101995@gmail.com) · Trương Công Việt (viettoantaynguyen@gmail.com) · Thiem tran luong (tranluongthiem@gmail.com) · Long Nguyễn (nguyenlong.math97@gmail.com)","note":"Khách lẻ · Đơn #76","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_laihaodhsptn_gmail_com","profile":"Default · Cá nhân 1 | Edge Default · Profile 1","service":"Google / Gmail + Mathpix","tier":"Google AI Pro","username":"Laihaodhsptn@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-08-28","duration":"18","expiresAt":"2028-02-28","familyMembers":"Chủ nhóm: badaoqn138@gmail.com (huỳnh chí)\nhung vu (vuhung20101995@gmail.com)\nTrương Công Việt (viettoantaynguyen@gmail.com)\nThiem tran luong (tranluongthiem@gmail.com)\nLong Nguyễn (nguyenlong.math97@gmail.com)","note":"Khách lẻ · Đơn #76","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_lambinh_work_gmail_com","profile":"Profile 5 · Lâm Bình","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"lambinh.work@gmail.com","passkey":"","phone":"+84972808426","recoveryEmail":"lambinh.study@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_lamhuuphuc0583_gmail_com","profile":"Profile 22 · phuc","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"lamhuuphuc0583@gmail.com","passkey":"","phone":"0909877890","recoveryEmail":"thaosuong_82@yahoo.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmail_langim88_gmail_com","profile":"Profile 18 · Kan","service":"Google / Gmail","tier":"","username":"langim88@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
@@ -15875,7 +16120,7 @@
       {"id":"acc_chatgpt_miyas_thehilltop_club","profile":"Default · Cá nhân 1 | Edge Default · Profile 1","service":"ChatGPT","tier":"","username":"miyas@thehilltop.club","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmail_mr_kanbi_yahoo_com_vn","profile":"Profile 18 · Kan","service":"Google / Gmail","tier":"","username":"mr.kanbi@yahoo.com.vn","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmail_mrrusssiuuuuu_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Ultra (Family)","username":"mrrusssiuuuuu@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"nguyen thanh (badaoqn276@gmail.com)\nBo Jack (jack4tr9@gmail.com)\ncadoff cortez (cortezcadoffkvc66@gmail.com)","note":"Chủ nhóm Family (Marko Rusei · từ cache trình duyệt)","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_msteduvn001_gmail_com","profile":"Profile 146 · Duc","service":"Google / Gmail + ChatGPT","tier":"Tài khoản Gmail","username":"msteduvn001@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn255@gmail.com (Thanh Thanh)\nThành viên cùng nhóm: thuy phamthihong (susucarot73@gmail.com) · Nhân Hoàng (nnhmgamer231008@gmail.com) · Kiet Vo Trung (trungkietvo79@gmail.com) · Thảo Hồ Đoàn Phương (bangnguyen153phuong@gmail.com)\nThanh Thanh (badaoqn255@gmail.com) (Quản lý)\nthuy phamthihong (susucarot73@gmail.com)\nNhân Hoàng (nnhmgamer231008@gmail.com)\nKiet Vo Trung (trungkietvo79@gmail.com)\nThảo Hồ Đoàn Phương (bangnguyen153phuong@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_msteduvn001_gmail_com","profile":"Profile 146 · Duc","service":"Google / Gmail + ChatGPT","tier":"Tài khoản Gmail","username":"msteduvn001@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn255@gmail.com (Thanh Thanh)\nthuy phamthihong (susucarot73@gmail.com)\nNhân Hoàng (nnhmgamer231008@gmail.com)\nKiet Vo Trung (trungkietvo79@gmail.com)\nThảo Hồ Đoàn Phương (bangnguyen153phuong@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_msteduvn002_gmail_com","profile":"Profile 145 · Duc Trab","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"msteduvn002@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_msteduvn005_gmail_com","profile":"Profile 185 · Duc","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"msteduvn005@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_nbnana98_gmail_com","profile":"Profile 76 · Naa","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"nbnana98@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
@@ -15893,7 +16138,7 @@
       {"id":"acc_gmail_nguyenthikhanhan_9a1_gmail_com","profile":"Profile 136 · An","service":"Google / Gmail","tier":"Free","username":"nguyenthikhanhan.9a1@gmail.com","passkey":"","phone":"0947110016","recoveryEmail":"avantuan78@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_nguyenthilananh0312_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro","username":"Nguyenthilananh0312@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"1","expiresAt":"","familyMembers":"Lan Anh Nguyễn (Nguyenthilananh0312@gmail.com)","note":"Khách lẻ · Đơn #51","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmail_nguyentrantrunghieu2308_gmail_com","profile":"Default · Cá nhân 1 | Edge Default · Profile 1","service":"Google / Gmail","tier":"","username":"Nguyentrantrunghieu2308@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_nguyentrungkien77_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro","username":"nguyentrungkien77@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-02-11","duration":"12","expiresAt":"2027-02-11","familyMembers":"Chủ nhóm: badaoqn153@gmail.com (huỳnh chí)\nThành viên cùng nhóm: huỳnh chí (badaoqn141@gmail.com) · Phước Bình Trường THCS (nguyenthcspb@gmail.com) · Nguyễn Trần Ngọc Ánh (anhngocnguyntr4@gmail.com) · pham thanh Huyen (huyentoangl2@gmail.com)","note":"Khách lẻ · Đơn #79","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_nguyentrungkien77_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro","username":"nguyentrungkien77@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-02-11","duration":"12","expiresAt":"2027-02-11","familyMembers":"Chủ nhóm: badaoqn153@gmail.com (huỳnh chí)\nhuỳnh chí (badaoqn141@gmail.com)\nPhước Bình Trường THCS (nguyenthcspb@gmail.com)\nNguyễn Trần Ngọc Ánh (anhngocnguyntr4@gmail.com)\npham thanh Huyen (huyentoangl2@gmail.com)","note":"Khách lẻ · Đơn #79","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmailnetflix_nguyentuantrung_c3minhkhai_hanoiedu_vn","profile":"Profile 197 · Trung","service":"Google / Gmail + Netflix","tier":"","username":"nguyentuantrung-c3minhkhai@hanoiedu.vn","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_office_nguyentuantrung_c2phudiena_onmicrosoft_com","profile":"Profile 197 · Trung","service":"Office","tier":"","username":"nguyentuantrung@c2phudiena.onmicrosoft.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_nhavuonfc_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Ultra","username":"nhavuonfc@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-10-15","duration":"6","expiresAt":"2027-04-15","familyMembers":"Duc sciteach (nhavuonfc@gmail.com)","note":"Gói Ultra theo đơn #128 | Khách lẻ · Đơn #128","updatedAt":"2026-12-08"},
@@ -15901,7 +16146,7 @@
       {"id":"acc_mathpix_nhommathpixthaychien_gmail_com","profile":"Default · Cá nhân 1 | Edge Default · Profile 1","service":"Mathpix","tier":"","username":"nhommathpixthaychien@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_nhuhawork11_gmail_com","profile":"Profile 35 · Nhu Ha","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"nhuhawork11@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_nobitashop06_gmail_com","profile":"Profile 150 · Chí Huỳnh Thanh","service":"Google / Gmail","tier":"Google AI Pro (Family)","username":"nobitashop06@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"","recoveryEmail":"badaoqn132@gmail.com","activatedAt":"2026-09-04","duration":"12","expiresAt":"2027-09-04","familyMembers":"Nguyen Giang (ngkhgiang130308@gmail.com)\nPhương Thảo (tmy02809@gmail.com)\nNguyệt Duệ Hoàng (nguyetdueh@gmail.com)\nMai Phan (phancammai@gmail.com)\nDương Dư Thùy (duthuyduong98@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
-      {"id":"acc_gmail_ntpho_htk_gmail_com","profile":"Profile 209 · thanh pho nguyễn","service":"Google / Gmail","tier":"Free","username":"ntpho.htk@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn151@gmail.com (huỳnh chí)\nThành viên cùng nhóm: Khánh Huyền (nguyenthuhuyen700@gmail.com) · Thành Đạt Phạm (phamthanhdatk7cltv@gmail.com) · Chi Bùi Thị Hạnh (nhokkonhobui@gmail.com)\nhuỳnh chí (badaoqn151@gmail.com) (Quản lý)\nKhánh Huyền (nguyenthuhuyen700@gmail.com)\nThành Đạt Phạm (phamthanhdatk7cltv@gmail.com)\nChi Bùi Thị Hạnh (nhokkonhobui@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gmail_ntpho_htk_gmail_com","profile":"Profile 209 · thanh pho nguyễn","service":"Google / Gmail","tier":"Free","username":"ntpho.htk@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn151@gmail.com (huỳnh chí)\nKhánh Huyền (nguyenthuhuyen700@gmail.com)\nThành Đạt Phạm (phamthanhdatk7cltv@gmail.com)\nChi Bùi Thị Hạnh (nhokkonhobui@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_nuathqn_gmail_com","profile":"Profile 171 · Thuần | Edge Default · Profile 1","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"nuathqn@gmail.com","passkey":"","phone":"+84913421259","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_nvdoai2331983_gmail_com","profile":"Profile 128 · Đoài Nguyễn Văn","service":"Google / Gmail","tier":"Google AI Pro","username":"nvdoai2331983@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-05-15","duration":"18","expiresAt":"2027-11-15","familyMembers":"Nguyễn Văn Đoài (nvdoai2331983@gmail.com)","note":"Khách lẻ · Đơn #34","updatedAt":"2026-12-08"},
       {"id":"acc_mathpix_nvm_dhnh_gmail_com","profile":"Default · Cá nhân 1 | Edge Default · Profile 1","service":"Mathpix","tier":"","username":"nvm.dhnh@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
@@ -15939,7 +16184,7 @@
       {"id":"acc_chatgpt_saoyen_vhxh_vinhthinh_gmail_com","profile":"Profile 155 · Saoyen","service":"Google / Gmail + ChatGPT","tier":"ChatGPT Go","username":"saoyen.vhxh.vinhthinh@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-10-10","duration":"4","expiresAt":"2027-02-10","familyMembers":"Tran le sao Yên (saoyen.vhxh.vinhthinh@gmail.com)","note":"Kèm dữ liệu ChatGPT (123.txt) · Đơn #125 | Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gmail_sebastiancefi841_gmail_com","profile":"Profile 187 · Sebastian","service":"Google / Gmail","tier":"Free","username":"sebastiancefi841@gmail.com","passkey":"","phone":"+84905957716","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_chatgpt_sucpipham_4_googlemail_com","profile":"Profile 154 · Thanh Tuan","service":"ChatGPT","tier":"","username":"sucpipham+4@googlemail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_susucarot73_gmail_com","profile":"Profile 144 · thuy","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"susucarot73@gmail.com","passkey":"","phone":"0909874043","recoveryEmail":"susucarot@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn255@gmail.com (Thanh Thanh)\nThành viên cùng nhóm: Nhân Hoàng (nnhmgamer231008@gmail.com) · Duc Tran (msteduvn001@gmail.com) · Kiet Vo Trung (trungkietvo79@gmail.com) · Thảo Hồ Đoàn Phương (bangnguyen153phuong@gmail.com)\nThanh Thanh (badaoqn255@gmail.com) (Quản lý)\nNhân Hoàng (nnhmgamer231008@gmail.com)\nDuc Tran (msteduvn001@gmail.com)\nKiet Vo Trung (trungkietvo79@gmail.com)\nThảo Hồ Đoàn Phương (bangnguyen153phuong@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_susucarot73_gmail_com","profile":"Profile 144 · thuy","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"susucarot73@gmail.com","passkey":"","phone":"0909874043","recoveryEmail":"susucarot@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn255@gmail.com (Thanh Thanh)\nNhân Hoàng (nnhmgamer231008@gmail.com)\nDuc Tran (msteduvn001@gmail.com)\nKiet Vo Trung (trungkietvo79@gmail.com)\nThảo Hồ Đoàn Phương (bangnguyen153phuong@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_netflix_sylvanbo91_helpnow_live","profile":"","service":"Netflix","tier":"Netflix Premium","username":"sylvanbo91@helpnow.live","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-11-15","duration":"37 ngày","expiresAt":"2026-12-22","familyMembers":"","note":"Nguồn net.txt · rate 105/3m","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_tailieudaohongthi_gmail_com","profile":"Profile 4 · Thi | Edge Default · Profile 1","service":"Google / Gmail + ChatGPT","tier":"Tài khoản Gmail","username":"tailieudaohongthi@gmail.com","passkey":"","phone":"","recoveryEmail":"kannguyen89@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmail_tankoerena_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro (Family)","username":"tankoerena@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Thanh Nguyen (badaoqn278@gmail.com)\nHai Le Hoang (yomispectre@gmail.com)\nTrần Thị Chinh (tranchinh1511@gmail.com)\nPhan Huy Tú (phanhuytuai@gmail.com)\nThuy An le (thuyanle7890@gmail.com)","note":"Chủ nhóm Family (Erena Tanko · từ cache trình duyệt)","updatedAt":"2026-12-08"},
@@ -15949,10 +16194,10 @@
       {"id":"acc_gemini_thanhha14072023_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro","username":"thanhha14072023@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-10-01","duration":"12","expiresAt":"2027-10-01","familyMembers":"Bình An (cô Hà Ngô Mây) (thanhha14072023@gmail.com)","note":"Khách lẻ · Đơn #124","updatedAt":"2026-12-08"},
       {"id":"acc_mathpix_thanhhangnguyentran_gmail_com","profile":"Default · Cá nhân 1 | Edge Default · Profile 1","service":"Mathpix","tier":"","username":"thanhhangnguyentran@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_mathpix_thanhmathpix01_akirapowered_com","profile":"Default · Cá nhân 1 | Edge Default · Profile 1","service":"Mathpix","tier":"","username":"thanhmathpix01@akirapowered.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_thanhnhalqd_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro","username":"thanhnhalqd@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-09-26","duration":"18","expiresAt":"2028-03-26","familyMembers":"Chủ nhóm: badaoqn152@gmail.com (huỳnh chí)\nThành viên cùng nhóm: loan huynh (loan.huynh40@gmail.com) · Hà Nguyễn Thị Oanh (nguyenthioanhha7@gmail.com) · Truong Van (vanhuyent247@gmail.com)","note":"Khách lẻ · Đơn #123","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_thanhthongthinh_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro","username":"thanhthongthinh@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-10-06","duration":"18","expiresAt":"2028-04-06","familyMembers":"Chủ nhóm: badaoqn156@gmail.com (huỳnh chí)\nThành viên cùng nhóm: Trần Hảo (tranhao296@gmail.com) · Nam Đặng Đức (dangducnam88@gmail.com) · thiện huỳnh (huynhtrithien1201@gmail.com) · hiền nguyễn (hiennguyen1601@gmail.com)","note":"Khách lẻ · Đơn #120","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_thanhnhalqd_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro","username":"thanhnhalqd@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-09-26","duration":"18","expiresAt":"2028-03-26","familyMembers":"Chủ nhóm: badaoqn152@gmail.com (huỳnh chí)\nloan huynh (loan.huynh40@gmail.com)\nHà Nguyễn Thị Oanh (nguyenthioanhha7@gmail.com)\nTruong Van (vanhuyent247@gmail.com)","note":"Khách lẻ · Đơn #123","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_thanhthongthinh_gmail_com","profile":"","service":"Google / Gmail","tier":"Google AI Pro","username":"thanhthongthinh@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"2026-10-06","duration":"18","expiresAt":"2028-04-06","familyMembers":"Chủ nhóm: badaoqn156@gmail.com (huỳnh chí)\nTrần Hảo (tranhao296@gmail.com)\nNam Đặng Đức (dangducnam88@gmail.com)\nthiện huỳnh (huynhtrithien1201@gmail.com)\nhiền nguyễn (hiennguyen1601@gmail.com)","note":"Khách lẻ · Đơn #120","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_thanhtrung7385_gmail_com","profile":"Profile 216 · Trung Nguyễn","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"thanhtrung7385@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"명원 이 (01034213358a@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_thanhtuannvn_gmail_com","profile":"Profile 154 · Thanh Tuan","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"thanhtuannvn@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn256@gmail.com (Thanh Thanh)\nThành viên cùng nhóm: Nguyễn tú (ngoctutoan@gmail.com) · Phạm Chi (huechi.toanthcs@gmail.com) · Huỳnh Thị Kim Nguyệt (kimnguyet261201@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_thanhtuannvn_gmail_com","profile":"Profile 154 · Thanh Tuan","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"thanhtuannvn@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn256@gmail.com (Thanh Thanh)\nNguyễn tú (ngoctutoan@gmail.com)\nPhạm Chi (huechi.toanthcs@gmail.com)\nHuỳnh Thị Kim Nguyệt (kimnguyet261201@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gmail_thanhtuannvn1_gmail_com","profile":"Profile 108 · Tuan Ngo","service":"Google / Gmail","tier":"Free","username":"thanhtuannvn1@gmail.com","passkey":"","phone":"0847290999","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gmail_thayducvl_gmail_com","profile":"Profile 102 · tran duc","service":"Google / Gmail","tier":"Free","username":"thayducvl@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_office_thaytrungtoan_msu365_com","profile":"Profile 197 · Trung","service":"Office","tier":"","username":"thaytrungtoan@msu365.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
@@ -15973,24 +16218,24 @@
       {"id":"acc_office_tranducthinh2801_gmail_com","profile":"Profile 163 · Duc Thinh","service":"Office","tier":"","username":"tranducthinh2801@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmail_tranducthinh880128_gmail_com","profile":"Profile 163 · Duc Thinh","service":"Google / Gmail","tier":"","username":"tranducthinh880128@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmailchatgpt_tranthivanha_quochocquynhon_edu_vn","profile":"Profile 66 · An","service":"Google / Gmail + ChatGPT","tier":"","username":"tranthivanha@quochocquynhon.edu.vn","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_trungamser_gmail_com","profile":"Profile 197 · Trung","service":"Google / Gmail + Office + Spotify + ChatGPT + Mathpix","tier":"Tài khoản Gmail","username":"trungamser@gmail.com","passkey":"","phone":"+84962419531","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn257@gmail.com (Thanh Thanh)\nThành viên cùng nhóm: Phương Quỳnh (blqphuong39@gmail.com) · võ trung (trungbinhanltk@gmail.com) · Xuân Diệu (haphuongdi14127@gmail.com) · nguyen thi Loi (huongloi88@gmail.com)\nThanh Thanh (badaoqn257@gmail.com) (Quản lý)\nQuỳnh Phương (blqphuong39@gmail.com)\ntrung võ (trungbinhanltk@gmail.com)\nDiệu Xuân (haphuongdi14127@gmail.com)\nLoi nguyen thi (huongloi88@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_trungamser_gmail_com","profile":"Profile 197 · Trung","service":"Google / Gmail + Office + Spotify + ChatGPT + Mathpix","tier":"Tài khoản Gmail","username":"trungamser@gmail.com","passkey":"","phone":"+84962419531","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn257@gmail.com (Thanh Thanh)\nPhương Quỳnh (blqphuong39@gmail.com)\nvõ trung (trungbinhanltk@gmail.com)\nXuân Diệu (haphuongdi14127@gmail.com)\nnguyen thi Loi (huongloi88@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmailofficemathpix_trungamser1_gmail_com","profile":"Profile 197 · Trung","service":"Google / Gmail + Office + Mathpix","tier":"","username":"trungamser1@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmail_trungamser2_gmail_com","profile":"Profile 197 · Trung","service":"Google / Gmail","tier":"","username":"trungamser2@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmail_trungamser3_gmail_com","profile":"Profile 197 · Trung","service":"Google / Gmail","tier":"","username":"trungamser3@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_trungamser8_gmail_com","profile":"Profile 199 · Trung8","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"trungamser8@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Minh Hoàng (minhhoang.045@gmail.com)\nvõ trung (trungbinhanltk@gmail.com)\nTran Tai (trantai.cbk@gmail.com)\nXuân Diệu (haphuongdi14127@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_trungkienjr1508_gmail_com","profile":"Profile 92 · 0165Nguyễn Trần Trung | Profile 92 · 0165 Nguyễn Trần Trung","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"trungkienjr1508@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn264@gmail.com (Chí Huỳnh)\nThành viên cùng nhóm: Hương Nguyễn (nguyenhuong21022006@gmail.com) · Đào Tuấn Đạt (datphys@gmail.com) · CNCT - Nguyễn Thị Vân Anh (vananh.ng1612@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_trungkienjr1508_gmail_com","profile":"Profile 92 · 0165Nguyễn Trần Trung | Profile 92 · 0165 Nguyễn Trần Trung","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"trungkienjr1508@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn264@gmail.com (Chí Huỳnh)\nHương Nguyễn (nguyenhuong21022006@gmail.com)\nĐào Tuấn Đạt (datphys@gmail.com)\nCNCT - Nguyễn Thị Vân Anh (vananh.ng1612@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_mathpix_truongquankia2022_gmail_com","profile":"Default · Cá nhân 1 | Edge Default · Profile 1","service":"Mathpix","tier":"","username":"truongquankia2022@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_truthu88399_gmail_com","profile":"Profile 161 · Thu Tru","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"truthu88399@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmail_tttam122_gmail_com","profile":"Profile 15 · PHẠM CHÍ","service":"Google / Gmail","tier":"","username":"tttam122@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
-      {"id":"acc_gemini_tuongquyen2606_gmail_com","profile":"Profile 100 · Nguyễn | Edge Default · Profile 1","service":"Google / Gmail + Office","tier":"Google AI Pro","username":"tuongquyen2606@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"","recoveryEmail":"","activatedAt":"2026-07-14","duration":"18","expiresAt":"2028-01-14","familyMembers":"Chủ nhóm: badaoqn260@gmail.com (Huỳnh Thanh Chí)\nThành viên cùng nhóm: Thiện Trần Văn (ducthienk7a@gmail.com) · Nguyễn Ngân (nguyenlekhanhngan539@gmail.com) · Nguyen Minh (minhbeo199892@gmail.com) · Phạm Quý Dương (phamquyduong729@gmail.com)\nThanh Chí Huỳnh (badaoqn260@gmail.com) (Quản lý)\nTrần Văn Thiện (ducthienk7a@gmail.com)\nNgân Nguyễn (nguyenlekhanhngan539@gmail.com)\nMinh Nguyen (minhbeo199892@gmail.com)\nQuý Dương Phạm (phamquyduong729@gmail.com)","note":"Khách lẻ · Đơn #52","updatedAt":"2026-12-08"},
+      {"id":"acc_gemini_tuongquyen2606_gmail_com","profile":"Profile 100 · Nguyễn | Edge Default · Profile 1","service":"Google / Gmail + Office","tier":"Google AI Pro","username":"tuongquyen2606@gmail.com","passkey":"Đã thiết lập Passkey Google","phone":"","recoveryEmail":"","activatedAt":"2026-07-14","duration":"18","expiresAt":"2028-01-14","familyMembers":"Chủ nhóm: badaoqn260@gmail.com (Huỳnh Thanh Chí)\nThiện Trần Văn (ducthienk7a@gmail.com)\nNguyễn Ngân (nguyenlekhanhngan539@gmail.com)\nNguyen Minh (minhbeo199892@gmail.com)\nPhạm Quý Dương (phamquyduong729@gmail.com)","note":"Khách lẻ · Đơn #52","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_unghoangphuonganh_gmail_com","profile":"Profile 63 · Ung Hoàng Phương Anh","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"unghoangphuonganh@gmail.com","passkey":"Đã bật Passkey (Chrome Enclave)","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
-      {"id":"acc_gmail_vananh_ng1612_gmail_com","profile":"Profile 73 · CNCT Nguyễn Thị Vân Anh","service":"Google / Gmail","tier":"Free","username":"vananh.ng1612@gmail.com","passkey":"Đã bật Passkey (Chrome Enclave)","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn264@gmail.com (Chí Huỳnh)\nThành viên cùng nhóm: Hương Nguyễn (nguyenhuong21022006@gmail.com) · Đào Tuấn Đạt (datphys@gmail.com) · 0165_Nguyễn Trần Trung Kiên (trungkienjr1508@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gmail_vananh_ng1612_gmail_com","profile":"Profile 73 · CNCT Nguyễn Thị Vân Anh","service":"Google / Gmail","tier":"Free","username":"vananh.ng1612@gmail.com","passkey":"Đã bật Passkey (Chrome Enclave)","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn264@gmail.com (Chí Huỳnh)\nHương Nguyễn (nguyenhuong21022006@gmail.com)\nĐào Tuấn Đạt (datphys@gmail.com)\n0165_Nguyễn Trần Trung Kiên (trungkienjr1508@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_vanbinhwork_gmail_com","profile":"Profile 67 · Van binh","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"vanbinhwork@gmail.com","passkey":"Đã bật Passkey (Chrome Enclave)","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmail_vanthanhvtk_gmail_com","profile":"Profile 110 · gv toan vu thi hong thao","service":"Google / Gmail","tier":"","username":"vanthanhvtk@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_mathpix_vietraz123456789_gmail_com","profile":"Default · Cá nhân 1 | Profile 11 · huỳnh chí | Profile 51 · huỳnh chí | Edge Default · Profile 1","service":"Mathpix","tier":"","username":"vietraz123456789@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
       {"id":"acc_gmail_vnha25746_gmail_com","profile":"Profile 78 · Vy Nhã","service":"Google / Gmail","tier":"Free","username":"vnha25746@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_googlegmail_vohieu8654_gmail_com","profile":"Profile 88 · Phong","service":"Google / Gmail","tier":"","username":"vohieu8654@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
-      {"id":"acc_gmail_vovanle217_gmail_com","profile":"Profile 210 · Văn Lê","service":"Google / Gmail","tier":"Free","username":"vovanle217@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn261@gmail.com (Thanh Chí Huỳnh)\nThành viên cùng nhóm: Anh Dũng Võ (dungts@gmail.com) · thanh ha nguyen thi (thanhha1982010@gmail.com)\nThanh Chí Huỳnh (badaoqn261@gmail.com) (Quản lý)\nAnh Dũng Võ (dungts@gmail.com)\nthanh ha nguyen thi (thanhha1982010@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
+      {"id":"acc_gmail_vovanle217_gmail_com","profile":"Profile 210 · Văn Lê","service":"Google / Gmail","tier":"Free","username":"vovanle217@gmail.com","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"Chủ nhóm: badaoqn261@gmail.com (Thanh Chí Huỳnh)\nAnh Dũng Võ (dungts@gmail.com)\nthanh ha nguyen thi (thanhha1982010@gmail.com)","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gemini_vucatst98406_gmail_com","profile":"Profile 31 · Công việc","service":"Google / Gmail","tier":"Tài khoản Gmail","username":"vucatst98406@gmail.com","passkey":"","phone":"0905957716","recoveryEmail":"badaoqn132@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_gmail_vuthihongthao_c3lqd_quangninh_edu_vn","profile":"Profile 110 · gv toan vu thi hong thao","service":"Google / Gmail + Mathpix + Office","tier":"Free","username":"vuthihongthao.c3lqd@quangninh.edu.vn","passkey":"","phone":"0965760393","recoveryEmail":"Vanthanhvtk@gmail.com","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Chrome Profile","updatedAt":"2026-12-08"},
       {"id":"acc_office_vuthihongthao_thptlequydon_quangninh_itrithuc_vn","profile":"Profile 110 · gv toan vu thi hong thao","service":"Office","tier":"","username":"vuthihongthao.thptlequydon@quangninh.itrithuc.vn","passkey":"","phone":"","recoveryEmail":"","activatedAt":"","duration":"","expiresAt":"","familyMembers":"","note":"Hồ sơ Chrome","updatedAt":"2026-12-08"},
@@ -16547,7 +16792,7 @@
     let defaultRevealAccSecrets = localStorage.getItem(DEFAULT_REVEAL_SECRETS_KEY) === '1';
     let revealAllAccSecrets = isAdminAuthenticated() ? defaultRevealAccSecrets : false;
     let defaultShowPkgExpiry = localStorage.getItem(DEFAULT_SHOW_PKG_EXPIRY_KEY) !== '0';
-    let showPkgExpiryInfo = defaultShowPkgExpiry;
+    let showPkgExpiryInfo = initialUrlParams.get('hidepkg') === '1' ? false : defaultShowPkgExpiry;
     let accDurationUnit = 'months';
     let localVaultHydratedOnce = false;
     const browserProfileEmailMap = new Map();
@@ -16671,7 +16916,7 @@
       const revBtn = document.getElementById('btnToggleRevealAllAcc');
       const revLbl = document.getElementById('btnToggleRevealAllAccLabel');
       if (revBtn) revBtn.classList.toggle('is-on', Boolean(revealAllAccSecrets));
-      if (revLbl) revLbl.textContent = revealAllAccSecrets ? 'MK & 2FA: ĐANG HIỆN' : 'MK & 2FA: ĐANG ẨN';
+      if (revLbl) revLbl.textContent = revealAllAccSecrets ? 'MK & 2FA: HIỆN' : 'MK & 2FA: ẨN';
 
       const defRevBtn = document.getElementById('btnSetDefaultRevealAcc');
       if (defRevBtn) {
@@ -16781,7 +17026,7 @@
     function setRetrieveMachineButtonsBusy(busy) {
       const buttons = [
         { btnId: 'btnRetrieveMachineData', lblId: 'btnRetrieveMachineDataLabel', idle: 'Truy xuất máy' },
-        { btnId: 'btnAccRetrieveMachineData', lblId: 'btnAccRetrieveMachineDataLabel', idle: 'Truy xuất dữ liệu máy' },
+        { btnId: 'btnAccRetrieveMachineData', lblId: 'btnAccRetrieveMachineDataLabel', idle: 'Truy xuất máy' },
         { btnId: 'navBtnRetrieveMachineData', lblId: 'navBtnRetrieveMachineDataLabel', idle: 'Truy xuất dữ liệu trên máy' },
       ];
       for (const item of buttons) {
@@ -17013,7 +17258,16 @@
     function parseFamilyMembersList(raw) {
       return String(raw || '')
         .split(/[\r\n]+/)
-        .flatMap((line) => (/^(Chủ nhóm|Thành viên cùng nhóm)\s*:/i.test(line.trim()) ? [line.trim()] : line.split(/[;,]+/)))
+        .flatMap((line) => {
+          const trimmed = line.trim();
+          if (!trimmed) return [];
+          if (/^Chủ\s*nhóm\s*:/i.test(trimmed)) return [trimmed];
+          const fellowMatch = trimmed.match(/^Thành\s*viên\s*cùng\s*nhóm\s*:\s*(.+)$/i);
+          if (fellowMatch) {
+            return fellowMatch[1].split(/\s+·\s+/).map((s) => s.trim()).filter(Boolean);
+          }
+          return trimmed.split(/[;,]+/);
+        })
         .map((s) => s.trim())
         .filter(Boolean);
     }
@@ -17552,7 +17806,7 @@
         const jumpNote = qFold
           ? ` · Khớp ${lastAccMatches.length} tài khoản${lastAccMatches.length && currentAccIdx >= 0 ? ` (Đang ở ${currentAccIdx + 1}/${lastAccMatches.length})` : ''}`
           : '';
-        metaEl.textContent = `Hiển thị ${filtered.length}/${accountsState.length} tài khoản${jumpNote} · Hồ sơ: ${totalProfiles} · Passkey: ${totalPasskeys} · SĐT XM: ${totalPhones} · Email XM: ${totalRecoveryEmails} · Lưu trên Web & đẩy 1 chiều sang tab KhoTaiKhoan`;
+        metaEl.textContent = `${filtered.length}/${accountsState.length} TK${jumpNote} · Hồ sơ: ${totalProfiles} · Passkey: ${totalPasskeys} · SĐT: ${totalPhones} · Email XM: ${totalRecoveryEmails} · Đồng bộ KhoTaiKhoan`;
       }
 
       if (!filtered.length) {
@@ -17560,6 +17814,16 @@
         if (typeof updateJumpBarsUI === 'function') updateJumpBarsUI();
         return;
       }
+
+      const ACC_COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+      const formatShortPasskeyLabel = (rawPk) => {
+        const s = String(rawPk || '').trim();
+        if (!s) return '';
+        if (/chrome\s*enclave/i.test(s)) return 'Passkey · Chrome';
+        if (/passkey\s*google/i.test(s)) return 'Passkey · Google';
+        if (/windows\s*hello/i.test(s)) return 'Passkey · Windows';
+        return s.replace(/^Đã\s*(bật|thiết lập)\s*/i, '').trim() || s;
+      };
 
       const nowMs = Date.now();
       tbody.innerHTML = filtered
@@ -17576,24 +17840,25 @@
           ].filter(Boolean).join(' ');
 
           const profileChipHtml = a.profile
-            ? `<div class="acc-profile-pill" title="${esc(a.profile)}">
+            ? `<div class="acc-profile-pill" title="Hồ sơ: ${esc(a.profile)}">
                 <span class="acc-profile-label mono">${qRaw && mInfo ? highlightSnippetHtml(a.profile, qRaw) : esc(a.profile)}</span>
-                <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','profile')">Copy</button>
+                <button type="button" class="acc-icon-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','profile')" title="Copy tên hồ sơ" aria-label="Copy hồ sơ">${ACC_COPY_SVG}</button>
               </div>`
             : '';
 
           const passRowHtml = a.password
-            ? `<div class="acc-secret-wrap">
+            ? `<div class="acc-secret-wrap" title="Mật khẩu">
                 <span class="acc-secret-val mono">${esc(isRev ? a.password : maskSecretText(a.password, 8))}</span>
                 <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();toggleAccSecret('${safeId}')">${isRev ? 'Ẩn' : 'Hiện'}</button>
-                <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','password')">Copy</button>
+                <button type="button" class="acc-icon-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','password')" title="Copy mật khẩu" aria-label="Copy mật khẩu">${ACC_COPY_SVG}</button>
               </div>`
             : '';
 
+          const shortPasskey = formatShortPasskeyLabel(a.passkey);
           const passkeyRowHtml = a.passkey
             ? `<div class="acc-info-row" title="${esc(a.passkey)}">
-                <span class="acc-passkey-val">${qRaw && mInfo ? highlightSnippetHtml(a.passkey, qRaw) : esc(a.passkey)}</span>
-                <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','passkey')">Copy</button>
+                <span class="acc-passkey-val">${qRaw && mInfo ? highlightSnippetHtml(shortPasskey, qRaw) : esc(shortPasskey)}</span>
+                <button type="button" class="acc-icon-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','passkey')" title="Copy thông tin Passkey" aria-label="Copy Passkey">${ACC_COPY_SVG}</button>
               </div>`
             : '';
 
@@ -17602,18 +17867,18 @@
             : `<span style="color:var(--muted);">-</span>`;
 
           const phoneRowHtml = a.phone
-            ? `<div class="acc-info-row" title="${esc(a.phone)}">
+            ? `<div class="acc-info-row" title="SĐT: ${esc(a.phone)}">
                 <span class="acc-info-tag">SĐT</span>
                 <span class="acc-info-val mono">${qRaw && mInfo ? highlightSnippetHtml(a.phone, qRaw) : esc(a.phone)}</span>
-                <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','phone')">Copy</button>
+                <button type="button" class="acc-icon-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','phone')" title="Copy SĐT xác minh" aria-label="Copy SĐT">${ACC_COPY_SVG}</button>
               </div>`
             : '';
 
           const recEmailRowHtml = a.recoveryEmail
-            ? `<div class="acc-info-row" title="${esc(a.recoveryEmail)}">
-                <span class="acc-info-tag">Email XM</span>
+            ? `<div class="acc-info-row" title="Email XM: ${esc(a.recoveryEmail)}">
+                <span class="acc-info-tag">XM</span>
                 <span class="acc-info-val mono">${qRaw && mInfo ? highlightSnippetHtml(a.recoveryEmail, qRaw) : esc(a.recoveryEmail)}</span>
-                <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','recoveryEmail')">Copy</button>
+                <button type="button" class="acc-icon-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','recoveryEmail')" title="Copy Email xác minh" aria-label="Copy Email xác minh">${ACC_COPY_SVG}</button>
               </div>`
             : '';
 
@@ -17630,19 +17895,19 @@
                 <div class="acc-totp-row" data-totp-id="${safeId}">
                   <span class="acc-totp-code mono">${codeShow}</span>
                   <span class="acc-totp-sec mono">${totp.secondsLeft}s</span>
-                  <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','otp')">Copy OTP</button>
+                  <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','otp')" title="Copy mã OTP 6 số">OTP</button>
                 </div>
                 <div class="acc-secret-wrap">
-                  <span class="acc-secret-val mono">${esc(isRev ? totp.normalized : maskSecretText(totp.normalized, 12))}</span>
+                  <span class="acc-secret-val mono">${esc(isRev ? totp.normalized : maskSecretText(totp.normalized, 10))}</span>
                   <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();toggleAccSecret('${safeId}')">${isRev ? 'Ẩn' : 'Hiện'}</button>
-                  <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','twoFa')">Copy</button>
+                  <button type="button" class="acc-icon-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','twoFa')" title="Copy chuỗi 2FA" aria-label="Copy 2FA">${ACC_COPY_SVG}</button>
                 </div>`;
             } else {
               twoFaHtml = `
                 <div class="acc-secret-wrap">
-                  <span class="acc-secret-val mono">${esc(isRev ? a.twoFa : maskSecretText(a.twoFa, 12))}</span>
+                  <span class="acc-secret-val mono">${esc(isRev ? a.twoFa : maskSecretText(a.twoFa, 10))}</span>
                   <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();toggleAccSecret('${safeId}')">${isRev ? 'Ẩn' : 'Hiện'}</button>
-                  <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','twoFa')">Copy</button>
+                  <button type="button" class="acc-icon-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','twoFa')" title="Copy chuỗi 2FA" aria-label="Copy 2FA">${ACC_COPY_SVG}</button>
                 </div>
                 <div class="acc-sub-line" style="color:var(--negative);">Chưa chuẩn Base32 (TOTP)</div>`;
             }
@@ -17654,12 +17919,12 @@
           const h = auditAccountHealth(a, todayISO);
           const timeHtml = (actText || durText || expText)
             ? `<div style="display:grid;gap:3px;">
-                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
                   ${durText ? `<span class="mono" style="font-size:12px;font-weight:600;color:var(--text);">${esc(durText)}</span>` : ''}
                   ${accExpiryPillHtml(h.daysLeft)}
                   ${!h.dateConsistent ? `<span class="pill warn" title="Ngày kích hoạt + Thời hạn chưa khớp Ngày hết hạn">Lệch ngày</span>` : ''}
                 </div>
-                ${(actText || expText) ? `<div class="acc-sub-line mono">${esc([actText, expText].filter(Boolean).join(' · '))}</div>` : ''}
+                ${(actText || expText) ? `<div class="acc-sub-line mono" title="${esc([actText, expText].filter(Boolean).join(' · '))}">${esc([actText, expText].filter(Boolean).join(' · '))}</div>` : ''}
               </div>`
             : `<span style="color:var(--muted);">-</span>`;
 
@@ -17672,18 +17937,23 @@
           const memberOnlyCount = famParsed.filter((x) => !x.parts.isManagerLink && !x.parts.isFellowLink).length;
           const hasManagerLink = famParsed.some((x) => x.parts.isManagerLink);
           let memberCounter = 0;
-          const famHeadBadgeHtml = [
-            memberOnlyCount > 0 ? `<span class="pill pos" style="height:20px;font-size:11px;padding:0 6px;">${memberOnlyCount} thành viên</span>` : '',
-            hasManagerLink ? `<span class="acc-fam-rel-pill">${memberOnlyCount > 0 ? 'Thuộc nhóm' : 'Thành viên nhóm'}</span>` : '',
-          ].filter(Boolean).join('');
+          const famSummaryText = hasManagerLink
+            ? (memberOnlyCount > 0 ? `Thành viên · ${memberOnlyCount} cùng nhóm` : 'Thành viên nhóm')
+            : `${memberOnlyCount} thành viên`;
+          const famHeadBadgeHtml = hasManagerLink
+            ? `<span class="acc-fam-rel-pill">${esc(famSummaryText)}</span>`
+            : `<span class="pill pos" style="height:20px;font-size:11px;padding:0 6px;">${esc(famSummaryText)}</span>`;
+          const famListClass = `acc-fam-list${memberOnlyCount >= 2 ? ' is-multi' : ''}`;
           const famHtml = famList.length
             ? `<div class="acc-fam-wrap">
                 <div class="acc-fam-head">
-                  ${famHeadBadgeHtml}
-                  <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','family')">Copy nhóm</button>
-                  ${jumpToFamCell ? `<span class="jump-pos-tag mono">${mInfo.idx + 1}/${lastAccMatches.length}</span>` : ''}
+                  <div style="display:flex;align-items:center;gap:4px;min-width:0;">
+                    ${famHeadBadgeHtml}
+                    ${jumpToFamCell ? `<span class="jump-pos-tag mono">${mInfo.idx + 1}/${lastAccMatches.length}</span>` : ''}
+                  </div>
+                  <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','family')" title="Copy cả nhóm gia đình">Copy nhóm</button>
                 </div>
-                <div class="acc-fam-list">
+                <div class="${famListClass}">
                   ${famParsed.map(({ raw: member, mIdx, parts }) => {
                     const nameHtml = qRaw && mInfo ? highlightSnippetHtml(parts.name, qRaw) : esc(parts.name);
                     const emailHtml = parts.email ? (qRaw && mInfo ? highlightSnippetHtml(parts.email, qRaw) : esc(parts.email)) : '';
@@ -17695,7 +17965,7 @@
                           ${showName ? `<span class="acc-fam-name">${nameHtml}</span>` : ''}
                           ${emailHtml ? `<span class="acc-fam-email mono">${emailHtml}</span>` : (!showName ? `<span class="acc-fam-name">${nameHtml}</span>` : '')}
                         </div>
-                        <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyFamMemberItem('${safeId}',${mIdx})" title="Copy email chủ nhóm">Copy</button>
+                        <button type="button" class="acc-icon-btn" onclick="event.stopPropagation();copyFamMemberItem('${safeId}',${mIdx})" title="Copy email chủ nhóm" aria-label="Copy chủ nhóm">${ACC_COPY_SVG}</button>
                       </div>`;
                     }
                     if (parts.isFellowLink) {
@@ -17704,7 +17974,7 @@
                         <div class="acc-fam-cell-main">
                           <span class="acc-fam-name">${nameHtml}</span>
                         </div>
-                        <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyFamMemberItem('${safeId}',${mIdx})" title="Copy danh sách cùng nhóm">Copy</button>
+                        <button type="button" class="acc-icon-btn" onclick="event.stopPropagation();copyFamMemberItem('${safeId}',${mIdx})" title="Copy danh sách cùng nhóm" aria-label="Copy thành viên cùng nhóm">${ACC_COPY_SVG}</button>
                       </div>`;
                     }
                     memberCounter += 1;
@@ -17714,7 +17984,7 @@
                         <span class="acc-fam-name">${nameHtml}</span>
                         ${emailHtml ? `<span class="acc-fam-email mono">${emailHtml}</span>` : ''}
                       </div>
-                      <button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyFamMemberItem('${safeId}',${mIdx})" title="Copy thành viên này">Copy</button>
+                      <button type="button" class="acc-icon-btn" onclick="event.stopPropagation();copyFamMemberItem('${safeId}',${mIdx})" title="Copy thành viên này" aria-label="Copy thành viên">${ACC_COPY_SVG}</button>
                     </div>`;
                   }).join('')}
                 </div>
@@ -17727,18 +17997,18 @@
             <tr data-acc-id="${safeId}" class="${rowClasses}" onclick="openAccountModal('${safeId}')">
               <td class="c-center mono" style="color:var(--muted);font-weight:600;">${idx + 1}</td>
               <td>
-                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                <div class="acc-srv-stack">
                   ${productTagHtml(a.service || '-', '')}
-                  ${a.tier ? `<span class="acc-tier-badge">${esc(a.tier)}</span>` : ''}
+                  ${a.tier ? `<span class="acc-tier-badge" title="${esc(a.tier)}">${esc(a.tier)}</span>` : ''}
+                  ${famList.length && a.note ? `<div class="acc-sub-line" title="${esc(a.note)}">${esc(a.note)}</div>` : ''}
                 </div>
-                ${famList.length && a.note ? `<div class="acc-sub-line" title="${esc(a.note)}">${esc(a.note)}</div>` : ''}
               </td>
               <td class="${jumpToUserCell ? 'is-jump-cell' : ''}">
                 <div class="acc-stack-list">
                   ${profileChipHtml}
-                  <div class="acc-secret-wrap" title="${esc(a.username)}">
-                    <span class="acc-secret-val mono">${a.username ? (qRaw && mInfo ? highlightSnippetHtml(a.username, qRaw) : esc(a.username)) : '-'}</span>
-                    ${a.username ? `<button type="button" class="acc-mini-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','username')">Copy</button>` : ''}
+                  <div class="acc-email-row" title="${esc(a.username)}">
+                    <span class="acc-email-val mono">${a.username ? (qRaw && mInfo ? highlightSnippetHtml(a.username, qRaw) : esc(a.username)) : '-'}</span>
+                    ${a.username ? `<button type="button" class="acc-icon-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','username')" title="Copy email / tài khoản" aria-label="Copy tài khoản">${ACC_COPY_SVG}</button>` : ''}
                     ${jumpToUserCell ? `<span class="jump-pos-tag mono">${mInfo.idx + 1}/${lastAccMatches.length}</span>` : ''}
                   </div>
                 </div>
@@ -17749,10 +18019,12 @@
               <td class="acc-col-time">${timeHtml}</td>
               <td class="${jumpToFamCell ? 'is-jump-cell' : ''}">${famHtml}</td>
               <td class="c-actions-cell">
-                <div class="row-actions">
-                  <button type="button" class="btn text-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','all')" style="color:var(--accent);font-weight:600;padding:0 6px;">Copy đủ</button>
-                  <button type="button" class="btn text-btn" onclick="event.stopPropagation();openAccountModal('${safeId}')" style="padding:0 6px;">Sửa</button>
-                  <button type="button" class="btn text-btn" onclick="event.stopPropagation();deleteAccount('${safeId}')" style="color:var(--negative,#dc2626);padding:0 6px;">Xóa</button>
+                <div class="acc-row-actions">
+                  <button type="button" class="acc-act-btn is-primary" onclick="event.stopPropagation();copyAccountById('${safeId}','all')" title="Copy toàn bộ thông tin">Copy đủ</button>
+                  <div class="acc-act-pair">
+                    <button type="button" class="acc-act-btn" onclick="event.stopPropagation();openAccountModal('${safeId}')">Sửa</button>
+                    <button type="button" class="acc-act-btn is-danger" onclick="event.stopPropagation();deleteAccount('${safeId}')">Xóa</button>
+                  </div>
                 </div>
               </td>
             </tr>`;

@@ -1005,28 +1005,66 @@ function dedupeFamilyMemberLines(lines) {
   const emailInParensRe = /\(([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\)/;
   const emailPlainRe = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/;
 
+  const expanded = [];
   for (const raw of lines || []) {
     const line = String(raw || '').trim();
     if (!line) continue;
-    const isOwnerLine = /^Chủ nhóm\s*:/i.test(line);
+    const fellowMatch = line.match(/^Thành\s*viên\s*cùng\s*nhóm\s*:\s*(.+)$/i);
+    if (fellowMatch) {
+      for (const seg of fellowMatch[1].split(/\s+·\s+/)) {
+        const clean = seg.trim();
+        if (clean) expanded.push(clean);
+      }
+      continue;
+    }
+    expanded.push(line);
+  }
+
+  for (const line of expanded) {
+    const isOwnerLine = /^Chủ\s*nhóm\s*:/i.test(line);
     if (isOwnerLine) {
       const om = line.match(emailPlainRe);
       if (om) {
         const ownerKey = om[1].toLowerCase();
+        let nextLine = line;
+        if (byEmailIdx.has(ownerKey)) {
+          const prevIdx = byEmailIdx.get(ownerKey);
+          const prevLine = out[prevIdx] || '';
+          const prevPm = prevLine.match(/^(.*?)\s*\(([^()]*@[^()]*)\)/);
+          const prevName = prevPm ? prevPm[1].trim() : '';
+          if (prevName && !nextLine.includes('(')) {
+            nextLine = `Chủ nhóm: ${om[1]} (${prevName})`;
+          }
+          out[prevIdx] = null;
+          byEmailIdx.delete(ownerKey);
+        }
         if (byOwnerEmailIdx.has(ownerKey)) {
           const idx = byOwnerEmailIdx.get(ownerKey);
-          if (line.length > out[idx].length) out[idx] = line;
+          if (nextLine.length > out[idx].length) out[idx] = nextLine;
           continue;
         }
         byOwnerEmailIdx.set(ownerKey, out.length);
-        out.push(line);
+        out.push(nextLine);
         continue;
       }
     }
-    const isFellowLine = /^Thành viên cùng nhóm\s*:/i.test(line);
-    const m = !isOwnerLine && !isFellowLine ? line.match(emailInParensRe) : null;
+    const m = !isOwnerLine ? line.match(emailInParensRe) : null;
     if (m) {
       const emailKey = m[1].toLowerCase();
+      if (byOwnerEmailIdx.has(emailKey)) {
+        const ownerIdx = byOwnerEmailIdx.get(emailKey);
+        const curOwner = out[ownerIdx] || '';
+        if (!curOwner.includes('(')) {
+          const nameBefore = line.slice(0, m.index).trim();
+          if (nameBefore) {
+            const ownerEmailMatch = curOwner.match(emailPlainRe);
+            if (ownerEmailMatch) {
+              out[ownerIdx] = `Chủ nhóm: ${ownerEmailMatch[1]} (${nameBefore})`;
+            }
+          }
+        }
+        continue;
+      }
       if (byEmailIdx.has(emailKey)) {
         const idx = byEmailIdx.get(emailKey);
         if (line.length > out[idx].length) {
@@ -1044,7 +1082,7 @@ function dedupeFamilyMemberLines(lines) {
       out.push(line);
     }
   }
-  return out;
+  return out.filter(Boolean);
 }
 
 function extractFamilyAccountsFromOrders(orders, { ultraEmails = new Set() } = {}) {
@@ -1192,7 +1230,16 @@ function extractStandaloneAccountsFromOrders(orders, { ultraEmails = new Set(), 
 function splitMemberLines(raw) {
   return String(raw || '')
     .split(/[\r\n]+/)
-    .flatMap((line) => (/^(Chủ nhóm|Thành viên cùng nhóm)\s*:/i.test(line.trim()) ? [line.trim()] : line.split(/[;,]+/)))
+    .flatMap((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return [];
+      if (/^Chủ\s*nhóm\s*:/i.test(trimmed)) return [trimmed];
+      const fellowMatch = trimmed.match(/^Thành\s*viên\s*cùng\s*nhóm\s*:\s*(.+)$/i);
+      if (fellowMatch) {
+        return fellowMatch[1].split(/\s+·\s+/).map((s) => s.trim()).filter(Boolean);
+      }
+      return trimmed.split(/[;,]+/);
+    })
     .map((s) => s.trim())
     .filter(Boolean);
 }
