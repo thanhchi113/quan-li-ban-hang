@@ -12,6 +12,7 @@ const {
   buildBatchRowWrite,
   buildReminderPlans,
   sanitizeAccountCell,
+  sanitizeBrowserProfileLabel,
   buildAccountsSheetOps,
   calculateProRataRefund,
   summarizeRefundImpact,
@@ -126,11 +127,15 @@ assert.equal(sanitizeAccountCell('   '), '');
 
 const accOps = buildAccountsSheetOps([
   {
+    profile: 'Profile 1 · Thanh Chí',
     service: 'Gemini',
     tier: 'Pro',
     username: 'badaoqn255@gmail.com',
     password: '048291',
+    passkey: 'Đã bật Passkey (Chrome Enclave)',
     twoFa: 'JBSWY3DPEHPK3PXP',
+    phone: '0908793997',
+    recoveryEmail: 'badaoqn132@gmail.com',
     activatedAt: '2026-08-07',
     duration: '12',
     expiresAt: '2027-08-07',
@@ -138,13 +143,17 @@ const accOps = buildAccountsSheetOps([
     note: 'Nhóm chính',
     updatedAt: '2026-11-26',
   },
-  { service: '', tier: '', username: '', password: '', twoFa: '', activatedAt: '', duration: '', expiresAt: '', familyMembers: '', note: '' },
+  { profile: '', service: '', tier: '', username: '', password: '', passkey: '', twoFa: '', phone: '', recoveryEmail: '', activatedAt: '', duration: '', expiresAt: '', familyMembers: '', note: '' },
   {
+    profile: 'Edge Default · Plus',
     service: 'ChatGPT',
     tier: 'Plus',
     username: 'plus@example.com',
     password: '=Pass@123',
+    passkey: '',
     twoFa: '',
+    phone: '+84901234567',
+    recoveryEmail: '',
     activatedAt: '2026-11-01',
     duration: '30 ngày',
     expiresAt: '2026-12-01',
@@ -155,19 +164,28 @@ const accOps = buildAccountsSheetOps([
 ]);
 assert.equal(accOps.sheetName, ACCOUNTS_SHEET_NAME);
 assert.equal(accOps.rows.length, 2);
-assert.equal(accOps.ops[0].range, "'KhoTaiKhoan'!A1:L3");
-assert.equal(accOps.ops[0].data[0][2], 'Hạng TK');
-assert.equal(accOps.ops[0].data[0][5], 'Chuỗi 2FA');
-assert.equal(accOps.ops[0].data[0][9], 'Nhóm gia đình');
+assert.equal(accOps.ops[0].range, "'KhoTaiKhoan'!A1:P3");
+assert.equal(accOps.ops[0].data[0][1], 'Hồ sơ');
+assert.equal(accOps.ops[0].data[0][3], 'Hạng TK');
+assert.equal(accOps.ops[0].data[0][6], 'Passkey');
+assert.equal(accOps.ops[0].data[0][7], 'Chuỗi 2FA');
+assert.equal(accOps.ops[0].data[0][8], 'Số điện thoại');
+assert.equal(accOps.ops[0].data[0][9], 'Email xác minh');
+assert.equal(accOps.ops[0].data[0][13], 'Nhóm gia đình');
 assert.equal(accOps.ops[0].data[1][0], '1');
-assert.equal(accOps.ops[0].data[1][2], 'Pro');
-assert.equal(accOps.ops[0].data[1][4], "'048291");
-assert.equal(accOps.ops[0].data[1][6], "'07-08-2026");
-assert.equal(accOps.ops[0].data[1][7], '12 tháng');
-assert.equal(accOps.ops[0].data[1][8], "'07-08-2027");
-assert.equal(accOps.ops[0].data[1][9], 'Hồng Thủy, Kiệt Võ');
-assert.equal(accOps.ops[0].data[2][4], "'=Pass@123");
-assert.equal(accOps.ops[0].data[2][7], '30 ngày');
+assert.equal(accOps.ops[0].data[1][1], 'Profile 1 · Thanh Chí');
+assert.equal(accOps.ops[0].data[1][3], 'Pro');
+assert.equal(accOps.ops[0].data[1][5], "'048291");
+assert.equal(accOps.ops[0].data[1][6], 'Đã bật Passkey (Chrome Enclave)');
+assert.equal(accOps.ops[0].data[1][8], "'0908793997");
+assert.equal(accOps.ops[0].data[1][9], 'badaoqn132@gmail.com');
+assert.equal(accOps.ops[0].data[1][10], "'07-08-2026");
+assert.equal(accOps.ops[0].data[1][11], '12 tháng');
+assert.equal(accOps.ops[0].data[1][12], "'07-08-2027");
+assert.equal(accOps.ops[0].data[1][13], 'Hồng Thủy, Kiệt Võ');
+assert.equal(accOps.ops[0].data[2][5], "'=Pass@123");
+assert.equal(accOps.ops[0].data[2][8], "'+84901234567");
+assert.equal(accOps.ops[0].data[2][11], '30 ngày');
 
 // 8. Pro-rata refund calculation
 const refMid = calculateProRataRefund({
@@ -662,5 +680,152 @@ const r5tb = reconciled.find((a) => a.username === 'mijanspencer@gmail.com');
 assert.equal(r5tb.tier, 'Google AI Pro (5TB)');
 assert.equal(r5tb.password, 'vault-pass-placeholder');
 assert.equal(r5tb.twoFa, 'JBSWY3DPEHPK3PXP');
+
+// 14. Browser profile label sanitization, 4-field merging, multi-profile combine, order phone extraction & health flags
+assert.equal(
+  sanitizeBrowserProfileLabel(
+    'Profile 7',
+    'badaoqn7@gmail.com | !@#SecretSuffix',
+    'Thanh Chí ★☆',
+    'badaoqn7@gmail.com',
+    'Chrome'
+  ),
+  'Profile 7 · Thanh Chí'
+);
+assert.equal(
+  sanitizeBrowserProfileLabel(
+    'Profile 8',
+    'badaoqn8@gmail.com $$$',
+    '',
+    'badaoqn8@gmail.com',
+    'Chrome'
+  ),
+  'Profile 8'
+);
+assert.equal(
+  sanitizeBrowserProfileLabel(
+    'Default',
+    'badaoqn1@gmail.com ~!@#',
+    'Tài khoản Chính ✔',
+    'badaoqn1@gmail.com',
+    'Edge'
+  ),
+  'Edge Default · Tài khoản Chính'
+);
+assert.equal(
+  sanitizeBrowserProfileLabel('Profile 9', 'Công việc AI', 'Thanh Chí', 'work@gmail.com', 'Chrome'),
+  'Profile 9 · Công việc AI'
+);
+
+const standalonePhoneOrders = [
+  {
+    rowNumber: 50,
+    stt: 43,
+    customerName: 'Khách SĐT',
+    product: 'gemini',
+    phone: '0908 793 997',
+    customerEmail: 'khachphone@gmail.com',
+    famEmail: '',
+    buyDateISO: '2026-10-01',
+    endDateISO: '2027-10-01',
+    months: '12',
+    salePrice: '600',
+    note: '',
+  },
+  {
+    rowNumber: 51,
+    stt: 44,
+    customerName: 'Khách FB',
+    product: 'gemini',
+    phone: 'https://facebook.com/khachfb',
+    customerEmail: 'khachfb@gmail.com',
+    famEmail: '',
+    buyDateISO: '2026-10-02',
+    endDateISO: '2027-10-02',
+    months: '12',
+    salePrice: '600',
+    note: '',
+  },
+];
+const standaloneWithPhone = extractStandaloneAccountsFromOrders(standalonePhoneOrders);
+assert.equal(standaloneWithPhone.find((a) => a.username === 'khachphone@gmail.com').phone, '0908793997');
+assert.equal(standaloneWithPhone.find((a) => a.username === 'khachfb@gmail.com').phone, '');
+
+const merged4Fields = mergeDiscoveredAccounts(
+  [
+    {
+      id: 'acc-p1',
+      profile: 'Profile 1 · Thanh Chí',
+      service: 'Gemini',
+      tier: 'Google AI Pro',
+      username: 'badaoqn10@gmail.com',
+      password: 'kept-secret-password',
+      passkey: 'Đã bật Passkey (Chrome Enclave)',
+      twoFa: 'JBSWY3DPEHPK3PXP',
+      phone: '0901111222',
+      recoveryEmail: '',
+      note: 'Ghi chú cũ · Khôi phục: recover10@gmail.com',
+    },
+  ],
+  [
+    {
+      profile: 'Edge Default · Thanh Chí',
+      service: 'Gemini',
+      tier: 'Google AI Pro',
+      username: 'badaoqn10@gmail.com',
+      password: 'should-not-overwrite',
+      passkey: 'Passkey khác',
+      twoFa: 'AAAAAAAAAAAAAAAA',
+      phone: '0999888777',
+      recoveryEmail: 'other@gmail.com',
+    },
+    {
+      profile: 'Profile 2 · Bách',
+      service: 'Gmail',
+      username: 'newgmail2@gmail.com',
+      passkey: 'Đã thiết lập Passkey Google',
+      phone: '0912345678',
+      note: 'Khôi phục: backup2@gmail.com',
+    },
+  ],
+  [],
+  new Set()
+);
+const merged10 = merged4Fields.find((a) => a.username === 'badaoqn10@gmail.com');
+assert.equal(merged10.profile, 'Profile 1 · Thanh Chí | Edge Default · Thanh Chí');
+assert.equal(merged10.password, 'kept-secret-password');
+assert.equal(merged10.passkey, 'Đã bật Passkey (Chrome Enclave)');
+assert.equal(merged10.twoFa, 'JBSWY3DPEHPK3PXP');
+assert.equal(merged10.phone, '0901111222');
+assert.equal(merged10.recoveryEmail, 'recover10@gmail.com');
+
+const mergedNew2 = merged4Fields.find((a) => a.username === 'newgmail2@gmail.com');
+assert.equal(mergedNew2.profile, 'Profile 2 · Bách');
+assert.equal(mergedNew2.passkey, 'Đã thiết lập Passkey Google');
+assert.equal(mergedNew2.phone, '0912345678');
+assert.equal(mergedNew2.recoveryEmail, 'backup2@gmail.com');
+
+const health4 = auditAccountHealth(
+  {
+    profile: 'Profile 1 · Thanh Chí',
+    username: 'badaoqn10@gmail.com',
+    password: 'kept-secret-password',
+    passkey: 'Đã bật Passkey (Chrome Enclave)',
+    twoFa: 'JBSWY3DPEHPK3PXP',
+    phone: '0901111222',
+    recoveryEmail: 'recover10@gmail.com',
+    tier: 'Google AI Pro',
+    activatedAt: '2026-11-01',
+    duration: '12',
+    expiresAt: '2027-11-01',
+  },
+  '2026-12-07'
+);
+assert.equal(health4.hasProfile, true);
+assert.equal(health4.hasPasskey, true);
+assert.equal(health4.hasPhone, true);
+assert.equal(health4.hasRecoveryEmail, true);
+assert.equal(health4.profileSyncedWithEmail, true);
+assert.deepEqual(health4.issues, []);
 
 console.log('ALL TESTS PASSED');

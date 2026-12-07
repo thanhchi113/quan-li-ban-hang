@@ -14,6 +14,7 @@ const {
   parseSheetRows,
   buildBatchRowWrite,
   buildReminderPlans,
+  sanitizeBrowserProfileLabel,
   buildAccountsSheetOps,
   buildRefundsSheetOps,
   hashPassword,
@@ -97,6 +98,67 @@ function saveAuthConfig(cfg) {
   const tmp = `${AUTH_FILE}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(cfg, null, 2), 'utf8');
   fs.renameSync(tmp, AUTH_FILE);
+}
+
+function scanLocalBrowserProfiles() {
+  const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+  const roots = [
+    { browser: 'Chrome', userDataDir: path.join(localAppData, 'Google', 'Chrome', 'User Data') },
+    { browser: 'Edge', userDataDir: path.join(localAppData, 'Microsoft', 'Edge', 'User Data') },
+  ];
+  const profiles = [];
+
+  for (const { browser, userDataDir } of roots) {
+    const localStatePath = path.join(userDataDir, 'Local State');
+    if (!fs.existsSync(localStatePath)) continue;
+    let infoCache = {};
+    try {
+      const localState = JSON.parse(fs.readFileSync(localStatePath, 'utf8'));
+      infoCache = localState?.profile?.info_cache || {};
+    } catch {
+      continue;
+    }
+
+    for (const [dir, info] of Object.entries(infoCache)) {
+      if (!info || typeof info !== 'object') continue;
+      let email = String(info.user_name || '').trim();
+      if (!email) {
+        try {
+          const prefPath = path.join(userDataDir, dir, 'Preferences');
+          if (fs.existsSync(prefPath)) {
+            const prefs = JSON.parse(fs.readFileSync(prefPath, 'utf8'));
+            const accInfo = Array.isArray(prefs?.account_info) ? prefs.account_info[0] : null;
+            if (accInfo && accInfo.email) email = String(accInfo.email).trim();
+          }
+        } catch {
+          // ignore corrupted Preferences
+        }
+      }
+
+      const gaiaName = String(info.gaia_name || info.shortcut_name || '').trim();
+      const profileLabel = sanitizeBrowserProfileLabel(dir, info.name || '', gaiaName, email, browser);
+      let passkey = '';
+      try {
+        const pkPath = path.join(userDataDir, dir, 'passkey_enclave_state');
+        if (fs.existsSync(pkPath) && fs.statSync(pkPath).size > 200) {
+          passkey = 'Đã bật Passkey (Chrome Enclave)';
+        }
+      } catch {
+        // ignore stat errors
+      }
+
+      profiles.push({
+        browser,
+        dir,
+        email,
+        gaiaName,
+        profileLabel,
+        passkey,
+      });
+    }
+  }
+
+  return profiles;
 }
 
 function getPublicUrl() {
@@ -823,6 +885,16 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, ...result });
     }
 
+    if (req.method === 'GET' && url.pathname === '/api/accounts/browser-profiles') {
+      const profiles = scanLocalBrowserProfiles();
+      return sendJson(res, 200, {
+        ok: true,
+        profiles,
+        total: profiles.length,
+        syncedAt: new Date().toISOString(),
+      });
+    }
+
     if (req.method === 'GET' && url.pathname === '/api/accounts/local-vault') {
       if (!fs.existsSync(LOCAL_ACCOUNTS_VAULT_FILE)) {
         return sendJson(res, 200, { ok: true, exists: false, accounts: [] });
@@ -844,7 +916,7 @@ const server = http.createServer(async (req, res) => {
       const payload = {
         exportedAt: new Date().toISOString(),
         app: 'quan-li-ban-hang',
-        version: 3,
+        version: 4,
         accounts,
       };
       fs.writeFileSync(LOCAL_ACCOUNTS_VAULT_FILE, JSON.stringify(payload, null, 2), 'utf8');
@@ -862,7 +934,7 @@ const server = http.createServer(async (req, res) => {
             'mutate',
             'clear',
             SPREADSHEET_ID,
-            `'${ACCOUNTS_SHEET_NAME}'!A${2 + rows.length}:L1000`,
+            `'${ACCOUNTS_SHEET_NAME}'!A${2 + rows.length}:P1000`,
           ]);
         } catch (err) {
           throw new Error(

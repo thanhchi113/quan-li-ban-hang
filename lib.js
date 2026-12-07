@@ -322,6 +322,26 @@ function sanitizeAccountCell(val) {
   return s;
 }
 
+function cleanProfileDisplayName(raw, email = '') {
+  const s = String(raw ?? '').trim();
+  if (!s || s.includes('@')) return '';
+  const em = String(email ?? '').trim().toLowerCase();
+  if (em && s.toLowerCase().includes(em)) return '';
+  return s.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function sanitizeBrowserProfileLabel(dir, rawName, gaiaName, email, browser = 'Chrome') {
+  const cleanDir = String(dir ?? '').trim();
+  const isEdge = String(browser ?? '').trim().toLowerCase() === 'edge';
+  const prefix = isEdge && cleanDir.toLowerCase() === 'default' ? 'Edge Default' : cleanDir;
+  const raw = String(rawName ?? '').trim();
+  const cleanName = raw.includes('@')
+    ? cleanProfileDisplayName(gaiaName, email)
+    : (cleanProfileDisplayName(raw, email) || cleanProfileDisplayName(gaiaName, email));
+  if (!prefix) return cleanName;
+  return cleanName ? `${prefix} · ${cleanName}` : prefix;
+}
+
 function formatAccountDuration(val) {
   const s = String(val ?? '').trim();
   if (!s) return '';
@@ -338,11 +358,15 @@ function formatAccountDateVN(val) {
 function buildAccountsSheetOps(accounts, sheetName = ACCOUNTS_SHEET_NAME) {
   const headerRow = [
     'STT',
+    'Hồ sơ',
     'Dịch vụ',
     'Hạng TK',
     'Tài khoản',
     'Mật khẩu',
+    'Passkey',
     'Chuỗi 2FA',
+    'Số điện thoại',
+    'Email xác minh',
     'Ngày kích hoạt',
     'Thời gian sử dụng',
     'Ngày hết hạn',
@@ -354,11 +378,15 @@ function buildAccountsSheetOps(accounts, sheetName = ACCOUNTS_SHEET_NAME) {
     (a) =>
       a &&
       [
+        a.profile,
         a.service,
         a.tier,
         a.username,
         a.password,
+        a.passkey,
         a.twoFa,
+        a.phone,
+        a.recoveryEmail,
         a.activatedAt,
         a.duration,
         a.expiresAt,
@@ -368,11 +396,15 @@ function buildAccountsSheetOps(accounts, sheetName = ACCOUNTS_SHEET_NAME) {
   );
   const rows = valid.map((a, idx) => [
     String(idx + 1),
+    sanitizeAccountCell(a.profile),
     sanitizeAccountCell(a.service),
     sanitizeAccountCell(a.tier),
     sanitizeAccountCell(a.username),
     sanitizeAccountCell(a.password),
+    sanitizeAccountCell(a.passkey),
     sanitizeAccountCell(a.twoFa),
+    sanitizeAccountCell(a.phone),
+    sanitizeAccountCell(a.recoveryEmail),
     sanitizeAccountCell(formatAccountDateVN(a.activatedAt)),
     sanitizeAccountCell(formatAccountDuration(a.duration)),
     sanitizeAccountCell(formatAccountDateVN(a.expiresAt)),
@@ -385,7 +417,7 @@ function buildAccountsSheetOps(accounts, sheetName = ACCOUNTS_SHEET_NAME) {
     sheetName,
     headerRow,
     rows,
-    ops: [{ op: 'write', range: `'${sheetName}'!A1:L${matrix.length}`, data: matrix }],
+    ops: [{ op: 'write', range: `'${sheetName}'!A1:P${matrix.length}`, data: matrix }],
   };
 }
 
@@ -830,17 +862,27 @@ function computeExpectedAccountEndISO(startISO, durationRaw) {
 }
 
 function auditAccountHealth(acc, todayISO = todayVN()) {
+  const profile = String(acc?.profile || '').trim();
+  const username = String(acc?.username || '').trim();
   const password = String(acc?.password || '');
+  const passkey = String(acc?.passkey || '').trim();
   const twoFaRaw = String(acc?.twoFa || '').trim();
+  const phone = String(acc?.phone || '').trim();
+  const recoveryEmail = String(acc?.recoveryEmail || '').trim();
   const tier = String(acc?.tier || '').trim();
   const activatedAt = String(acc?.activatedAt || '').trim();
   const duration = String(acc?.duration || '').trim();
   const expiresAt = String(acc?.expiresAt || '').trim();
 
+  const hasProfile = Boolean(profile);
   const hasPassword = Boolean(password);
+  const hasPasskey = Boolean(passkey);
   const hasTwoFa = Boolean(twoFaRaw);
   const twoFaCheck = normalizeBase32TwoFa(twoFaRaw);
   const twoFaValid = hasTwoFa && twoFaCheck.valid;
+  const hasPhone = Boolean(phone);
+  const hasRecoveryEmail = Boolean(recoveryEmail);
+  const profileSyncedWithEmail = Boolean(hasProfile && username && /@/.test(username));
   const hasTier = Boolean(tier);
   const hasExpiry = Boolean(parseISODateParts(expiresAt));
   const daysLeft = hasExpiry ? diffDaysISO(expiresAt, todayISO) : null;
@@ -866,10 +908,15 @@ function auditAccountHealth(acc, todayISO = todayVN()) {
   if (isExpired) issues.push('Quá hạn');
 
   return {
+    hasProfile,
     hasPassword,
+    hasPasskey,
     hasTwoFa,
     twoFaValid,
     twoFaNormalized: twoFaCheck.normalized,
+    hasPhone,
+    hasRecoveryEmail,
+    profileSyncedWithEmail,
     hasTier,
     hasExpiry,
     daysLeft,
@@ -994,6 +1041,13 @@ function extractFamilyAccountsFromOrders(orders, { ultraEmails = new Set() } = {
   });
 }
 
+function extractValidOrderPhone(raw) {
+  const s = String(raw || '').trim();
+  if (!s || /^https?:\/\/|facebook\.com|fb\.com|zalo\.me/i.test(s)) return '';
+  if (!/^(\+?84|0)[35789][\d\s.\-]{7,11}$/.test(s)) return '';
+  return s.replace(/[\s.\-]+/g, '');
+}
+
 function extractStandaloneAccountsFromOrders(orders, { ultraEmails = new Set(), familyAccounts = [] } = {}) {
   const familyMemberEmails = new Set();
   const emailRe = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
@@ -1021,6 +1075,7 @@ function extractStandaloneAccountsFromOrders(orders, { ultraEmails = new Set(), 
     const tier = inferOrderPackageTier(o, { ultraEmails });
     const custName = String(o.customerName || 'Khách').trim();
     const note = `Khách lẻ · Đơn #${o.stt || o.rowNumber}`;
+    const phone = extractValidOrderPhone(o.phone);
 
     const prev = standaloneMap.get(key);
     if (
@@ -1031,6 +1086,7 @@ function extractStandaloneAccountsFromOrders(orders, { ultraEmails = new Set(), 
         service,
         tier,
         username: emailRaw,
+        phone: phone || prev?.phone || '',
         activatedAt: buyISO,
         duration: String(o.months || '').trim(),
         expiresAt: endISO,
@@ -1038,6 +1094,8 @@ function extractStandaloneAccountsFromOrders(orders, { ultraEmails = new Set(), 
         note,
         isFamilyGroup: false,
       });
+    } else if (!prev.phone && phone) {
+      prev.phone = phone;
     }
   }
   return [...standaloneMap.values()];
@@ -1050,8 +1108,37 @@ function splitMemberLines(raw) {
     .filter(Boolean);
 }
 
+function mergeProfileLabels(existingRaw, incomingRaw) {
+  const parts = [];
+  const seen = new Set();
+  for (const src of [existingRaw, incomingRaw]) {
+    for (const seg of String(src || '').split(/\s*\|\s*/)) {
+      const clean = seg.trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        parts.push(clean);
+      }
+    }
+  }
+  return parts.join(' | ');
+}
+
+function extractRecoveryEmailFromNote(note) {
+  const m = String(note || '').match(/Khôi phục:\s*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/i);
+  return m ? m[1].trim() : '';
+}
+
 function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAccounts = [], deletedKeys = new Set()) {
-  const out = (existingAccounts || []).map((a) => ({ ...a }));
+  const out = (existingAccounts || []).map((a) => {
+    const copy = { ...a };
+    if (!String(copy.recoveryEmail || '').trim() && copy.note) {
+      const fromNote = extractRecoveryEmailFromNote(copy.note);
+      if (fromNote) copy.recoveryEmail = fromNote;
+    }
+    return copy;
+  });
   const indexByKey = new Map();
 
   out.forEach((acc, idx) => {
@@ -1068,20 +1155,27 @@ function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAcc
     const sLow = service.toLowerCase();
     const key = `${uLow}|${sLow}`;
 
+    const incNote = String(incoming.note || '').trim();
+    const incRecovery = String(incoming.recoveryEmail || '').trim() || extractRecoveryEmailFromNote(incNote);
+
     if (!indexByKey.has(key)) {
       if (deletedKeys.has(key) || deletedKeys.has(uLow)) return;
       const cleanRec = {
         id: String(incoming.id || `acc_${sLow.replace(/[^a-z0-9]/g, '')}_${uLow.replace(/[^a-z0-9]/g, '_')}`),
+        profile: mergeProfileLabels('', incoming.profile),
         service,
         tier: String(incoming.tier || '').trim(),
         username: u,
         password: String(incoming.password || ''),
+        passkey: String(incoming.passkey || '').trim(),
         twoFa: String(incoming.twoFa || '').trim(),
+        phone: String(incoming.phone || '').trim(),
+        recoveryEmail: incRecovery,
         activatedAt: String(incoming.activatedAt || '').trim(),
         duration: String(incoming.duration || '').trim(),
         expiresAt: String(incoming.expiresAt || '').trim(),
         familyMembers: dedupeFamilyMemberLines(splitMemberLines(incoming.familyMembers)).join('\n'),
-        note: String(incoming.note || '').trim(),
+        note: incNote,
         updatedAt: String(incoming.updatedAt || todayVN()),
       };
       indexByKey.set(key, out.length);
@@ -1092,6 +1186,8 @@ function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAcc
     const idx = indexByKey.get(key);
     const cur = out[idx];
     if (!cur.service) cur.service = service;
+
+    cur.profile = mergeProfileLabels(cur.profile, incoming.profile);
 
     const mergedMembers = dedupeFamilyMemberLines([
       ...splitMemberLines(cur.familyMembers),
@@ -1114,7 +1210,10 @@ function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAcc
     }
 
     if (!cur.password && incoming.password) cur.password = String(incoming.password);
+    if (!cur.passkey && incoming.passkey) cur.passkey = String(incoming.passkey).trim();
     if (!cur.twoFa && incoming.twoFa) cur.twoFa = String(incoming.twoFa).trim();
+    if (!cur.phone && incoming.phone) cur.phone = String(incoming.phone).trim();
+    if (!cur.recoveryEmail && incRecovery) cur.recoveryEmail = incRecovery;
 
     if (!cur.activatedAt && incoming.activatedAt) cur.activatedAt = incoming.activatedAt;
     if (!cur.duration && incoming.duration) cur.duration = incoming.duration;
@@ -1132,7 +1231,11 @@ function mergeDiscoveredAccounts(existingAccounts, seedAccounts = [], derivedAcc
       }
     }
 
-    if (!cur.note && incoming.note) cur.note = incoming.note;
+    if (!cur.note && incNote) cur.note = incNote;
+    if (!cur.recoveryEmail && cur.note) {
+      const fromCurNote = extractRecoveryEmailFromNote(cur.note);
+      if (fromCurNote) cur.recoveryEmail = fromCurNote;
+    }
   };
 
   for (const s of seedAccounts || []) applyRecord(s);
@@ -1155,6 +1258,7 @@ module.exports = {
   buildBatchRowWrite,
   buildReminderPlans,
   sanitizeAccountCell,
+  sanitizeBrowserProfileLabel,
   buildAccountsSheetOps,
   calculateProRataRefund,
   summarizeRefundImpact,
