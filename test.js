@@ -4,6 +4,9 @@ const assert = require('node:assert/strict');
 const {
   ACCOUNTS_SHEET_NAME,
   REFUNDS_SHEET_NAME,
+  TWOFA_LIVE_URL,
+  splitLegacyContactFields,
+  buildAccountCopyQuick4Text,
   isoToSerialDate,
   parseSheetDate,
   addDaysISO,
@@ -65,10 +68,11 @@ const batch = buildBatchRowWrite(142, {
   months: '18',
   note: '6 tháng nhắc/lần',
 });
-assert.equal(batch.ops[0].range, "'Trang tính1'!C142:O142");
+assert.equal(batch.ops[0].range, "'Trang tính1'!C142:P142");
 assert.equal(batch.ops[0].data[0][0], "'=Hack");
 assert.equal(batch.ops[0].data[0][2], "'0908793997");
 assert.equal(batch.ops[0].data[0][4], '1250');
+assert.equal(batch.ops[0].data[0][13], '');
 assert.equal(
   batch.ops[0].data[0][8],
   '=IF(AND(ISNUMBER(I142); ISNUMBER(J142)); EDATE(I142; J142); "")'
@@ -84,7 +88,7 @@ const plansOnlyEnd = buildReminderPlans(parsed.orders[1], '2026-11-01');
 assert.equal(plansOnlyEnd.length, 1);
 assert.equal(plansOnlyEnd[0].targetDate, '2026-11-03');
 
-// 5b. FB link in phone field
+// 5b. Legacy FB link in phone field migrates cleanly to Col P (fbLink), and separate phone + fbLink both persist
 const fbBatch = buildBatchRowWrite(143, {
   customerName: 'Khách FB',
   product: 'canva',
@@ -95,7 +99,8 @@ const fbBatch = buildBatchRowWrite(143, {
   buyDate: '2026-10-24',
   months: '12',
 });
-assert.equal(fbBatch.ops[0].data[0][2], 'https://facebook.com/khachhang.fb');
+assert.equal(fbBatch.ops[0].data[0][2], '');
+assert.equal(fbBatch.ops[0].data[0][13], 'https://facebook.com/khachhang.fb');
 const fbPlans = buildReminderPlans({
   rowNumber: 143,
   stt: 136,
@@ -106,6 +111,34 @@ const fbPlans = buildReminderPlans({
   endDateISO: '2026-11-10',
 }, '2026-10-24');
 assert.ok(fbPlans[0].description.includes('Liên hệ (FB): https://facebook.com/khachhang.fb'));
+
+const bothContactBatch = buildBatchRowWrite(144, {
+  customerName: 'Khách Đủ Liên Hệ',
+  product: 'gemini',
+  phone: '0905957716',
+  fbLink: 'fb.com/khachdu.lienhe',
+  channel: 'Facebook',
+  salePrice: '500',
+  costPrice: '150',
+  buyDate: '2026-10-24',
+  months: '15 ngày',
+});
+assert.equal(bothContactBatch.ops[0].data[0][2], "'0905957716");
+assert.equal(bothContactBatch.ops[0].data[0][13], 'https://fb.com/khachdu.lienhe');
+assert.equal(bothContactBatch.ops[0].data[0][7], '15 ngày');
+assert.equal(bothContactBatch.resolvedEndISO, '2026-11-08');
+const bothPlans = buildReminderPlans({
+  rowNumber: 144,
+  stt: 137,
+  customerName: 'Khách Đủ Liên Hệ',
+  product: 'gemini',
+  phone: '0905957716',
+  fbLink: 'https://fb.com/khachdu.lienhe',
+  channel: 'Facebook',
+  endDateISO: '2026-11-08',
+}, '2026-10-24');
+assert.ok(bothPlans[0].description.includes('SĐT: 0905957716'));
+assert.ok(bothPlans[0].description.includes('Liên hệ (FB): https://fb.com/khachdu.lienhe'));
 
 // 6. Password hashing & signed session tokens
 const { salt, hash } = hashPassword('badao132');
@@ -350,7 +383,14 @@ assert.equal(accentMatches[0].matchedFields[0].label, 'Tên khách');
 const phoneMatches = findCustomerMatches(sampleOrdersForJump, '0901 234 567');
 assert.equal(phoneMatches.length, 1);
 assert.equal(phoneMatches[0].rowNumber, 8);
-assert.equal(phoneMatches[0].matchedFields[0].label, 'Liên hệ');
+assert.equal(phoneMatches[0].matchedFields[0].label, 'SĐT');
+
+const fbLinkMatches = findCustomerMatches(
+  [{ rowNumber: 99, customerName: 'Anh FB', phone: '0909888777', fbLink: 'https://facebook.com/anhfb.vip' }],
+  'anhfb.vip'
+);
+assert.equal(fbLinkMatches.length, 1);
+assert.equal(fbLinkMatches[0].matchedFields[0].label, 'Link FB');
 
 assert.equal(stepJumpIndex(0, 3, 1), 1);
 assert.equal(stepJumpIndex(1, 3, 1), 2);
@@ -1024,5 +1064,51 @@ assert.equal(retExisting.twoFa, 'JBSWY3DPEHPK3PXP');
 assert.ok(retExisting.familyMembers.includes('Thành viên A (a@gmail.com)'));
 assert.equal(retrievedMerged.find((a) => a.username === 'office_user@hotmail.com').service, 'Office');
 assert.equal(retrievedMerged.find((a) => a.username === 'newmathpix@gmail.com').service, 'Mathpix');
+
+// 18. Quick 4-field copy (Mail, Password, 2FA, Link web 2FA) & splitLegacyContactFields
+assert.equal(TWOFA_LIVE_URL, 'https://2fa.live/');
+const quick4Full = buildAccountCopyQuick4Text({
+  profile: 'Profile 99',
+  service: 'Google / Gmail',
+  username: 'shop1@gmail.com',
+  password: 'pass-demo-123',
+  twoFa: 'jbsw y3dp ehpk 3pxp',
+  passkey: 'Chrome Enclave',
+  phone: '0901234567',
+  recoveryEmail: 'rec@gmail.com',
+  familyMembers: 'Member 1 (m1@gmail.com)',
+  note: 'Private note',
+});
+assert.equal(
+  quick4Full,
+  [
+    'Mail: shop1@gmail.com',
+    'Mật khẩu: pass-demo-123',
+    '2FA: JBSWY3DPEHPK3PXP',
+    'Link web lấy 2FA: https://2fa.live/',
+  ].join('\n')
+);
+assert.ok(!quick4Full.includes('Profile 99') && !quick4Full.includes('Private note') && !quick4Full.includes('Member 1'));
+assert.equal(buildAccountCopyQuick4Text({ username: 'onlymail@gmail.com' }), 'Mail: onlymail@gmail.com\nLink web lấy 2FA: https://2fa.live/');
+assert.equal(buildAccountCopyQuick4Text({ profile: 'P1', note: 'Only note' }), '');
+
+assert.deepEqual(splitLegacyContactFields('0908793997', ''), { phone: '0908793997', fbLink: '' });
+assert.deepEqual(splitLegacyContactFields('facebook.com/user1', ''), { phone: '', fbLink: 'https://facebook.com/user1' });
+assert.deepEqual(splitLegacyContactFields('0908793997 | https://fb.com/user2', ''), { phone: '0908793997', fbLink: 'https://fb.com/user2' });
+assert.deepEqual(splitLegacyContactFields('0908793997', 'fb.com/user3'), { phone: '0908793997', fbLink: 'https://fb.com/user3' });
+
+const parsedSplit = parseSheetRows(
+  [
+    [], [], [], [], [], [], [],
+    ['', '1', 'Khách A', 'gemini', 'https://www.facebook.com/khacha', 'Facebook', '500', '', '01-10-2026', '1', '01-11-2026', '', '', '', '', ''],
+    ['', '2', 'Khách B', 'gemini', '0901112223', 'Facebook', '500', '', '01-10-2026', '15 ngày', '16-10-2026', '', '', '', '', 'https://facebook.com/khachb'],
+  ],
+  '2026-10-10',
+  {}
+);
+assert.equal(parsedSplit.orders[0].phone, '');
+assert.equal(parsedSplit.orders[0].fbLink, 'https://www.facebook.com/khacha');
+assert.equal(parsedSplit.orders[1].phone, '0901112223');
+assert.equal(parsedSplit.orders[1].fbLink, 'https://facebook.com/khachb');
 
 console.log('ALL TESTS PASSED');

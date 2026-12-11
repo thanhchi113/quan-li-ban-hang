@@ -37,7 +37,7 @@ const {
 } = require('./lib');
 
 const SPREADSHEET_ID = '1t1WTrgrfVv_WbUG-Zl2ORwwjGWzgV0XodD9WnNvp8ZE';
-const SHEET_RANGE = "'Trang tính1'!A1:O1000";
+const SHEET_RANGE = "'Trang tính1'!A1:P1000";
 const OWNER_EMAIL = 'badaoqn132@gmail.com';
 const DEFAULT_INITIAL_PASSWORD = process.env.INITIAL_PASSWORD || 'badao132';
 const PORT = Number(process.env.PORT || 3456);
@@ -1348,7 +1348,7 @@ const server = http.createServer(async (req, res) => {
             'mutate',
             'clear',
             SPREADSHEET_ID,
-            `'Trang tính1'!B${targetRow}:O${targetRow}`
+            `'Trang tính1'!B${targetRow}:P${targetRow}`
           ]);
         } catch (err) {
           console.warn('GSHEETS_BIN clear warning:', err.message);

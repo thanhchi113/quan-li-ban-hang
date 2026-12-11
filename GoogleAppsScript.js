@@ -109,11 +109,33 @@ function doPost(e) {
   }
 }
 
+function splitLegacyContactFields(rawPhone, rawFbLink) {
+  let phone = String(rawPhone || '').trim();
+  let fbLink = String(rawFbLink || '').trim();
+  const urlRe = /(?:https?:\/\/[^\s|]+|(?:www\.)?(?:facebook\.com|fb\.com|fb\.me|m\.me|zalo\.me|t\.me|instagram\.com|threads\.net)\/[^\s|]+)/i;
+  const normUrl = function (u) {
+    const s = String(u || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^(www\.)?(facebook\.com|fb\.com|fb\.me|m\.me|zalo\.me|t\.me|instagram\.com|threads\.net)\//i.test(s)) return 'https://' + s;
+    return s;
+  };
+  if (phone) {
+    const m = phone.match(urlRe);
+    if (m) {
+      if (!fbLink) fbLink = normUrl(m[0]);
+      phone = phone.replace(m[0], '').replace(/^[\s|·,;:/\-]+|[\s|·,;:/\-]+$/g, '').trim();
+    }
+  }
+  if (fbLink) fbLink = normUrl(fbLink);
+  return { phone: phone, fbLink: fbLink };
+}
+
 function readSheetData() {
   const ss = getSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_NAME) || ss.getSheets()[0];
   const lastRow = Math.max(sheet.getLastRow(), 50);
-  const range = sheet.getRange(1, 1, lastRow, 15);
+  const range = sheet.getRange(1, 1, lastRow, 16);
   const values = range.getValues();
   const displayValues = range.getDisplayValues();
 
@@ -147,12 +169,14 @@ function readSheetData() {
     const endDateISO = formatDateISO(r[10], d[10]);
     const daysLeft = endDateISO ? diffDays(endDateISO, todayISO) : null;
 
+    const contact = splitLegacyContactFields(d[4], d[15]);
     orders.push({
       rowNumber: rowNum,
       stt: String(d[1] || orders.length + 1),
       customerName: customerName,
       product: product,
-      phone: String(d[4] || '').trim(),
+      phone: contact.phone,
+      fbLink: contact.fbLink,
       channel: String(d[5] || '').trim(),
       salePrice: String(d[6] || '').trim(),
       costPrice: String(d[7] || '').trim(),
@@ -207,9 +231,8 @@ function readSheetData() {
 
 function normalizeKey(o) {
   const item = (o.product || '').trim().toLowerCase();
-  const rawContact = String(o.phone || '').trim().toLowerCase();
-  const isUrl = /^https?:\/\/|facebook\.com|fb\.com|zalo\.me/i.test(rawContact);
-  const id = isUrl ? rawContact : (rawContact.replace(/\D/g, '') || rawContact || (o.customerEmail || '').trim().toLowerCase() || (o.customerName || '').trim().toLowerCase());
+  const contact = splitLegacyContactFields(o.phone, o.fbLink);
+  const id = (o.customerEmail || '').trim().toLowerCase() || contact.phone.replace(/\D/g, '') || contact.fbLink.toLowerCase() || (o.customerName || '').trim().toLowerCase();
   return id && item ? id + '|' + item : '';
 }
 
@@ -233,8 +256,9 @@ function buildRowArray(order, rowNum, fallbackIdx) {
   }
 
   const sttVal = String(order.stt || (fallbackIdx !== undefined ? fallbackIdx + 1 : (rowNum - 7)));
-  const phoneRaw = String(order.phone || '').trim();
-  const phoneVal = phoneRaw ? (/^[0+=]/.test(phoneRaw) ? "'" + phoneRaw : phoneRaw) : '';
+  const contact = splitLegacyContactFields(order.phone, order.fbLink);
+  const phoneVal = contact.phone ? (/^[0+=]/.test(contact.phone) ? "'" + contact.phone : contact.phone) : '';
+  const fbLinkVal = contact.fbLink || '';
   const saleVal = order.salePrice ? String(order.salePrice).replace(/\./g, '') : '';
   const costVal = order.costPrice ? String(order.costPrice).replace(/\./g, '') : '';
 
@@ -252,7 +276,8 @@ function buildRowArray(order, rowNum, fallbackIdx) {
     order.source || '',
     order.customerEmail || '',
     order.famEmail || '',
-    order.note || ''
+    order.note || '',
+    fbLinkVal
   ];
 }
 
@@ -278,14 +303,18 @@ function syncAllOrders(orders) {
     matrix.push(buildRowArray(o, rowNum, i));
   }
 
-  // Ghi toàn bộ dữ liệu 1 lần duy nhất từ ô B8 đến O...
-  sheet.getRange(8, 2, matrix.length, 14).setValues(matrix);
+  if (!String(sheet.getRange(7, 16).getDisplayValue() || '').trim()) {
+    sheet.getRange(7, 16).setValue('Link FB');
+  }
+
+  // Ghi toàn bộ dữ liệu 1 lần duy nhất từ ô B8 đến P...
+  sheet.getRange(8, 2, matrix.length, 15).setValues(matrix);
 
   // Xóa dòng thừa phía dưới nếu có
   const lastRow = sheet.getLastRow();
   const writtenEndRow = 7 + matrix.length;
   if (lastRow > writtenEndRow) {
-    sheet.getRange(writtenEndRow + 1, 2, lastRow - writtenEndRow, 14).clearContent();
+    sheet.getRange(writtenEndRow + 1, 2, lastRow - writtenEndRow, 15).clearContent();
   }
 
   return {
@@ -509,7 +538,7 @@ function deleteOrder(rowNumber) {
   const sheet = ss.getSheetByName(SHEET_NAME) || ss.getSheets()[0];
   const targetRow = Number(rowNumber);
   if (targetRow && targetRow >= 8) {
-    sheet.getRange(targetRow, 2, 1, 14).clearContent();
+    sheet.getRange(targetRow, 2, 1, 15).clearContent();
   }
   return { rowNumber: targetRow, message: 'Đã xóa dữ liệu dòng #' + targetRow + ' trên Google Sheet!' };
 }
@@ -554,11 +583,13 @@ function syncCalendarReminders(orders) {
       const endDt = new Date(p[0], p[1] - 1, p[2] - off, 8, 30, 0);
       const prefix = off === 3 ? '[Còn 3 ngày]' : '[HẾT HẠN HÔM NAY]';
       const title = prefix + ' ' + (o.customerName || '') + ' - ' + (o.product || '');
+      const contact = splitLegacyContactFields(o.phone, o.fbLink);
       const desc = [
         'Khách hàng: ' + (o.customerName || ''),
         'Mặt hàng: ' + (o.product || ''),
         'Ngày hết hạn: ' + (o.endDate || o.endDateISO),
-        o.phone ? (/^https?:\/\/|facebook\.com|fb\.com/i.test(o.phone) ? 'Liên hệ (FB): ' + o.phone : 'SĐT: ' + o.phone) : '',
+        contact.phone ? 'SĐT: ' + contact.phone : '',
+        contact.fbLink ? 'Liên hệ (FB): ' + contact.fbLink : '',
         o.channel ? 'Kênh: ' + o.channel : '',
         o.note ? 'Ghi chú: ' + o.note : ''
       ].filter(Boolean).join('\n');

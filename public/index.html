@@ -1933,7 +1933,7 @@
       align-items: center;
     }
     .dur-input-wrap input {
-      padding-right: 58px !important;
+      padding-right: 114px !important;
       font-weight: 600;
     }
     .dur-unit-suffix {
@@ -1946,6 +1946,38 @@
       padding: 2px 7px;
       border-radius: 5px;
       pointer-events: none;
+    }
+    .dur-inline-switch {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 6px;
+      background: var(--raised);
+    }
+    .dur-inline-btn {
+      height: 24px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .dur-inline-btn:hover {
+      color: var(--text);
+    }
+    .dur-inline-btn.active {
+      background: var(--accent);
+      color: #ffffff;
     }
 
     /* Custom Theme-Synchronized Combobox Dropdown (Thay thế native datalist) */
@@ -2658,7 +2690,7 @@
     col.ca-verify { width: 13.5%; }
     col.ca-time   { width: 10.5%; }
     col.ca-fam    { width: 24.5%; }
-    col.ca-act    { width: 86px; }
+    col.ca-act    { width: 106px; }
     .hide-pkg-expiry col.ca-srv    { width: 11.5%; }
     .hide-pkg-expiry col.ca-user   { width: 21.5%; }
     .hide-pkg-expiry col.ca-pass   { width: 11.5%; }
@@ -4498,17 +4530,25 @@
             <span class="panel-meta" style="font-size:11.5px;">Bấm chọn nhanh hoặc tự gõ tên mới</span>
           </div>
 
-          <div class="field">
+          <div class="field f-full">
             <label for="cCustomerName"><span>Tên khách hàng *</span></label>
             <input id="cCustomerName" required placeholder="Nhập họ tên hoặc biệt danh khách..." autocomplete="off" />
           </div>
 
           <div class="field">
             <label for="cPhone" style="display:flex;justify-content:space-between;align-items:center;">
-              <span>Số điện thoại / Link FB</span>
-              <a id="cPhoneOpenLink" href="#" target="_blank" rel="noopener" style="display:none;font-size:11px;font-weight:600;color:var(--accent);text-decoration:underline;">Mở link ↗</a>
+              <span>Số điện thoại</span>
+              <a id="cPhoneCallLink" href="#" style="display:none;font-size:11px;font-weight:600;color:var(--accent);text-decoration:underline;">Gọi ↗</a>
             </label>
-            <input id="cPhone" class="mono" placeholder="090... hoặc link FB, Zalo..." autocomplete="off" />
+            <input id="cPhone" type="tel" inputmode="tel" class="mono" placeholder="VD: 0905... hoặc +84..." autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="cFbLink" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>Link Facebook</span>
+              <a id="cFbOpenLink" href="#" target="_blank" rel="noopener" style="display:none;font-size:11px;font-weight:600;color:var(--accent);text-decoration:underline;">Mở link FB ↗</a>
+            </label>
+            <input id="cFbLink" class="mono" placeholder="https://facebook.com/... hoặc fb.com/..." autocomplete="off" />
           </div>
 
           <div class="field">
@@ -4583,7 +4623,10 @@
             </label>
             <div class="dur-input-wrap">
               <input id="cMonths" type="number" class="mono" min="1" max="3650" value="12" />
-              <span class="dur-unit-suffix" id="cDurUnitSuffix">tháng</span>
+              <div class="dur-inline-switch" role="group" aria-label="Chuyển đổi Ngày và Tháng">
+                <button type="button" class="dur-inline-btn" data-cdur-unit="days">Ngày</button>
+                <button type="button" class="dur-inline-btn active" data-cdur-unit="months">Tháng</button>
+              </div>
             </div>
             <!-- Chip chọn nhanh theo Tháng -->
             <div class="chip-row" id="cMonthChips">
@@ -4705,17 +4748,25 @@
             <span class="panel-meta" style="font-size:11.5px;">Chỉnh sửa trực tiếp &amp; đẩy lên Google Sheet</span>
           </div>
 
-          <div class="field">
+          <div class="field f-full">
             <label for="eCustomerName"><span>Tên khách hàng *</span></label>
             <input id="eCustomerName" required autocomplete="off" />
           </div>
 
           <div class="field">
             <label for="ePhone" style="display:flex;justify-content:space-between;align-items:center;">
-              <span>Số điện thoại / Link FB</span>
-              <a id="ePhoneOpenLink" href="#" target="_blank" rel="noopener" style="display:none;font-size:11px;font-weight:600;color:var(--accent);text-decoration:underline;">Mở link ↗</a>
+              <span>Số điện thoại</span>
+              <a id="ePhoneCallLink" href="#" style="display:none;font-size:11px;font-weight:600;color:var(--accent);text-decoration:underline;">Gọi ↗</a>
             </label>
-            <input id="ePhone" class="mono" placeholder="090... hoặc link FB, Zalo..." autocomplete="off" />
+            <input id="ePhone" type="tel" inputmode="tel" class="mono" placeholder="VD: 0905... hoặc +84..." autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="eFbLink" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>Link Facebook</span>
+              <a id="eFbOpenLink" href="#" target="_blank" rel="noopener" style="display:none;font-size:11px;font-weight:600;color:var(--accent);text-decoration:underline;">Mở link FB ↗</a>
+            </label>
+            <input id="eFbLink" class="mono" placeholder="https://facebook.com/... hoặc fb.com/..." autocomplete="off" />
           </div>
 
           <div class="field">
@@ -4786,19 +4837,32 @@
           <div class="field">
             <label for="eMonths">
               <span id="eDurationLabelText">Thời hạn (Số tháng)</span>
+              <span class="mono" id="eDurationDaysHint" style="color:var(--accent);font-size:11px;">12 tháng</span>
             </label>
             <div class="dur-input-wrap">
               <input id="eMonths" type="number" class="mono" min="1" max="3650" />
-              <span class="dur-unit-suffix" id="eDurUnitSuffix">tháng</span>
+              <div class="dur-inline-switch" role="group" aria-label="Chuyển đổi Ngày và Tháng">
+                <button type="button" class="dur-inline-btn" data-edur-unit="days">Ngày</button>
+                <button type="button" class="dur-inline-btn active" data-edur-unit="months">Tháng</button>
+              </div>
             </div>
-            <div class="chip-row" id="eDurQuickChips">
-              <button type="button" class="mini-chip" data-em="7" data-eunit="days">7 ngày</button>
-              <button type="button" class="mini-chip" data-em="15" data-eunit="days">15 ngày</button>
-              <button type="button" class="mini-chip" data-em="30" data-eunit="days">30 ngày</button>
+            <div class="chip-row" id="eMonthChips">
               <button type="button" class="mini-chip" data-em="1" data-eunit="months">1 tháng</button>
               <button type="button" class="mini-chip" data-em="3" data-eunit="months">3 tháng</button>
               <button type="button" class="mini-chip" data-em="6" data-eunit="months">6 tháng</button>
               <button type="button" class="mini-chip" data-em="12" data-eunit="months">12 tháng</button>
+              <button type="button" class="mini-chip" data-em="18" data-eunit="months">18 tháng</button>
+              <button type="button" class="mini-chip" data-em="24" data-eunit="months">24 tháng</button>
+            </div>
+            <div class="chip-row" id="eDayChips" style="display:none;">
+              <button type="button" class="mini-chip" data-em="1" data-eunit="days">1 ngày</button>
+              <button type="button" class="mini-chip" data-em="3" data-eunit="days">3 ngày</button>
+              <button type="button" class="mini-chip" data-em="7" data-eunit="days">7 ngày</button>
+              <button type="button" class="mini-chip" data-em="14" data-eunit="days">14 ngày</button>
+              <button type="button" class="mini-chip" data-em="15" data-eunit="days">15 ngày</button>
+              <button type="button" class="mini-chip" data-em="30" data-eunit="days">30 ngày</button>
+              <button type="button" class="mini-chip" data-em="60" data-eunit="days">60 ngày</button>
+              <button type="button" class="mini-chip" data-em="90" data-eunit="days">90 ngày</button>
             </div>
           </div>
 
@@ -5042,7 +5106,10 @@
             </label>
             <div class="dur-input-wrap">
               <input id="accDurationInput" type="number" class="mono" min="1" max="3650" placeholder="VD: 12" />
-              <span class="dur-unit-suffix" id="accDurUnitSuffix">tháng</span>
+              <div class="dur-inline-switch" role="group" aria-label="Chuyển đổi Ngày và Tháng">
+                <button type="button" class="dur-inline-btn" data-accdur-unit="days">Ngày</button>
+                <button type="button" class="dur-inline-btn active" data-accdur-unit="months">Tháng</button>
+              </div>
             </div>
             <div class="chip-row" id="accMonthChips">
               <button type="button" class="mini-chip" data-accm="1" data-accunit="months">1 tháng</button>
@@ -5053,8 +5120,11 @@
               <button type="button" class="mini-chip" data-accm="24" data-accunit="months">24 tháng</button>
             </div>
             <div class="chip-row" id="accDayChips" style="display:none;">
+              <button type="button" class="mini-chip" data-accm="1" data-accunit="days">1 ngày</button>
+              <button type="button" class="mini-chip" data-accm="3" data-accunit="days">3 ngày</button>
               <button type="button" class="mini-chip" data-accm="7" data-accunit="days">7 ngày</button>
               <button type="button" class="mini-chip" data-accm="14" data-accunit="days">14 ngày</button>
+              <button type="button" class="mini-chip" data-accm="15" data-accunit="days">15 ngày</button>
               <button type="button" class="mini-chip" data-accm="30" data-accunit="days">30 ngày</button>
               <button type="button" class="mini-chip" data-accm="60" data-accunit="days">60 ngày</button>
               <button type="button" class="mini-chip" data-accm="90" data-accunit="days">90 ngày</button>
@@ -5094,6 +5164,10 @@
           <button type="button" class="btn text-btn" id="btnAccDeleteInModal" style="display:none;color:var(--negative,#dc2626);border:1px solid rgba(220,38,38,0.3);background:rgba(220,38,38,0.06);gap:4px;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:14px;height:14px;stroke-width:2;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             <span>Xóa tài khoản</span>
+          </button>
+          <button type="button" class="btn accent-outline" id="btnAccCopyQuick4InModal" title="Chỉ copy Mail, Mật khẩu, 2FA và link web https://2fa.live/">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copy Mail, MK, 2FA + Link</span>
           </button>
           <button type="button" class="btn" id="btnAccCopyAllInModal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -5183,7 +5257,10 @@
             </label>
             <div class="dur-input-wrap">
               <input id="refDurationInput" type="number" class="mono" min="1" max="3650" value="12" />
-              <span class="dur-unit-suffix" id="refDurUnitSuffix">tháng</span>
+              <div class="dur-inline-switch" role="group" aria-label="Chuyển đổi Ngày và Tháng">
+                <button type="button" class="dur-inline-btn" data-refdur-unit="days">Ngày</button>
+                <button type="button" class="dur-inline-btn active" data-refdur-unit="months">Tháng</button>
+              </div>
             </div>
             <div class="chip-row" id="refMonthChips">
               <button type="button" class="mini-chip" data-refm="1" data-refunit="months">1 tháng</button>
@@ -5221,12 +5298,15 @@
 
           <div class="field">
             <label for="refUsedDaysInput">
-              <span>Số ngày đã sử dụng (Tự đồng bộ 2 chiều)</span>
+              <span id="refUsedLabelText">Thời gian đã sử dụng (Ngày)</span>
               <span class="mono" id="refRemainDaysHint" style="color:var(--positive);font-size:11px;">Còn 0 ngày</span>
             </label>
             <div class="dur-input-wrap">
-              <input id="refUsedDaysInput" type="number" class="mono" min="0" max="36500" value="0" />
-              <span class="dur-unit-suffix">ngày</span>
+              <input id="refUsedDaysInput" type="number" class="mono" min="0" max="36500" step="any" value="0" />
+              <div class="dur-inline-switch" role="group" aria-label="Chuyển đổi Ngày và Tháng đã sử dụng">
+                <button type="button" class="dur-inline-btn active" data-refused-unit="days" id="refUsedUnitDaysBtn">Ngày</button>
+                <button type="button" class="dur-inline-btn" data-refused-unit="months" id="refUsedUnitMonthsBtn">Tháng</button>
+              </div>
             </div>
           </div>
         </div>
@@ -10563,13 +10643,13 @@
       const activeKeyMap = new Map();
       for (const o of orders) {
         if (o.daysLeft !== null && o.daysLeft >= 0) {
-          const k = ((o.phone || o.customerName || '') + '|' + (o.product || '')).toLowerCase();
+          const k = ((o.phone || o.fbLink || o.customerName || '') + '|' + (o.product || '')).toLowerCase();
           if (k) activeKeyMap.set(k, o.rowNumber);
         }
       }
       for (const o of orders) {
         if (o.daysLeft !== null && o.daysLeft < 0) {
-          const k = ((o.phone || o.customerName || '') + '|' + (o.product || '')).toLowerCase();
+          const k = ((o.phone || o.fbLink || o.customerName || '') + '|' + (o.product || '')).toLowerCase();
           const newer = activeKeyMap.get(k);
           if (newer && newer !== o.rowNumber) o.renewedByRow = newer;
           else if (!newer && o.renewedByRow && !orders.some(x => x.rowNumber === o.renewedByRow && x.daysLeft >= 0)) {
@@ -10660,7 +10740,8 @@
         { key: 'customerEmail', label: 'Mail khách', val: order.customerEmail },
         { key: 'famEmail', label: 'Mail Fam', val: order.famEmail },
         { key: 'customerName', label: 'Tên khách', val: order.customerName },
-        { key: 'phone', label: 'Liên hệ', val: order.phone, allowDigits: true },
+        { key: 'phone', label: 'SĐT', val: order.phone, allowDigits: true },
+        { key: 'fbLink', label: 'Link FB', val: order.fbLink },
         { key: 'product', label: 'Mặt hàng', val: order.product },
         { key: 'source', label: 'Nguồn', val: order.source },
         { key: 'note', label: 'Ghi chú', val: order.note },
@@ -10787,6 +10868,21 @@
         return 'https://' + s;
       }
       return '';
+    }
+
+    function splitLegacyContactFields(rawPhone, rawFbLink = '') {
+      let phone = String(rawPhone ?? '').trim();
+      let fbLink = String(rawFbLink ?? '').trim();
+      const urlRe = /(?:https?:\/\/[^\s|]+|(?:www\.)?(?:facebook\.com|fb\.com|fb\.me|m\.me|zalo\.me|t\.me|instagram\.com|threads\.net)\/[^\s|]+)/i;
+      if (phone) {
+        const m = phone.match(urlRe);
+        if (m) {
+          if (!fbLink) fbLink = normalizeContactUrl(m[0]) || m[0].trim();
+          phone = phone.replace(m[0], '').replace(/^[\s|·,;:/\-]+|[\s|·,;:/\-]+$/g, '').trim();
+        }
+      }
+      if (fbLink) fbLink = normalizeContactUrl(fbLink) || fbLink;
+      return { phone, fbLink };
     }
 
     function channelBadgeHtml(channel, phone = '') {
@@ -10921,6 +11017,10 @@
       if (suffix) suffix.textContent = eDurationUnit === 'days' ? 'ngày' : 'tháng';
       const lbl = document.getElementById('eDurationLabelText');
       if (lbl) lbl.textContent = eDurationUnit === 'days' ? 'Thời hạn (Số ngày)' : 'Thời hạn (Số tháng)';
+      const mChips = document.getElementById('eMonthChips');
+      const dChips = document.getElementById('eDayChips');
+      if (mChips) mChips.style.display = eDurationUnit === 'months' ? 'flex' : 'none';
+      if (dChips) dChips.style.display = eDurationUnit === 'days' ? 'flex' : 'none';
       if (defaultVal !== null) {
         document.getElementById('eMonths').value = String(defaultVal);
       }
@@ -11008,9 +11108,15 @@
           customEl.value = computed;
         }
       }
-      document.querySelectorAll('#eDurQuickChips .mini-chip[data-em]').forEach((b) => {
+      document.querySelectorAll('#eMonthChips .mini-chip[data-em], #eDayChips .mini-chip[data-em]').forEach((b) => {
         b.classList.toggle('active', b.dataset.eunit === eDurationUnit && b.dataset.em === durVal);
       });
+      const eDurHint = document.getElementById('eDurationDaysHint');
+      if (eDurHint) {
+        eDurHint.textContent = durVal
+          ? (eDurationUnit === 'days' ? `${durVal} ngày` : `${durVal} tháng`)
+          : 'Theo ngày kết thúc';
+      }
 
       const finalISO = customEl.value || computeEndPreview(buyISO, durVal, '', eDurationUnit);
       const previewEl = document.getElementById('ePreviewEnd');
@@ -12589,15 +12695,18 @@
             : '';
           const pkgInfo = resolveOrderPackageAndFamInfo(o);
 
+          const rowContact = splitLegacyContactFields(o.phone, o.fbLink);
+          const custTitle = [o.customerName, rowContact.phone ? `SĐT: ${rowContact.phone}` : '', rowContact.fbLink ? `FB: ${rowContact.fbLink}` : ''].filter(Boolean).join(' · ');
+
           return `
         <tr data-row-number="${o.rowNumber}" class="${rowClasses}" onclick="openDetailDrawer(${o.rowNumber})" aria-selected="${o.rowNumber === selectedRowNumber}">
           <td class="c-center mono" style="color:var(--muted);font-weight:600;">${esc(o.stt)}</td>
           <td class="cust-td${isCurrentJump ? ' is-jump-cell' : ''}">
             <div class="cust-cell-stack">
-              <div class="cust-cell" title="${esc(o.customerName)}${o.phone ? ' · ' + esc(o.phone) : ''}">
+              <div class="cust-cell" title="${esc(custTitle)}">
                 <span class="avatar" style="${avatarStyle(o.customerName)}">${esc(initials(o.customerName))}</span>
                 <span class="cust-name">${nameHtml}</span>
-                ${channelBadgeHtml(o.channel, o.phone)}
+                ${channelBadgeHtml(o.channel, rowContact.fbLink || rowContact.phone)}
                 ${posTagHtml}
               </div>
               ${subLineHtml}
@@ -12663,11 +12772,16 @@
       renderTable();
 
       document.getElementById('drawerTitle').textContent = o.customerName;
-      const contactMeta = o.phone
-        ? (normalizeContactUrl(o.phone)
-            ? ` · <a href="${esc(normalizeContactUrl(o.phone))}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:underline;">Mở link FB ↗</a>`
-            : ` · <a href="tel:${esc(o.phone)}" style="color:var(--accent);font-weight:600;text-decoration:none;">SĐT: ${esc(o.phone)}</a>`)
-        : '';
+      const drawerContact = splitLegacyContactFields(o.phone, o.fbLink);
+      const contactMetaParts = [];
+      if (drawerContact.phone) {
+        contactMetaParts.push(`<a href="tel:${esc(drawerContact.phone)}" style="color:var(--accent);font-weight:600;text-decoration:none;">SĐT: ${esc(drawerContact.phone)}</a>`);
+      }
+      const drawerFbUrl = normalizeContactUrl(drawerContact.fbLink);
+      if (drawerFbUrl) {
+        contactMetaParts.push(`<a href="${esc(drawerFbUrl)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:underline;">Mở link FB ↗</a>`);
+      }
+      const contactMeta = contactMetaParts.length ? ` · ${contactMetaParts.join(' · ')}` : '';
       document.getElementById('drawerMeta').innerHTML = `STT #${esc(o.stt)} · Dòng Sheet #${o.rowNumber}${contactMeta}`;
       document.getElementById('drawerStatusPill').innerHTML = statusPillForOrder(o);
 
@@ -12684,12 +12798,22 @@
       document.getElementById('eCustomerName').value = o.customerName;
       document.getElementById('eProduct').value = o.product;
       document.getElementById('eChannel').value = o.channel || 'Zalo';
-      document.getElementById('ePhone').value = o.phone || '';
-      const eNorm = normalizeContactUrl(o.phone);
-      const eOpen = document.getElementById('ePhoneOpenLink');
+      document.getElementById('ePhone').value = drawerContact.phone || '';
+      document.getElementById('eFbLink').value = drawerContact.fbLink || '';
+      const eCall = document.getElementById('ePhoneCallLink');
+      if (eCall) {
+        const digits = stripDigits(drawerContact.phone);
+        if (digits.length >= 6) {
+          eCall.href = `tel:${drawerContact.phone}`;
+          eCall.style.display = 'inline-flex';
+        } else {
+          eCall.style.display = 'none';
+        }
+      }
+      const eOpen = document.getElementById('eFbOpenLink');
       if (eOpen) {
-        if (eNorm) {
-          eOpen.href = eNorm;
+        if (drawerFbUrl) {
+          eOpen.href = drawerFbUrl;
           eOpen.style.display = 'inline-flex';
         } else {
           eOpen.style.display = 'none';
@@ -12721,15 +12845,18 @@
         } else {
           const emailF = foldSearchText(o.customerEmail);
           const famF = foldSearchText(o.famEmail);
-          const phoneD = stripDigits(o.phone);
-          const phoneF = foldSearchText(o.phone);
+          const phoneD = stripDigits(drawerContact.phone);
+          const phoneF = foldSearchText(drawerContact.phone);
+          const fbF = foldSearchText(drawerContact.fbLink);
           const nameF = foldSearchText(o.customerName);
           drawerJumpList = applySorting(appState.orders).filter((cand) => {
             if (cand.rowNumber === o.rowNumber) return true;
             if (emailF && foldSearchText(cand.customerEmail) === emailF) return true;
             if (famF && foldSearchText(cand.famEmail) === famF) return true;
-            if (phoneD.length >= 4 && stripDigits(cand.phone) === phoneD) return true;
-            if (phoneF && foldSearchText(cand.phone) === phoneF) return true;
+            const cContact = splitLegacyContactFields(cand.phone, cand.fbLink);
+            if (phoneD.length >= 4 && stripDigits(cContact.phone) === phoneD) return true;
+            if (phoneF && foldSearchText(cContact.phone) === phoneF) return true;
+            if (fbF && foldSearchText(cContact.fbLink) === fbF) return true;
             if (nameF && foldSearchText(cand.customerName) === nameF) return true;
             return false;
           });
@@ -12778,7 +12905,9 @@
         document.getElementById('cBuyDate').value = appState.today || getTodayISO();
         const spec = parseDurationSpec(prefillOrder.months || '12');
         setCreateDurationUnit(spec.unit, spec.value || 12);
-        document.getElementById('cPhone').value = prefillOrder.phone || '';
+        const preContact = splitLegacyContactFields(prefillOrder.phone, prefillOrder.fbLink);
+        document.getElementById('cPhone').value = preContact.phone || '';
+        document.getElementById('cFbLink').value = preContact.fbLink || '';
         document.getElementById('cSource').value = ''; // Để trống theo yêu cầu
         document.getElementById('cCustomerEmail').value = prefillOrder.customerEmail || '';
         document.getElementById('cFamEmail').value = ''; // Để trống theo yêu cầu
@@ -12791,8 +12920,18 @@
         document.getElementById('cSource').value = '';
         document.getElementById('cFamEmail').value = '';
       }
-      const cNorm = normalizeContactUrl(document.getElementById('cPhone').value);
-      const cOpen = document.getElementById('cPhoneOpenLink');
+      const cPhoneVal = document.getElementById('cPhone').value.trim();
+      const cCall = document.getElementById('cPhoneCallLink');
+      if (cCall) {
+        if (stripDigits(cPhoneVal).length >= 6) {
+          cCall.href = `tel:${cPhoneVal}`;
+          cCall.style.display = 'inline-flex';
+        } else {
+          cCall.style.display = 'none';
+        }
+      }
+      const cNorm = normalizeContactUrl(document.getElementById('cFbLink').value);
+      const cOpen = document.getElementById('cFbOpenLink');
       if (cOpen) {
         if (cNorm) {
           cOpen.href = cNorm;
@@ -12854,13 +12993,15 @@
           const endISO = o.endDateISO || parseDateToISO(o.endDate);
           const dLeft = endISO ? calculateDaysDiff(endISO, todayStr) : null;
           const syncKeyBase = `${o.rowNumber}:${endISO || ''}`;
+          const contactNorm = splitLegacyContactFields(o.phone, o.fbLink);
           return {
             ...o,
             stt: o.stt || String(idx + 1),
             customerName: String(o.customerName || '').trim(),
             product: String(o.product || '').trim(),
             channel: o.channel || 'Khác',
-            phone: o.phone || '',
+            phone: contactNorm.phone,
+            fbLink: contactNorm.fbLink,
             salePrice: String(o.salePrice || ''),
             costPrice: String(o.costPrice || ''),
             buyDate: o.buyDate || buyISO,
@@ -13416,8 +13557,26 @@
       input.addEventListener('input', update);
       input.addEventListener('change', update);
     }
-    wirePhoneInputLink('cPhone', 'cPhoneOpenLink');
-    wirePhoneInputLink('ePhone', 'ePhoneOpenLink');
+    function wirePhoneCallLink(inputId, linkId) {
+      const input = document.getElementById(inputId);
+      const link = document.getElementById(linkId);
+      if (!input || !link) return;
+      const update = () => {
+        const val = input.value.trim();
+        if (stripDigits(val).length >= 6 && !normalizeContactUrl(val)) {
+          link.href = `tel:${val}`;
+          link.style.display = 'inline-flex';
+        } else {
+          link.style.display = 'none';
+        }
+      };
+      input.addEventListener('input', update);
+      input.addEventListener('change', update);
+    }
+    wirePhoneCallLink('cPhone', 'cPhoneCallLink');
+    wirePhoneCallLink('ePhone', 'ePhoneCallLink');
+    wirePhoneInputLink('cFbLink', 'cFbOpenLink');
+    wirePhoneInputLink('eFbLink', 'eFbOpenLink');
 
     document.querySelectorAll('.mini-chip[data-cchan]').forEach((b) => {
       b.addEventListener('click', () => {
@@ -13449,8 +13608,8 @@
     document.querySelectorAll('[data-cdur-unit]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextUnit = btn.dataset.cdurUnit;
-        const curVal = document.getElementById('cMonths').value;
-        const defVal = nextUnit === 'days' ? (curVal === '12' ? '7' : curVal || '7') : (curVal === '7' ? '12' : curVal || '12');
+        const curVal = document.getElementById('cMonths').value.trim();
+        const defVal = curVal || (nextUnit === 'days' ? '30' : '12');
         setCreateDurationUnit(nextUnit, defVal);
       });
     });
@@ -13458,7 +13617,9 @@
     // Chuyển đổi đơn vị thời hạn (Theo tháng / Theo ngày) trong Bảng Chi Tiết & Sửa
     document.querySelectorAll('[data-edur-unit]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        setEditDurationUnit(btn.dataset.edurUnit);
+        const nextUnit = btn.dataset.edurUnit;
+        const curVal = document.getElementById('eMonths').value.trim();
+        setEditDurationUnit(nextUnit, curVal || (nextUnit === 'days' ? '30' : '12'));
         updateEditPreview({ syncEndDateInput: true });
       });
     });
@@ -13470,7 +13631,7 @@
       });
     });
 
-    document.querySelectorAll('#eDurQuickChips .mini-chip[data-em]').forEach((b) => {
+    document.querySelectorAll('#eMonthChips .mini-chip[data-em], #eDayChips .mini-chip[data-em]').forEach((b) => {
       b.addEventListener('click', () => {
         setEditDurationUnit(b.dataset.eunit || 'months', b.dataset.em);
         updateEditPreview({ syncEndDateInput: true });
@@ -13513,12 +13674,17 @@
       document.getElementById('createForm').reset();
       document.getElementById('cBuyDate').value = appState.today || getTodayISO();
       setCreateDurationUnit('months', 12);
+      const cCall = document.getElementById('cPhoneCallLink');
+      const cFb = document.getElementById('cFbOpenLink');
+      if (cCall) cCall.style.display = 'none';
+      if (cFb) cFb.style.display = 'none';
     });
 
 
     function processLocalOrderSave(payload, isEdit = false, targetRow = null) {
       const todayStr = appState.today || getTodayISO();
       const calc = calculateEndDate(payload.buyDate || todayStr, payload.months || 1, payload.customEndDate || '');
+      const contactNorm = splitLegacyContactFields(payload.phone, payload.fbLink);
 
       let savedTargetOrder = null;
       if (isEdit && targetRow) {
@@ -13537,7 +13703,8 @@
             endDate: calc.endDate || payload.customEndDate,
             endDateISO: calc.endDateISO || payload.customEndDate,
             daysLeft: calc.daysLeft,
-            phone: payload.phone || '',
+            phone: contactNorm.phone,
+            fbLink: contactNorm.fbLink,
             source: payload.source || '',
             customerEmail: payload.customerEmail || '',
             famEmail: payload.famEmail || '',
@@ -13561,7 +13728,8 @@
           endDate: calc.endDate || payload.customEndDate,
           endDateISO: calc.endDateISO || payload.customEndDate,
           daysLeft: calc.daysLeft,
-          phone: payload.phone || '',
+          phone: contactNorm.phone,
+          fbLink: contactNorm.fbLink,
           source: payload.source || '',
           customerEmail: payload.customerEmail || '',
           famEmail: payload.famEmail || '',
@@ -13648,11 +13816,16 @@
       const computedEnd = document.getElementById('eCustomEnd').value || computeEndPreview(buyISO, rawDur, '', eDurationUnit);
       const customEndFieldVal = (eDurationUnit === 'days' || !rawDur) && computedEnd !== '-' ? computedEnd : (document.getElementById('eCustomEnd').value || '');
 
+      const editContact = splitLegacyContactFields(
+        document.getElementById('ePhone').value.trim(),
+        document.getElementById('eFbLink').value.trim()
+      );
       return {
         customerName: document.getElementById('eCustomerName').value.trim(),
         product: document.getElementById('eProduct').value.trim(),
         channel: document.getElementById('eChannel').value.trim() || 'Zalo',
-        phone: document.getElementById('ePhone').value.trim(),
+        phone: editContact.phone,
+        fbLink: editContact.fbLink,
         source: document.getElementById('eSource').value.trim(),
         salePrice: document.getElementById('eSalePrice').value.trim(),
         costPrice: document.getElementById('eCostPrice').value.trim(),
@@ -13679,6 +13852,10 @@
         const computedEnd = document.getElementById('cCustomEnd').value || computeEndPreview(buyISO, rawDur, '', cDurationUnit);
         const customEndFieldVal = (cDurationUnit === 'days' || !rawDur) && computedEnd !== '-' ? computedEnd : (document.getElementById('cCustomEnd').value || '');
 
+        const createContact = splitLegacyContactFields(
+          document.getElementById('cPhone').value.trim(),
+          document.getElementById('cFbLink').value.trim()
+        );
         const payload = {
           customerName: document.getElementById('cCustomerName').value.trim(),
           product: document.getElementById('cProduct').value.trim(),
@@ -13687,7 +13864,8 @@
           costPrice: document.getElementById('cCostPrice').value.trim(),
           buyDate: buyISO,
           months: monthsFieldVal,
-          phone: document.getElementById('cPhone').value.trim(),
+          phone: createContact.phone,
+          fbLink: createContact.fbLink,
           source: document.getElementById('cSource').value.trim(),
           customerEmail: document.getElementById('cCustomerEmail').value.trim(),
           famEmail: document.getElementById('cFamEmail').value.trim(),
@@ -13702,6 +13880,10 @@
           setCreateDurationUnit('months', 12);
           document.getElementById('cSource').value = '';
           document.getElementById('cFamEmail').value = '';
+          const cCall = document.getElementById('cPhoneCallLink');
+          const cFb = document.getElementById('cFbOpenLink');
+          if (cCall) cCall.style.display = 'none';
+          if (cFb) cFb.style.display = 'none';
           closeComposerWindow();
         };
 
@@ -13851,13 +14033,15 @@
         const vnDateLabel = `${td}/${tm}/${ty}`;
         const prefix = offsetDays === 3 ? '[Còn 3 ngày]' : '[HẾT HẠN HÔM NAY]';
         const summary = `${prefix} ${order.customerName} - ${order.product}`;
+        const calContact = splitLegacyContactFields(order.phone, order.fbLink);
         const descLines = [
           `Đơn hàng #${order.stt || (order.rowNumber - 7)} (Dòng Sheet #${order.rowNumber})`,
           `Khách hàng: ${order.customerName}`,
           `Mặt hàng: ${order.product}`,
           `Ngày hết hạn: ${order.endDate || endISO}`,
           order.channel ? `Kênh mua: ${order.channel}` : '',
-          order.phone ? (normalizeContactUrl(order.phone) ? `Liên hệ (FB): ${order.phone}` : `SĐT: ${order.phone}`) : '',
+          calContact.phone ? `SĐT: ${calContact.phone}` : '',
+          calContact.fbLink ? `Liên hệ (FB): ${calContact.fbLink}` : '',
           order.salePrice ? `Giá bán: ${formatMoneyVND(order.salePrice)} đ` : '',
           order.customerEmail ? `Email khách: ${order.customerEmail}` : '',
           order.famEmail ? `Mail Fam: ${order.famEmail}` : '',
@@ -17497,6 +17681,26 @@
       renderAccountsTable();
     }
 
+    const TWOFA_LIVE_URL = 'https://2fa.live/';
+
+    function buildAccountCopyQuick4Text(acc) {
+      if (!acc || typeof acc !== 'object') return '';
+      const username = String(acc.username ?? '').trim();
+      const password = String(acc.password ?? '');
+      const rawTwoFa = String(acc.twoFa ?? '').trim();
+      if (!username && !password && !rawTwoFa) return '';
+      const totp = rawTwoFa ? generateTotpSync(rawTwoFa) : { valid: false, normalized: '' };
+      const twoFaOut = rawTwoFa ? (totp.normalized || rawTwoFa) : '';
+      return [
+        username ? `Mail: ${username}` : '',
+        password ? `Mật khẩu: ${password}` : '',
+        twoFaOut ? `2FA: ${twoFaOut}` : '',
+        `Link web lấy 2FA: ${TWOFA_LIVE_URL}`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+    }
+
     function buildAccountCopyAllText(acc) {
       const famList = parseFamilyMembersList(acc.familyMembers);
       const totp = acc.twoFa ? generateTotpSync(acc.twoFa) : { valid: false, code: '' };
@@ -17635,6 +17839,11 @@
         return copyTextQuiet(totp.code, `mã OTP 6 số (${totp.code})`);
       }
       if (field === 'family') return copyTextQuiet(parseFamilyMembersList(acc.familyMembers).join('\n'), 'Danh sách nhóm gia đình');
+      if (field === 'quick4') {
+        const text = buildAccountCopyQuick4Text(acc);
+        if (!text) return showToast('Chưa có Mail, Mật khẩu hoặc 2FA để copy!', true);
+        return copyTextQuiet(text, 'Mail, MK, 2FA & link 2fa.live');
+      }
       return copyTextQuiet(buildAccountCopyAllText(acc), 'toàn bộ thông tin tài khoản');
     }
 
@@ -18020,8 +18229,9 @@
               <td class="${jumpToFamCell ? 'is-jump-cell' : ''}">${famHtml}</td>
               <td class="c-actions-cell">
                 <div class="acc-row-actions">
-                  <button type="button" class="acc-act-btn is-primary" onclick="event.stopPropagation();copyAccountById('${safeId}','all')" title="Copy toàn bộ thông tin">Copy đủ</button>
+                  <button type="button" class="acc-act-btn is-primary" onclick="event.stopPropagation();copyAccountById('${safeId}','quick4')" title="Chỉ copy Mail, Mật khẩu, 2FA và link web https://2fa.live/">Copy TK·2FA</button>
                   <div class="acc-act-pair">
+                    <button type="button" class="acc-act-btn" onclick="event.stopPropagation();copyAccountById('${safeId}','all')" title="Copy toàn bộ thông tin">Đủ</button>
                     <button type="button" class="acc-act-btn" onclick="event.stopPropagation();openAccountModal('${safeId}')">Sửa</button>
                     <button type="button" class="acc-act-btn is-danger" onclick="event.stopPropagation();deleteAccount('${safeId}')">Xóa</button>
                   </div>
@@ -18734,6 +18944,16 @@
       const fam = parseFamilyMembersList(document.getElementById('accFamilyInput')?.value || '').join('\n');
       copyTextQuiet(fam, 'Danh sách nhóm gia đình');
     });
+    document.getElementById('btnAccCopyQuick4InModal')?.addEventListener('click', () => {
+      const draft = {
+        username: document.getElementById('accUsernameInput')?.value.trim() || '',
+        password: document.getElementById('accPasswordInput')?.value || '',
+        twoFa: document.getElementById('accTwoFaInput')?.value.trim() || '',
+      };
+      const text = buildAccountCopyQuick4Text(draft);
+      if (!text) return showToast('Chưa có Mail, Mật khẩu hoặc 2FA để copy!', true);
+      copyTextQuiet(text, 'Mail, MK, 2FA & link 2fa.live');
+    });
     document.getElementById('btnAccCopyAllInModal')?.addEventListener('click', () => {
       const rawDur = document.getElementById('accDurationInput')?.value.trim() || '';
       const draft = {
@@ -18828,6 +19048,7 @@
     let deductRefundsEnabled = localStorage.getItem(DEDUCT_REFUNDS_KEY) !== '0';
     let activeRefFilter = 'all';
     let refDurationUnit = 'months';
+    let refUsedUnit = 'days';
     let refOrderLookupMap = new Map();
     let lastRefundCalc = null;
     let refCustomAmountEdited = false;
@@ -19241,6 +19462,40 @@
       });
     }
 
+    function setRefUsedUnit(unit, { convertCurrent = true } = {}) {
+      const nextUnit = unit === 'months' ? 'months' : 'days';
+      const prevUnit = refUsedUnit;
+      refUsedUnit = nextUnit;
+      document.querySelectorAll('[data-refused-unit]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.refusedUnit === refUsedUnit);
+      });
+      const lbl = document.getElementById('refUsedLabelText');
+      if (lbl) lbl.textContent = refUsedUnit === 'months' ? 'Thời gian đã sử dụng (Tháng)' : 'Thời gian đã sử dụng (Ngày)';
+
+      const usedEl = document.getElementById('refUsedDaysInput');
+      if (usedEl && convertCurrent && prevUnit !== nextUnit) {
+        const buyISO = document.getElementById('refBuyDateInput')?.value.trim() || '';
+        const usedISO = document.getElementById('refUsedDateInput')?.value.trim() || '';
+        let daysVal = null;
+        if (buyISO && usedISO) {
+          daysVal = Math.max(0, calculateDaysDiff(usedISO, buyISO) || 0);
+        } else {
+          const n = Number(usedEl.value);
+          if (Number.isFinite(n) && n >= 0) {
+            daysVal = prevUnit === 'months' ? Math.round(n * 30) : Math.round(n);
+          }
+        }
+        if (daysVal !== null) {
+          if (nextUnit === 'months') {
+            const mVal = Math.round((daysVal / 30) * 10) / 10;
+            usedEl.value = String(mVal);
+          } else {
+            usedEl.value = String(daysVal);
+          }
+        }
+      }
+    }
+
     function setRefDurationUnit(unit, defaultVal = null) {
       refDurationUnit = unit === 'days' ? 'days' : 'months';
       document.querySelectorAll('[data-refdur-unit]').forEach((b) => {
@@ -19343,11 +19598,28 @@
 
       let rawUsedDays = null;
       if (source === 'usedDays') {
-        const typedDays = usedDaysEl?.value.trim();
-        if (typedDays !== '') {
-          rawUsedDays = Math.round(Number(typedDays));
-          if (Number.isFinite(rawUsedDays) && rawUsedDays >= 0 && buyISO && usedDateEl) {
-            usedDateEl.value = shiftDaysISO(buyISO, rawUsedDays);
+        const typedVal = usedDaysEl?.value.trim();
+        if (typedVal !== '') {
+          const numVal = Number(typedVal);
+          if (Number.isFinite(numVal) && numVal >= 0) {
+            if (refUsedUnit === 'months') {
+              if (buyISO && Number.isInteger(numVal) && numVal > 0) {
+                const targetISO = computeEndPreview(buyISO, String(numVal), '', 'months');
+                if (targetISO && targetISO !== '-') {
+                  if (usedDateEl) usedDateEl.value = targetISO;
+                  rawUsedDays = calculateDaysDiff(targetISO, buyISO);
+                }
+              }
+              if (rawUsedDays === null) {
+                rawUsedDays = Math.round(numVal * 30);
+                if (buyISO && usedDateEl) usedDateEl.value = shiftDaysISO(buyISO, rawUsedDays);
+              }
+            } else {
+              rawUsedDays = Math.round(numVal);
+              if (buyISO && usedDateEl) {
+                usedDateEl.value = shiftDaysISO(buyISO, rawUsedDays);
+              }
+            }
           }
         }
       } else {
@@ -19355,10 +19627,14 @@
         if (buyISO && usedISO) {
           rawUsedDays = calculateDaysDiff(usedISO, buyISO);
           if (usedDaysEl && rawUsedDays !== null) {
-            usedDaysEl.value = String(Math.max(0, rawUsedDays));
+            const safeDays = Math.max(0, rawUsedDays);
+            usedDaysEl.value = refUsedUnit === 'months'
+              ? String(Math.round((safeDays / 30) * 10) / 10)
+              : String(safeDays);
           }
         } else if (usedDaysEl && usedDaysEl.value.trim() !== '') {
-          rawUsedDays = Math.round(Number(usedDaysEl.value.trim()));
+          const n = Number(usedDaysEl.value.trim());
+          rawUsedDays = Number.isFinite(n) ? (refUsedUnit === 'months' ? Math.round(n * 30) : Math.round(n)) : null;
         }
       }
 
@@ -19483,6 +19759,7 @@
       document.getElementById('refundModalTitle').textContent = 'Tính & Ghi khoản Hoàn tiền';
       refSelectedOrderProduct = '';
       refCustomAmountEdited = false;
+      setRefUsedUnit('days', { convertCurrent: false });
 
       const existing = refundId ? refundsState.find((r) => r.id === refundId) : null;
       if (existing) {
@@ -19538,7 +19815,10 @@
       const rawDur = document.getElementById('refDurationInput').value.trim();
       const duration = rawDur ? (refDurationUnit === 'days' ? `${rawDur} ngày` : rawDur) : '';
       const totalDays = lastRefundCalc?.totalDays || (buyDate && endDate ? Math.max(0, calculateDaysDiff(endDate, buyDate) || 0) : 0);
-      const usedDays = Math.max(0, Math.round(Number(document.getElementById('refUsedDaysInput').value) || 0));
+      const rawUsedNum = Number(document.getElementById('refUsedDaysInput').value) || 0;
+      const usedDays = lastRefundCalc?.valid
+        ? lastRefundCalc.usedDays
+        : Math.max(0, Math.round(refUsedUnit === 'months' ? rawUsedNum * 30 : rawUsedNum));
       const actualTyped = document.getElementById('refActualAmountInput').value.trim();
       const refundAmount = actualTyped !== '' ? parseRefundVndInput(actualTyped) : (lastRefundCalc?.valid ? lastRefundCalc.refundExact : 0);
       const note = document.getElementById('refNoteInput').value.trim();
@@ -19649,9 +19929,15 @@
     document.querySelectorAll('[data-refdur-unit]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextUnit = btn.dataset.refdurUnit;
-        const curVal = document.getElementById('refDurationInput')?.value;
-        const defVal = nextUnit === 'days' ? (curVal === '12' ? '30' : curVal || '30') : (curVal === '30' ? '12' : curVal || '12');
+        const curVal = (document.getElementById('refDurationInput')?.value || '').trim();
+        const defVal = curVal || (nextUnit === 'days' ? '30' : '12');
         setRefDurationUnit(nextUnit, defVal);
+      });
+    });
+    document.querySelectorAll('[data-refused-unit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setRefUsedUnit(btn.dataset.refusedUnit, { convertCurrent: true });
+        recalculateRefundUI('usedDays');
       });
     });
     document.querySelectorAll('.mini-chip[data-refm]').forEach((b) => {
@@ -19959,8 +20245,10 @@
           ].filter(Boolean).join(' ');
 
           const nameHtml = qRaw && mInfo ? highlightSnippetHtml(o.customerName, qRaw) : esc(o.customerName);
+          const mContact = splitLegacyContactFields(o.phone, o.fbLink);
           const contactPieces = [
-            o.phone || '',
+            mContact.phone ? `SĐT: ${mContact.phone}` : '',
+            mContact.fbLink || '',
             o.customerEmail || '',
             o.famEmail ? `Fam: ${o.famEmail}` : '',
           ].filter(Boolean);
@@ -19996,7 +20284,7 @@
                   <div class="cust-cell">
                     <span class="avatar" style="${avatarStyle(o.customerName)}">${esc(initials(o.customerName))}</span>
                     <span class="cust-name">${nameHtml}</span>
-                    ${channelBadgeHtml(o.channel, o.phone)}
+                    ${channelBadgeHtml(o.channel, mContact.fbLink || mContact.phone)}
                     ${posTagHtml}
                   </div>
                   ${subField

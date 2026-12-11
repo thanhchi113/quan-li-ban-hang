@@ -7,6 +7,35 @@ const MS_PER_DAY = 86400000;
 const ALLOWED_CHANNELS = new Set(['', 'Zalo', 'Facebook']);
 const ACCOUNTS_SHEET_NAME = 'KhoTaiKhoan';
 const REFUNDS_SHEET_NAME = 'HoanTien';
+const TWOFA_LIVE_URL = 'https://2fa.live/';
+const SOCIAL_URL_TOKEN_RE = /(?:https?:\/\/[^\s|]+|(?:www\.)?(?:facebook\.com|fb\.com|fb\.me|m\.me|zalo\.me|t\.me|instagram\.com|threads\.net)\/[^\s|]+)/i;
+
+function normalizeSocialUrl(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s;
+  if (/^(www\.)?(facebook\.com|fb\.com|fb\.me|m\.me|zalo\.me|t\.me|instagram\.com|threads\.net)\//i.test(s)) {
+    return 'https://' + s;
+  }
+  return s;
+}
+
+function splitLegacyContactFields(rawPhone, rawFbLink = '') {
+  let phone = String(rawPhone ?? '').trim();
+  let fbLink = String(rawFbLink ?? '').trim();
+  if (phone) {
+    const urlMatch = phone.match(SOCIAL_URL_TOKEN_RE);
+    if (urlMatch) {
+      if (!fbLink) fbLink = normalizeSocialUrl(urlMatch[0]);
+      phone = phone
+        .replace(urlMatch[0], '')
+        .replace(/^[\s|·,;:/\-]+|[\s|·,;:/\-]+$/g, '')
+        .trim();
+    }
+  }
+  if (fbLink) fbLink = normalizeSocialUrl(fbLink);
+  return { phone, fbLink };
+}
 
 function todayVN(now = new Date()) {
   const vn = new Date(now.getTime() + 7 * 3600 * 1000);
@@ -89,9 +118,11 @@ function cleanPrice(val, fieldName) {
 
 function normalizeCustomerKey(order) {
   const item = (order.product || '').trim().toLowerCase();
+  const contact = splitLegacyContactFields(order.phone, order.fbLink);
   const id =
     (order.customerEmail || '').trim().toLowerCase() ||
-    (order.phone || '').replace(/\D/g, '') ||
+    contact.phone.replace(/\D/g, '') ||
+    contact.fbLink.toLowerCase() ||
     (order.customerName || '').trim().toLowerCase().replace(/^anh\s+|^chị\s+|^cô\s+|^thầy\s+/i, '');
   return id && item ? `${id}|${item}` : '';
 }
@@ -123,12 +154,14 @@ function parseSheetRows(rows, todayISO = todayVN(), syncedMap = {}) {
     const daysLeft = endDateISO ? diffDaysISO(endDateISO, todayISO) : null;
     const syncBase = `${rowNumber}:${endDateISO || ''}`;
 
+    const contact = splitLegacyContactFields(r[4], r[15]);
     orders.push({
       rowNumber,
       stt: String(r[1] ?? '').trim(),
       customerName,
       product: String(r[3] ?? '').trim(),
-      phone: String(r[4] ?? '').trim(),
+      phone: contact.phone,
+      fbLink: contact.fbLink,
       channel: String(r[5] ?? '').trim(),
       salePrice: String(r[6] ?? '').trim(),
       costPrice: String(r[7] ?? '').trim(),
@@ -215,8 +248,9 @@ function buildBatchRowWrite(rowNumber, input) {
     throw new Error('Vui lòng nhập Thời Hạn hoặc chọn Ngày Kết Thúc / Ngày Hẹn Nhắc');
   }
 
-  const rawPhone = String(input.phone ?? '').trim();
-  const phoneCell = rawPhone ? (/^[0+=]/.test(rawPhone) ? `'${rawPhone}` : sanitizeText(rawPhone)) : '';
+  const contact = splitLegacyContactFields(input.phone, input.fbLink);
+  const phoneCell = contact.phone ? (/^[0+=]/.test(contact.phone) ? `'${contact.phone}` : sanitizeText(contact.phone)) : '';
+  const fbLinkCell = contact.fbLink ? sanitizeText(contact.fbLink) : '';
 
   const rowValues = [
     customerName,
@@ -232,10 +266,11 @@ function buildBatchRowWrite(rowNumber, input) {
     sanitizeText(input.customerEmail),
     sanitizeText(input.famEmail),
     sanitizeText(input.note),
+    fbLinkCell,
   ];
 
   return {
-    ops: [{ op: 'write', range: `'Trang tính1'!C${rowNumber}:O${rowNumber}`, data: [rowValues] }],
+    ops: [{ op: 'write', range: `'Trang tính1'!C${rowNumber}:P${rowNumber}`, data: [rowValues] }],
     resolvedEndISO,
   };
 }
@@ -249,13 +284,15 @@ function buildReminderPlans(order, todayISO = todayVN(), { forceSingle = false }
     const syncKey = `${order.rowNumber}:${order.endDateISO}:${offsetDays}`;
     const prefix = offsetDays === 3 ? '[Còn 3 ngày]' : '[HẾT HẠN HÔM NAY]';
     const summary = `${prefix} ${order.customerName} - ${order.product}`;
+    const contact = splitLegacyContactFields(order.phone, order.fbLink);
     const lines = [
       `Đơn hàng #${order.stt || order.rowNumber - 7} (Dòng ${order.rowNumber})`,
       `Khách hàng: ${order.customerName}`,
       `Mặt hàng: ${order.product}`,
       `Ngày kết thúc: ${formatISOToVN(order.endDateISO)}`,
       order.channel ? `Kênh mua: ${order.channel}` : '',
-      order.phone ? (/^https?:\/\/|facebook\.com|fb\.com/i.test(order.phone) ? `Liên hệ (FB): ${order.phone}` : `SĐT: ${order.phone}`) : '',
+      contact.phone ? `SĐT: ${contact.phone}` : '',
+      contact.fbLink ? `Liên hệ (FB): ${contact.fbLink}` : '',
       order.salePrice ? `Giá bán: ${order.salePrice}k` : '',
       order.customerEmail ? `Mail khách: ${order.customerEmail}` : '',
       order.famEmail ? `Mail Fam: ${order.famEmail}` : '',
@@ -599,7 +636,8 @@ function matchOrderCustomerInfo(order, rawQuery) {
     { key: 'customerEmail', label: 'Mail khách', val: order.customerEmail },
     { key: 'famEmail', label: 'Mail Fam', val: order.famEmail },
     { key: 'customerName', label: 'Tên khách', val: order.customerName },
-    { key: 'phone', label: 'Liên hệ', val: order.phone, allowDigits: true },
+    { key: 'phone', label: 'SĐT', val: order.phone, allowDigits: true },
+    { key: 'fbLink', label: 'Link FB', val: order.fbLink },
     { key: 'product', label: 'Mặt hàng', val: order.product },
     { key: 'source', label: 'Nguồn', val: order.source },
     { key: 'note', label: 'Ghi chú', val: order.note },
@@ -1457,10 +1495,31 @@ function inferServiceFromLoginUrl(rawUrl) {
   return '';
 }
 
+function buildAccountCopyQuick4Text(acc) {
+  if (!acc || typeof acc !== 'object') return '';
+  const username = String(acc.username ?? '').trim();
+  const password = String(acc.password ?? '');
+  const rawTwoFa = String(acc.twoFa ?? '').trim();
+  if (!username && !password && !rawTwoFa) return '';
+  const totp = rawTwoFa ? generateTotpSync(rawTwoFa) : { valid: false, normalized: '' };
+  const twoFaOut = rawTwoFa ? (totp.normalized || rawTwoFa) : '';
+  return [
+    username ? `Mail: ${username}` : '',
+    password ? `Mật khẩu: ${password}` : '',
+    twoFaOut ? `2FA: ${twoFaOut}` : '',
+    `Link web lấy 2FA: ${TWOFA_LIVE_URL}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 module.exports = {
   ACCOUNTS_SHEET_NAME,
   REFUNDS_SHEET_NAME,
+  TWOFA_LIVE_URL,
   MISSED_REMINDER_DAYS_THRESHOLD,
+  splitLegacyContactFields,
+  buildAccountCopyQuick4Text,
   todayVN,
   isoToSerialDate,
   formatISOToVN,
