@@ -7,6 +7,7 @@ const MS_PER_DAY = 86400000;
 const ALLOWED_CHANNELS = new Set(['', 'Zalo', 'Facebook']);
 const ACCOUNTS_SHEET_NAME = 'KhoTaiKhoan';
 const REFUNDS_SHEET_NAME = 'HoanTien';
+const MATERIALS_SHEET_NAME = 'NhapNguyenLieu';
 const TWOFA_LIVE_URL = 'https://2fa.live/';
 const SOCIAL_URL_TOKEN_RE = /(?:https?:\/\/[^\s|]+|(?:www\.)?(?:facebook\.com|fb\.com|fb\.me|m\.me|zalo\.me|t\.me|instagram\.com|threads\.net)\/[^\s|]+)/i;
 
@@ -608,6 +609,145 @@ function buildRefundsSheetOps(refunds, sheetName = REFUNDS_SHEET_NAME) {
     headerRow,
     rows,
     ops: [{ op: 'write', range: `'${sheetName}'!A1:L${matrix.length}`, data: matrix }],
+  };
+}
+
+const MATERIAL_STATUS_LABELS = {
+  stock: 'Sẵn kho',
+  active: 'Đang dùng',
+  used: 'Đã dùng hết',
+};
+
+function parseMaterialVndInput(val) {
+  if (val === null || val === undefined || val === '') return 0;
+  if (typeof val === 'number') {
+    if (!Number.isFinite(val) || val <= 0) return 0;
+    return Math.round(val);
+  }
+  const s = String(val).trim().replace(/\s+/g, '').replace(/đ|vnđ|vnd/gi, '');
+  if (!s || s.startsWith('-')) return 0;
+  const kMatch = s.match(/^(\d+(?:[.,]\d+)?)k$/i);
+  if (kMatch) {
+    const n = parseFloat(kMatch[1].replace(',', '.'));
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 1000) : 0;
+  }
+  const hasSeparator = /[.,]/.test(s);
+  const rawNum = parseFloat(s.replace(/\./g, '').replace(/,/g, ''));
+  if (!Number.isFinite(rawNum) || rawNum <= 0) return 0;
+  if (!hasSeparator && rawNum < 10000) return Math.round(rawNum * 1000);
+  return Math.round(rawNum);
+}
+
+function normalizeMaterialRecord(m = {}, fallbackDateISO = '') {
+  const rawStatus = String(m.status || '').trim().toLowerCase();
+  const status = rawStatus === 'stock' || rawStatus === 'used' ? rawStatus : 'active';
+  const rawQty = Number(m.quantity);
+  const quantity = Number.isFinite(rawQty) && rawQty >= 1 ? Math.round(rawQty) : 1;
+  const rawDate = String(m.purchaseDate || '').trim();
+  const purchaseDate = parseSheetDate(rawDate) || fallbackDateISO || todayVN();
+  const rawPrice = m.priceVnd ?? m.costPrice ?? m.price ?? 0;
+  const priceVnd = typeof rawPrice === 'number'
+    ? (Number.isFinite(rawPrice) && rawPrice > 0 ? Math.round(rawPrice) : 0)
+    : parseMaterialVndInput(rawPrice);
+  const rawId = String(m.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  return {
+    id: rawId || `mat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    purchaseDate,
+    type: String(m.type || '').trim(),
+    name: String(m.name || '').trim(),
+    quantity,
+    priceVnd,
+    source: String(m.source || '').trim(),
+    account: String(m.account || '').trim(),
+    password: String(m.password ?? ''),
+    twoFa: String(m.twoFa || '').trim(),
+    status,
+    enabled: m.enabled !== false,
+    note: String(m.note || '').trim(),
+    updatedAt: String(m.updatedAt || todayVN()),
+  };
+}
+
+function summarizeMaterialCost(materials, { includeMaterials = true, fromISO = '', toISO = '' } = {}) {
+  const list = Array.isArray(materials) ? materials : [];
+  let totalCount = 0;
+  let totalCostVnd = 0;
+  let enabledCount = 0;
+  let enabledCostVnd = 0;
+
+  for (const m of list) {
+    if (!m) continue;
+    const cost = Math.max(0, Math.round(Number(m.priceVnd) || 0));
+    const dt = String(m.purchaseDate || '').trim();
+    if (fromISO && (!dt || dt < fromISO)) continue;
+    if (toISO && (!dt || dt > toISO)) continue;
+    totalCount += 1;
+    totalCostVnd += cost;
+    if (m.enabled !== false) {
+      enabledCount += 1;
+      enabledCostVnd += cost;
+    }
+  }
+
+  return {
+    totalCount,
+    totalCostVnd,
+    enabledCount,
+    enabledCostVnd,
+    appliedCostVnd: includeMaterials ? enabledCostVnd : 0,
+  };
+}
+
+function buildMaterialsSheetOps(materials, sheetName = MATERIALS_SHEET_NAME) {
+  const headerRow = [
+    'STT',
+    'Ngày nhập',
+    'Loại hình',
+    'Tên nguyên liệu',
+    'Số lượng',
+    'Giá nhập (VNĐ)',
+    'Nguồn nhập',
+    'Tài khoản',
+    'Mật khẩu',
+    '2FA / Khôi phục',
+    'Trạng thái',
+    'Tính vào vốn',
+    'Ghi chú',
+    'Cập nhật lúc',
+  ];
+  const valid = (Array.isArray(materials) ? materials : []).filter(
+    (m) =>
+      m &&
+      (Math.round(Number(m.priceVnd) || 0) > 0 ||
+        [m.type, m.name, m.source, m.account, m.password, m.twoFa, m.note].some((v) => String(v || '').trim() !== ''))
+  );
+  const rows = valid.map((m, idx) => {
+    const qty = Number.isFinite(Number(m.quantity)) && Number(m.quantity) >= 1 ? Math.round(Number(m.quantity)) : 1;
+    const price = Math.max(0, Math.round(Number(m.priceVnd) || 0));
+    const statusLabel = MATERIAL_STATUS_LABELS[m.status] || MATERIAL_STATUS_LABELS.active;
+    return [
+      String(idx + 1),
+      sanitizeAccountCell(formatAccountDateVN(m.purchaseDate)),
+      sanitizeAccountCell(m.type),
+      sanitizeAccountCell(m.name),
+      String(qty),
+      String(price),
+      sanitizeAccountCell(m.source),
+      sanitizeAccountCell(m.account),
+      sanitizeAccountCell(m.password),
+      sanitizeAccountCell(m.twoFa),
+      statusLabel,
+      m.enabled !== false ? 'Bật' : 'Tắt',
+      sanitizeAccountCell(m.note),
+      sanitizeAccountCell(m.updatedAt || ''),
+    ];
+  });
+  const matrix = [headerRow, ...rows];
+  return {
+    sheetName,
+    headerRow,
+    rows,
+    ops: [{ op: 'write', range: `'${sheetName}'!A1:N${matrix.length}`, data: matrix }],
   };
 }
 
@@ -1516,6 +1656,7 @@ function buildAccountCopyQuick4Text(acc) {
 module.exports = {
   ACCOUNTS_SHEET_NAME,
   REFUNDS_SHEET_NAME,
+  MATERIALS_SHEET_NAME,
   TWOFA_LIVE_URL,
   MISSED_REMINDER_DAYS_THRESHOLD,
   splitLegacyContactFields,
@@ -1536,6 +1677,10 @@ module.exports = {
   calculateProRataRefund,
   summarizeRefundImpact,
   buildRefundsSheetOps,
+  parseMaterialVndInput,
+  normalizeMaterialRecord,
+  summarizeMaterialCost,
+  buildMaterialsSheetOps,
   foldSearchText,
   matchOrderCustomerInfo,
   findCustomerMatches,

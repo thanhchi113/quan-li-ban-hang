@@ -21,6 +21,7 @@
 const SHEET_NAME = 'Trang tính1';
 const ACCOUNTS_SHEET_NAME = 'KhoTaiKhoan';
 const REFUNDS_SHEET_NAME = 'HoanTien';
+const MATERIALS_SHEET_NAME = 'NhapNguyenLieu';
 
 function getSpreadsheet() {
   return SpreadsheetApp.getActiveSpreadsheet();
@@ -70,6 +71,12 @@ function doPost(e) {
     if (action === 'syncAllRefunds') {
       const refunds = Array.isArray(payload.refunds) ? payload.refunds : [];
       const result = syncAllRefunds(refunds);
+      return jsonResponse({ ok: true, ...result });
+    }
+
+    if (action === 'syncAllMaterials') {
+      const materials = Array.isArray(payload.materials) ? payload.materials : [];
+      const result = syncAllMaterials(materials);
       return jsonResponse({ ok: true, ...result });
     }
 
@@ -490,6 +497,94 @@ function syncAllRefunds(refunds) {
     totalSynced: matrix.length,
     sheetName: REFUNDS_SHEET_NAME,
     message: 'Đã đồng bộ ' + matrix.length + ' khoản hoàn tiền lên tab ' + REFUNDS_SHEET_NAME + '!'
+  };
+}
+
+function getOrCreateMaterialsSheet() {
+  const ss = getSpreadsheet();
+  let sheet = ss.getSheetByName(MATERIALS_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(MATERIALS_SHEET_NAME);
+  }
+  const headers = [[
+    'STT',
+    'Ngày nhập',
+    'Loại hình',
+    'Tên nguyên liệu',
+    'Số lượng',
+    'Giá nhập (VNĐ)',
+    'Nguồn nhập',
+    'Tài khoản',
+    'Mật khẩu',
+    '2FA / Khôi phục',
+    'Trạng thái',
+    'Tính vào vốn',
+    'Ghi chú',
+    'Cập nhật lúc'
+  ]];
+  const headerRange = sheet.getRange(1, 1, 1, 14);
+  headerRange.setValues(headers);
+  headerRange.setFontWeight('bold');
+  headerRange.setBackground('#ecfdf5');
+  sheet.setFrozenRows(1);
+  return sheet;
+}
+
+function syncAllMaterials(materials) {
+  const sheet = getOrCreateMaterialsSheet();
+  const statusMap = { stock: 'Sẵn kho', active: 'Đang dùng', used: 'Đã dùng hết' };
+  const valid = (Array.isArray(materials) ? materials : []).filter(function (m) {
+    return m && (
+      Number(m.priceVnd) > 0 ||
+      String(m.type || '').trim() ||
+      String(m.name || '').trim() ||
+      String(m.source || '').trim() ||
+      String(m.account || '').trim() ||
+      String(m.password || '').trim() ||
+      String(m.twoFa || '').trim() ||
+      String(m.note || '').trim()
+    );
+  });
+
+  const matrix = [];
+  for (let i = 0; i < valid.length; i++) {
+    const m = valid[i];
+    const qty = Number(m.quantity) >= 1 ? Math.round(Number(m.quantity)) : 1;
+    const price = Math.max(0, Math.round(Number(m.priceVnd) || 0));
+    matrix.push([
+      String(i + 1),
+      m.purchaseDate ? formatDateVN(m.purchaseDate) : '',
+      String(m.type || ''),
+      String(m.name || ''),
+      String(qty),
+      String(price),
+      String(m.source || ''),
+      String(m.account || ''),
+      String(m.password || ''),
+      String(m.twoFa || ''),
+      statusMap[m.status] || 'Đang dùng',
+      m.enabled !== false ? 'Bật' : 'Tắt',
+      String(m.note || ''),
+      String(m.updatedAt || '')
+    ]);
+  }
+
+  if (matrix.length > 0) {
+    const dataRange = sheet.getRange(2, 1, matrix.length, 14);
+    dataRange.setNumberFormat('@');
+    dataRange.setValues(matrix);
+  }
+
+  const lastRow = sheet.getLastRow();
+  const writtenEndRow = 1 + matrix.length;
+  if (lastRow > writtenEndRow) {
+    sheet.getRange(writtenEndRow + 1, 1, lastRow - writtenEndRow, 14).clearContent();
+  }
+
+  return {
+    totalSynced: matrix.length,
+    sheetName: MATERIALS_SHEET_NAME,
+    message: 'Đã đồng bộ ' + matrix.length + ' mục nguyên liệu lên tab ' + MATERIALS_SHEET_NAME + '!'
   };
 }
 

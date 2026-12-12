@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {
   ACCOUNTS_SHEET_NAME,
   REFUNDS_SHEET_NAME,
+  MATERIALS_SHEET_NAME,
   TWOFA_LIVE_URL,
   splitLegacyContactFields,
   buildAccountCopyQuick4Text,
@@ -20,6 +21,10 @@ const {
   calculateProRataRefund,
   summarizeRefundImpact,
   buildRefundsSheetOps,
+  parseMaterialVndInput,
+  normalizeMaterialRecord,
+  summarizeMaterialCost,
+  buildMaterialsSheetOps,
   hashPassword,
   verifyPassword,
   createSessionToken,
@@ -1110,5 +1115,183 @@ assert.equal(parsedSplit.orders[0].phone, '');
 assert.equal(parsedSplit.orders[0].fbLink, 'https://www.facebook.com/khacha');
 assert.equal(parsedSplit.orders[1].phone, '0901112223');
 assert.equal(parsedSplit.orders[1].fbLink, 'https://facebook.com/khachb');
+
+// 19. Raw materials purchase ledger (NhapNguyenLieu): VND parsing, normalization, cost summary & Sheet ops
+assert.equal(MATERIALS_SHEET_NAME, 'NhapNguyenLieu');
+assert.equal(parseMaterialVndInput('150'), 150000);
+assert.equal(parseMaterialVndInput('150k'), 150000);
+assert.equal(parseMaterialVndInput('12.5k'), 12500);
+assert.equal(parseMaterialVndInput('5.000'), 5000);
+assert.equal(parseMaterialVndInput('1.250.000 đ'), 1250000);
+assert.equal(parseMaterialVndInput('150000'), 150000);
+assert.equal(parseMaterialVndInput(5000), 5000);
+assert.equal(parseMaterialVndInput('0'), 0);
+assert.equal(parseMaterialVndInput('-100'), 0);
+assert.equal(parseMaterialVndInput('invalid'), 0);
+
+const normMat = normalizeMaterialRecord(
+  {
+    id: "bad'id\"<1>",
+    purchaseDate: '12-12-2026',
+    type: 'Tài khoản gốc',
+    name: 'Google AI Pro 18m',
+    quantity: 0,
+    priceVnd: '250',
+    source: 'Trần Vỹ',
+    account: 'raw1@gmail.com',
+    password: '=secret0123',
+    status: 'unknown-status',
+    enabled: true,
+    note: 'Bảo hành 3 tháng',
+  },
+  '2026-12-12'
+);
+assert.equal(normMat.id, 'badid1');
+assert.equal(normMat.purchaseDate, '2026-12-12');
+assert.equal(normMat.quantity, 1);
+assert.equal(normMat.priceVnd, 250000);
+assert.equal(normMat.status, 'active');
+
+const sampleMaterials = [
+  normMat,
+  normalizeMaterialRecord({
+    id: 'mat_2',
+    purchaseDate: '2026-12-10',
+    type: 'Mail trắng / Clone',
+    name: 'Gmail cổ',
+    quantity: 10,
+    priceVnd: 50000,
+    source: 'https://fb.com/supplier',
+    account: '0901234567',
+    password: '+pass@123',
+    twoFa: 'JBSWY3DPEHPK3PXP',
+    status: 'stock',
+    enabled: false,
+    note: 'Tạm chưa tính vốn',
+  }),
+  normalizeMaterialRecord({
+    id: 'mat_3',
+    purchaseDate: '2026-11-05',
+    type: 'Link nâng cấp',
+    name: 'Link 18m',
+    quantity: 2,
+    priceVnd: 100000,
+    source: 'Shop B',
+    status: 'used',
+    enabled: true,
+  }),
+];
+const matSummaryAll = summarizeMaterialCost(sampleMaterials, { includeMaterials: true });
+assert.equal(matSummaryAll.totalCount, 3);
+assert.equal(matSummaryAll.totalCostVnd, 400000);
+assert.equal(matSummaryAll.enabledCount, 2);
+assert.equal(matSummaryAll.enabledCostVnd, 350000);
+assert.equal(matSummaryAll.appliedCostVnd, 350000);
+
+const matSummaryOff = summarizeMaterialCost(sampleMaterials, { includeMaterials: false });
+assert.equal(matSummaryOff.appliedCostVnd, 0);
+
+const matSummaryDec = summarizeMaterialCost(sampleMaterials, {
+  includeMaterials: true,
+  fromISO: '2026-12-01',
+  toISO: '2026-12-31',
+});
+assert.equal(matSummaryDec.totalCount, 2);
+assert.equal(matSummaryDec.enabledCostVnd, 250000);
+assert.equal(matSummaryDec.appliedCostVnd, 250000);
+
+const matOps = buildMaterialsSheetOps([
+  ...sampleMaterials,
+  { priceVnd: 0, type: '', name: '', source: '', account: '', password: '', twoFa: '', note: '' },
+]);
+assert.equal(matOps.sheetName, 'NhapNguyenLieu');
+assert.equal(matOps.headerRow.length, 14);
+assert.equal(matOps.rows.length, 3);
+assert.equal(matOps.ops[0].range, "'NhapNguyenLieu'!A1:N4");
+assert.equal(matOps.rows[0][1], '12-12-2026');
+assert.equal(matOps.rows[0][5], '250000');
+assert.equal(matOps.rows[0][8], "'=secret0123"); // spreadsheet formula injection prevented
+assert.equal(matOps.rows[1][7], "'0901234567"); // leading zero preserved
+assert.equal(matOps.rows[1][8], "'+pass@123");
+assert.equal(matOps.rows[1][10], 'Sẵn kho');
+assert.equal(matOps.rows[1][11], 'Tắt');
+assert.equal(matOps.rows[2][10], 'Đã dùng hết');
+assert.equal(matOps.rows[2][11], 'Bật');
+
+// 20. UI structure, semantic differentiation, button visibility & HTML/JS integrity
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const rootHtml = fs.readFileSync(path.join(__dirname, 'index.html'));
+const publicHtml = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
+assert.equal(Buffer.compare(rootHtml, publicHtml), 0, 'index.html and public/index.html must be byte-for-byte identical');
+
+const htmlText = rootHtml.toString('utf8');
+
+// 20a. Every <script> block in index.html parses cleanly
+const scriptMatches = [...htmlText.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+assert.ok(scriptMatches.length >= 2, 'Expected inline script blocks in index.html');
+scriptMatches.forEach((m, idx) => {
+  const code = m[1];
+  if (code.trim()) {
+    assert.doesNotThrow(() => new vm.Script(code, { filename: `index.html#script-${idx}` }), `Script block #${idx} must have valid JS syntax`);
+  }
+});
+
+// 20b. "+ Nhập nguyên liệu" (#btnTopNewMaterial) is visible by default in .title-actions (not display:none) and unique
+const topMatMatch = htmlText.match(/<button\b[^>]*id="btnTopNewMaterial"[^>]*>/i);
+assert.ok(topMatMatch, '#btnTopNewMaterial must exist');
+assert.ok(!/display\s*:\s*none/i.test(topMatMatch[0]), '#btnTopNewMaterial must NOT be hidden with display:none in HTML');
+assert.ok(/btn-material/.test(topMatMatch[0]), '#btnTopNewMaterial must carry emerald semantic class btn-material');
+assert.equal((htmlText.match(/id="btnTopNewMaterial"/g) || []).length, 1, 'Only one #btnTopNewMaterial allowed');
+assert.ok(
+  htmlText.includes("document.getElementById('btnTopNewMaterial')?.addEventListener('click', () => openMaterialModal(null))"),
+  '#btnTopNewMaterial must open openMaterialModal(null)'
+);
+assert.ok(
+  htmlText.includes('const showTopNewMaterial = !isAccountsView && !isRefundsView;'),
+  'switchWorkspaceView must keep #btnTopNewMaterial visible on overview, orders, reminders, missed, unsynced, stats, and materials views'
+);
+
+// 20c. Title actions organized into Create + Utility groups with divider
+assert.ok(htmlText.includes('id="titleActionsCreateGroup"'), 'Create action group must exist');
+assert.ok(htmlText.includes('id="titleActionDivider"'), 'Title action divider must exist');
+assert.ok(htmlText.includes('id="titleActionsUtilityGroup"'), 'Utility action group must exist');
+
+// 20d. Sidebar split into 4 semantic groups & all 9 workspace views present in both sidebar and workspaceTabBar
+for (const label of [
+  'Bán hàng &amp; Nhắc hẹn',
+  'Vốn, Nguyên liệu &amp; Kho',
+  'Tạo mới nhanh',
+  'Đồng bộ &amp; Hệ thống',
+]) {
+  assert.ok(htmlText.includes(label), `Sidebar group "${label}" must exist`);
+}
+for (const view of ['overview', 'orders', 'reminders', 'missed', 'unsynced', 'stats', 'materials', 'refunds', 'accounts']) {
+  const occurrences = (htmlText.match(new RegExp(`data-workspace-view="${view}"`, 'g')) || []).length;
+  assert.equal(occurrences, 2, `data-workspace-view="${view}" must exist in both sidebar and workspaceTabBar`);
+}
+assert.equal((htmlText.match(/class="ws-tab-group"/g) || []).length, 4, 'workspaceTabBar must group tabs into 4 .ws-tab-group containers');
+assert.equal((htmlText.match(/class="ws-tab-sep"/g) || []).length, 0, 'workspaceTabBar must not leave dangling .ws-tab-sep dividers');
+assert.ok(htmlText.includes('min-width: 780px;'), 'table.mat-table must fit desktop viewport with min-width: 780px');
+assert.ok(htmlText.includes("matTableEl.classList.toggle('is-empty', !filtered.length)"), 'renderMaterialsTable must toggle is-empty class for mobile empty-state centering');
+assert.ok(htmlText.includes("refTableEl.classList.toggle('is-empty', !filtered.length)"), 'renderRefundsTable must toggle is-empty class for mobile empty-state centering');
+
+// 20e. Semantic CSS tokens defined for BOTH Light (:root) and Dark (:root[data-theme="dark"]) themes
+const darkBlockMatch = htmlText.match(/:root\[data-theme="dark"\]\s*\{([\s\S]*?)\}/);
+assert.ok(darkBlockMatch, 'Dark theme :root[data-theme="dark"] block must exist');
+for (const token of ['--sem-sales:', '--sem-material:', '--sem-refund:', '--sem-reminder:', '--sem-account:', '--sem-stats:', '--sem-utility:']) {
+  assert.ok(htmlText.includes(token), `Light theme token ${token} must exist`);
+  assert.ok(darkBlockMatch[1].includes(token), `Dark theme token ${token} must exist`);
+}
+assert.ok(
+  htmlText.includes(':root[data-theme="dark"][data-contrast="high"] .btn.primary.btn-sales'),
+  'Dark + High Contrast must explicitly style .btn.primary.btn-sales with non-white background'
+);
+assert.ok(
+  htmlText.includes('function updateFindingLineForView('),
+  'Shared updateFindingLineForView helper must keep #findingLine fresh on every view switch'
+);
 
 console.log('ALL TESTS PASSED');

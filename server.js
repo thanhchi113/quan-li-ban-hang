@@ -17,6 +17,7 @@ try {
 const {
   ACCOUNTS_SHEET_NAME,
   REFUNDS_SHEET_NAME,
+  MATERIALS_SHEET_NAME,
   todayVN,
   parseSheetRows,
   buildBatchRowWrite,
@@ -27,6 +28,7 @@ const {
   mergeDiscoveredAccounts,
   buildAccountsSheetOps,
   buildRefundsSheetOps,
+  buildMaterialsSheetOps,
   mergeUnifiedService,
   mergeUnifiedTier,
   dedupeFamilyMemberLines,
@@ -1542,6 +1544,29 @@ const server = http.createServer(async (req, res) => {
           );
         }
         return { totalSynced: rows.length, sheetName: REFUNDS_SHEET_NAME };
+      });
+      return sendJson(res, 200, { ok: true, ...result });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/materials/sync-all') {
+      const body = await readJsonBody(req);
+      const materials = Array.isArray(body.materials) ? body.materials : [];
+      const result = await withLock(async () => {
+        const { rows, ops } = buildMaterialsSheetOps(materials);
+        try {
+          await executeBatchOps(ops);
+          await runCli(GSHEETS_BIN, [
+            'mutate',
+            'clear',
+            SPREADSHEET_ID,
+            `'${MATERIALS_SHEET_NAME}'!A${2 + rows.length}:N1000`,
+          ]);
+        } catch (err) {
+          throw new Error(
+            `Không ghi được tab ${MATERIALS_SHEET_NAME} qua CLI (hãy đảm bảo tab "${MATERIALS_SHEET_NAME}" đã tồn tại trên Sheet hoặc dùng Google Apps Script): ${err.message}`
+          );
+        }
+        return { totalSynced: rows.length, sheetName: MATERIALS_SHEET_NAME };
       });
       return sendJson(res, 200, { ok: true, ...result });
     }
