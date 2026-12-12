@@ -1653,6 +1653,258 @@ function buildAccountCopyQuick4Text(acc) {
     .join('\n');
 }
 
+function extractEmailFromMemberLine(line) {
+  const m = String(line || '').match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  return m ? m[0].trim().toLowerCase() : '';
+}
+
+function isFamilyMetaLine(line) {
+  return /^(Chủ\s*nhóm|Thành\s*viên\s*cùng\s*nhóm)\s*:/i.test(String(line || '').trim());
+}
+
+function accountServiceMatchesProduct(accService, product) {
+  const aNorm = normalizeServiceDisplayName(accService || 'Google / Gmail').toLowerCase();
+  const pNorm = normalizeServiceDisplayName(product || 'Gemini').toLowerCase();
+  if (aNorm === pNorm) return true;
+  if (isGoogleEcosystemService(pNorm) && isGoogleEcosystemService(aNorm)) return true;
+  return aNorm.split(/\s*\+\s*/).some((tok) => tok.trim() === pNorm);
+}
+
+function findFamilyAccountsForCustomerEmail(accounts, customerEmail, product = '') {
+  const emailLow = String(customerEmail || '').trim().toLowerCase();
+  if (!emailLow || !emailLow.includes('@')) return [];
+  const list = Array.isArray(accounts) ? accounts : [];
+  const matched = [];
+  const seenIds = new Set();
+
+  const pushMatch = (acc) => {
+    if (!acc || !acc.username) return;
+    const key = acc.id || String(acc.username).trim().toLowerCase();
+    if (seenIds.has(key)) return;
+    seenIds.add(key);
+    matched.push(acc);
+  };
+
+  for (const acc of list) {
+    if (!acc || !acc.username) continue;
+    const ownerLow = String(acc.username || '').trim().toLowerCase();
+    const lines = splitMemberLines(acc.familyMembers);
+    if (ownerLow !== emailLow) {
+      const hasMember = lines.some((line) => !isFamilyMetaLine(line) && extractEmailFromMemberLine(line) === emailLow);
+      if (hasMember) pushMatch(acc);
+    } else {
+      const managerLine = lines.find((line) => /^Chủ\s*nhóm\s*:/i.test(line));
+      const mgrEmail = managerLine ? extractEmailFromMemberLine(managerLine) : '';
+      if (mgrEmail && mgrEmail !== emailLow) {
+        const ownerAcc = list.find((a) => String(a?.username || '').trim().toLowerCase() === mgrEmail);
+        if (ownerAcc) pushMatch(ownerAcc);
+      }
+    }
+  }
+
+  return matched.sort((a, b) => {
+    const aProd = product ? (accountServiceMatchesProduct(a.service, product) ? 1 : 0) : 0;
+    const bProd = product ? (accountServiceMatchesProduct(b.service, product) ? 1 : 0) : 0;
+    if (aProd !== bProd) return bProd - aProd;
+    const aFam = /\(Family\)|Family/i.test(a.tier || '') ? 1 : 0;
+    const bFam = /\(Family\)|Family/i.test(b.tier || '') ? 1 : 0;
+    if (aFam !== bFam) return bFam - aFam;
+    return splitMemberLines(b.familyMembers).length - splitMemberLines(a.familyMembers).length;
+  });
+}
+
+function reconcileOrderToAccounts(accounts, { prevOrder = null, nextOrder = null, allOrders = [], todayISO = todayVN() } = {}) {
+  const out = (Array.isArray(accounts) ? accounts : []).map((a) => ({ ...a }));
+  let changed = false;
+  let removedFromFam = '';
+  let addedToFam = '';
+
+  const prevFamLow = String(prevOrder?.famEmail || '').trim().toLowerCase();
+  const prevCustLow = String(prevOrder?.customerEmail || '').trim().toLowerCase();
+  const nextFamRaw = String(nextOrder?.famEmail || '').trim();
+  const nextFamLow = nextFamRaw.toLowerCase();
+  const nextCustRaw = String(nextOrder?.customerEmail || '').trim();
+  const nextCustLow = nextCustRaw.toLowerCase();
+  const nextRowNum = Number(nextOrder?.rowNumber || prevOrder?.rowNumber || 0);
+
+  // 1. Remove member from old Mail Fam if order moved away or customerEmail changed
+  if (prevFamLow && prevCustLow && (prevFamLow !== nextFamLow || prevCustLow !== nextCustLow)) {
+    const stillLinkedElsewhere = (Array.isArray(allOrders) ? allOrders : []).some((o) => {
+      if (!o || o.renewedByRow) return false;
+      if (nextRowNum && Number(o.rowNumber) === nextRowNum) return false;
+      return (
+        String(o.famEmail || '').trim().toLowerCase() === prevFamLow &&
+        String(o.customerEmail || '').trim().toLowerCase() === prevCustLow
+      );
+    });
+    if (!stillLinkedElsewhere) {
+      const oldAcc = out.find((a) => String(a.username || '').trim().toLowerCase() === prevFamLow);
+      if (oldAcc) {
+        const beforeLines = splitMemberLines(oldAcc.familyMembers);
+        const afterLines = beforeLines.filter(
+          (line) => isFamilyMetaLine(line) || extractEmailFromMemberLine(line) !== prevCustLow
+        );
+        if (afterLines.length !== beforeLines.length) {
+          oldAcc.familyMembers = afterLines.join('\n');
+          oldAcc.updatedAt = todayISO;
+          changed = true;
+          removedFromFam = oldAcc.username;
+        }
+      }
+    }
+  }
+
+  // 2. Add or update customer member inside target Mail Fam account
+  const custName = String(nextOrder?.customerName || '').trim();
+  if (nextFamLow && (nextCustLow || custName) && nextCustLow !== nextFamLow) {
+    const memberLine = nextCustRaw
+      ? (custName && custName.toLowerCase() !== nextCustLow ? `${custName} (${nextCustRaw})` : nextCustRaw)
+      : custName;
+
+    let targetAcc =
+      out.find(
+        (a) =>
+          String(a.username || '').trim().toLowerCase() === nextFamLow &&
+          accountServiceMatchesProduct(a.service, nextOrder?.product || 'Gemini')
+      ) || out.find((a) => String(a.username || '').trim().toLowerCase() === nextFamLow);
+
+    if (targetAcc) {
+      const existingLines = splitMemberLines(targetAcc.familyMembers);
+      const filtered = nextCustLow
+        ? existingLines.filter((line) => isFamilyMetaLine(line) || extractEmailFromMemberLine(line) !== nextCustLow)
+        : existingLines.filter((line) => line.toLowerCase() !== memberLine.toLowerCase());
+      const merged = dedupeFamilyMemberLines([...filtered, memberLine]);
+      const nextFamText = merged.join('\n');
+      let nextTier = String(targetAcc.tier || '').trim();
+      if (nextTier === 'Google AI Pro') nextTier = 'Google AI Pro (Family)';
+      else if (nextTier === 'Google AI Ultra') nextTier = 'Google AI Ultra (Family)';
+      else if (!nextTier && nextOrder?.product) {
+        const inferred = inferOrderPackageTier(nextOrder);
+        if (inferred) nextTier = inferred;
+      }
+
+      if (nextFamText !== String(targetAcc.familyMembers || '').trim() || nextTier !== String(targetAcc.tier || '').trim()) {
+        targetAcc.familyMembers = nextFamText;
+        targetAcc.tier = nextTier;
+        targetAcc.updatedAt = todayISO;
+        changed = true;
+      }
+      addedToFam = targetAcc.username;
+    } else {
+      const svc = mergeUnifiedService(nextOrder?.product || 'Google / Gmail', '');
+      const inferredTier = nextOrder?.product ? inferOrderPackageTier(nextOrder) : '';
+      const newAcc = {
+        id: `acc_${svc.toLowerCase().replace(/[^a-z0-9]/g, '')}_${nextFamLow.replace(/[^a-z0-9]/g, '_')}`,
+        profile: '',
+        service: svc,
+        tier: inferredTier,
+        username: nextFamRaw,
+        password: '',
+        passkey: '',
+        twoFa: '',
+        phone: '',
+        recoveryEmail: '',
+        activatedAt: String(nextOrder?.buyDateISO || nextOrder?.buyDate || '').trim(),
+        duration: String(nextOrder?.months || '').trim(),
+        expiresAt: String(nextOrder?.endDateISO || nextOrder?.endDate || '').trim(),
+        familyMembers: memberLine,
+        note: 'Tạo tự động từ Mail Fam đơn hàng',
+        updatedAt: todayISO,
+      };
+      out.unshift(newAcc);
+      changed = true;
+      addedToFam = newAcc.username;
+    }
+  }
+
+  return { accounts: out, changed, addedToFam, removedFromFam };
+}
+
+function reconcileAccountFamilyToOrders(orders, accounts, { prevAccount = null, nextAccount = null } = {}) {
+  const nextOrders = (Array.isArray(orders) ? orders : []).map((o) => ({ ...o }));
+  const nextAccounts = (Array.isArray(accounts) ? accounts : []).map((a) => ({ ...a }));
+  const updatedOrderRows = [];
+  const clearedOrderRows = [];
+  const movedFromAccounts = [];
+
+  const famRaw = String(nextAccount?.username || '').trim();
+  const famLow = famRaw.toLowerCase();
+  const prevFamLow = String(prevAccount?.username || '').trim().toLowerCase();
+  if (!famLow) {
+    return { orders: nextOrders, accounts: nextAccounts, updatedOrderRows, clearedOrderRows, movedFromAccounts };
+  }
+
+  const collectEmails = (rawMembers, ownerLow) => {
+    const set = new Set();
+    for (const line of splitMemberLines(rawMembers)) {
+      if (isFamilyMetaLine(line)) continue;
+      const em = extractEmailFromMemberLine(line);
+      if (em && em !== ownerLow) set.add(em);
+    }
+    return set;
+  };
+
+  const prevEmails = collectEmails(prevAccount?.familyMembers, prevFamLow || famLow);
+  const nextEmails = collectEmails(nextAccount?.familyMembers, famLow);
+  const nextSvc = nextAccount?.service || 'Google / Gmail';
+
+  // 1. Sync active member emails -> matching orders' famEmail, and move out of old family group if newly added
+  for (const em of nextEmails) {
+    const isNewlyAdded = !prevEmails.has(em);
+    const activeForEmail = nextOrders.filter(
+      (o) => o && !o.renewedByRow && String(o.customerEmail || '').trim().toLowerCase() === em
+    );
+    const serviceMatched = activeForEmail.filter(
+      (o) => !o.product || accountServiceMatchesProduct(nextSvc, o.product)
+    );
+    const targetOrders = serviceMatched.length > 0 ? serviceMatched : activeForEmail;
+    for (const o of targetOrders) {
+      if (String(o.famEmail || '').trim().toLowerCase() !== famLow) {
+        o.famEmail = famRaw;
+        if (!updatedOrderRows.includes(o.rowNumber)) updatedOrderRows.push(o.rowNumber);
+      }
+    }
+    if (isNewlyAdded) {
+      for (const acc of nextAccounts) {
+        if (!acc || acc.id === nextAccount.id) continue;
+        const otherLow = String(acc.username || '').trim().toLowerCase();
+        if (!otherLow || otherLow === famLow) continue;
+        if (!accountServiceMatchesProduct(acc.service, nextSvc)) continue;
+        const beforeLines = splitMemberLines(acc.familyMembers);
+        const afterLines = beforeLines.filter(
+          (line) => isFamilyMetaLine(line) || extractEmailFromMemberLine(line) !== em
+        );
+        if (afterLines.length !== beforeLines.length) {
+          acc.familyMembers = afterLines.join('\n');
+          movedFromAccounts.push(acc.username);
+        }
+      }
+    }
+  }
+
+  // 2. Removed member emails -> clear famEmail on matching active orders previously tied to this family
+  const matchOldOwner = prevFamLow || famLow;
+  for (const em of prevEmails) {
+    if (nextEmails.has(em)) continue;
+    for (const o of nextOrders) {
+      if (!o || o.renewedByRow) continue;
+      if (String(o.customerEmail || '').trim().toLowerCase() !== em) continue;
+      if (String(o.famEmail || '').trim().toLowerCase() === matchOldOwner) {
+        o.famEmail = '';
+        if (!clearedOrderRows.includes(o.rowNumber)) clearedOrderRows.push(o.rowNumber);
+      }
+    }
+  }
+
+  return {
+    orders: nextOrders,
+    accounts: nextAccounts,
+    updatedOrderRows,
+    clearedOrderRows,
+    movedFromAccounts: [...new Set(movedFromAccounts)],
+  };
+}
+
 module.exports = {
   ACCOUNTS_SHEET_NAME,
   REFUNDS_SHEET_NAME,
@@ -1703,6 +1955,11 @@ module.exports = {
   extractFamilyAccountsFromOrders,
   extractStandaloneAccountsFromOrders,
   mergeDiscoveredAccounts,
+  extractEmailFromMemberLine,
+  accountServiceMatchesProduct,
+  findFamilyAccountsForCustomerEmail,
+  reconcileOrderToAccounts,
+  reconcileAccountFamilyToOrders,
   hashPassword,
   verifyPassword,
   createSessionToken,

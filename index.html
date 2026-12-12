@@ -4123,6 +4123,83 @@
     .fam-link-chip:hover {
       background: var(--accent-tint);
     }
+    .fam-link-preview-box {
+      border: 1px solid var(--sem-account-border, var(--border));
+      background: var(--sem-account-bg, var(--raised));
+      border-radius: 9px;
+      padding: 9px 11px;
+      display: grid;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .fam-link-preview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .fam-link-preview-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--sem-account-text, var(--text));
+      min-width: 0;
+    }
+    .fam-link-preview-members {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .fam-link-mem-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .fam-link-mem-pill.is-match {
+      border-color: var(--sem-material-border, var(--positive));
+      background: var(--sem-material-bg, var(--pill-positive-bg));
+      color: var(--sem-material-text, var(--pill-positive-ink));
+      font-weight: 600;
+    }
+    .fam-order-jump-btn {
+      flex: none;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 5px;
+      border: 1px solid var(--sem-sales-border, var(--border));
+      background: var(--sem-sales-bg, var(--surface));
+      color: var(--sem-sales-text, var(--accent));
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .fam-order-jump-btn:hover {
+      background: var(--sem-sales, var(--accent));
+      color: #ffffff;
+    }
+    .fam-open-vault-btn {
+      border: 1px solid var(--sem-account-border, var(--border));
+      background: var(--sem-account-bg, var(--surface));
+      color: var(--sem-account-text, var(--accent));
+      font-weight: 700;
+    }
+    .fam-open-vault-btn:hover {
+      background: var(--sem-account, var(--accent));
+      color: #ffffff;
+    }
   </style>
 </head>
 <body>
@@ -5519,18 +5596,27 @@
         <div class="composer-section">
           <div class="composer-sec-head">
             <span class="composer-sec-title">3. Tài khoản &amp; Ghi chú bổ sung (Tùy chọn)</span>
-            <span class="panel-meta" style="font-size:11.5px;">Mail Fam &amp; Nguồn gốc mặc định để trống</span>
+            <span class="panel-meta" style="font-size:11.5px;">Nhập Mail khách sẽ tự tìm &amp; ghi nhớ vào nhóm Mail Fam trong Kho TK</span>
           </div>
 
           <div class="field">
             <label for="cCustomerEmail"><span>Mail khách</span></label>
-            <input id="cCustomerEmail" type="email" placeholder="khach@gmail.com" />
+            <input id="cCustomerEmail" type="email" placeholder="khach@gmail.com" autocomplete="off" />
           </div>
 
           <div class="field">
-            <label for="cFamEmail"><span>Mail Fam</span></label>
-            <input id="cFamEmail" placeholder="(Để trống)" />
+            <label for="cFamEmail" style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span>Mail Fam (Chọn từ Kho TK)</span>
+              <button type="button" class="acc-mini-btn fam-open-vault-btn" id="btnCOpenFamAcc" style="display:none;">Mở Kho TK ↗</button>
+            </label>
+            <div class="combo-wrap" id="cFamEmailComboWrap">
+              <input id="cFamEmail" class="mono" placeholder="Chọn hoặc nhập Mail Fam..." autocomplete="off" />
+              <svg class="combo-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              <div class="combo-menu" id="cFamEmailComboMenu"></div>
+            </div>
           </div>
+
+          <div class="field f-full" id="cFamLinkPreviewWrap" style="display:none;"></div>
 
           <div class="field">
             <label for="cSource"><span>Nguồn gốc</span></label>
@@ -5735,18 +5821,27 @@
         <div class="composer-section">
           <div class="composer-sec-head">
             <span class="composer-sec-title">3. Tài khoản &amp; Ghi chú bổ sung</span>
-            <span class="panel-meta" style="font-size:11.5px;">Thông tin email &amp; lưu ý nhắc hẹn</span>
+            <span class="panel-meta" style="font-size:11.5px;">Liên kết 2 chiều với Nhóm gia đình trong Kho tài khoản</span>
           </div>
 
           <div class="field">
             <label for="eCustomerEmail"><span>Mail khách hàng</span></label>
-            <input id="eCustomerEmail" type="email" placeholder="Chưa có email khách" />
+            <input id="eCustomerEmail" type="email" placeholder="Chưa có email khách" autocomplete="off" />
           </div>
 
           <div class="field">
-            <label for="eFamEmail"><span>Mail Fam / Tài khoản cấp</span></label>
-            <input id="eFamEmail" placeholder="(Để trống)" />
+            <label for="eFamEmail" style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span>Mail Fam / Tài khoản cấp</span>
+              <button type="button" class="acc-mini-btn fam-open-vault-btn" id="btnEOpenFamAcc" style="display:none;">Mở Kho TK ↗</button>
+            </label>
+            <div class="combo-wrap" id="eFamEmailComboWrap">
+              <input id="eFamEmail" class="mono" placeholder="Chọn hoặc nhập Mail Fam..." autocomplete="off" />
+              <svg class="combo-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              <div class="combo-menu" id="eFamEmailComboMenu"></div>
+            </div>
           </div>
+
+          <div class="field f-full" id="eFamLinkPreviewWrap" style="display:none;"></div>
 
           <div class="field">
             <label for="eSource"><span>Nguồn gốc</span></label>
@@ -6005,6 +6100,7 @@
               </span>
             </label>
             <textarea id="accFamilyInput" hidden></textarea>
+            <datalist id="accOrderCustomerEmailsList"></datalist>
             <div id="accFamilyRowsEditor" class="fam-rows-editor"></div>
           </div>
 
@@ -13985,8 +14081,13 @@
       setEditDurationUnit(durSpec.unit, durSpec.value || '');
       document.getElementById('eCustomEnd').value = o.endDateISO || '';
       document.getElementById('eCustomerEmail').value = o.customerEmail;
-      document.getElementById('eFamEmail').value = o.famEmail;
+      const eFamEl = document.getElementById('eFamEmail');
+      eFamEl.value = o.famEmail;
+      eFamEl.dataset.autoFilled = '';
       document.getElementById('eNote').value = o.note;
+      if (typeof refreshOrderFamLinkPreview === 'function') {
+        refreshOrderFamLinkPreview('e', { allowAutoFill: !o.famEmail });
+      }
       document.querySelectorAll('.mini-chip[data-eprod]').forEach((b) => {
         b.classList.toggle('active', (o.product || '').toLowerCase() === b.dataset.eprod.toLowerCase());
       });
@@ -14068,7 +14169,9 @@
         document.getElementById('cFbLink').value = preContact.fbLink || '';
         document.getElementById('cSource').value = ''; // Để trống theo yêu cầu
         document.getElementById('cCustomerEmail').value = prefillOrder.customerEmail || '';
-        document.getElementById('cFamEmail').value = ''; // Để trống theo yêu cầu
+        const cFamEl = document.getElementById('cFamEmail');
+        cFamEl.value = prefillOrder.famEmail || '';
+        cFamEl.dataset.autoFilled = '';
         document.getElementById('cCustomEnd').value = '';
         document.getElementById('cNote').value = prefillOrder.note || '';
       } else {
@@ -14076,7 +14179,12 @@
           document.getElementById('cBuyDate').value = appState.today || getTodayISO();
         }
         document.getElementById('cSource').value = '';
-        document.getElementById('cFamEmail').value = '';
+        const cFamEl = document.getElementById('cFamEmail');
+        cFamEl.value = '';
+        cFamEl.dataset.autoFilled = '';
+      }
+      if (typeof refreshOrderFamLinkPreview === 'function') {
+        refreshOrderFamLinkPreview('c', { allowAutoFill: !document.getElementById('cFamEmail').value.trim() });
       }
       const cPhoneVal = document.getElementById('cPhone').value.trim();
       const cCall = document.getElementById('cPhoneCallLink');
@@ -14753,12 +14861,14 @@
       b.addEventListener('click', () => {
         document.getElementById('cProduct').value = b.dataset.cprod;
         document.querySelectorAll('.mini-chip[data-cprod]').forEach(x => x.classList.toggle('active', x === b));
+        if (typeof refreshOrderFamLinkPreview === 'function') refreshOrderFamLinkPreview('c', { allowAutoFill: true });
       });
     });
     document.querySelectorAll('.mini-chip[data-eprod]').forEach((b) => {
       b.addEventListener('click', () => {
         document.getElementById('eProduct').value = b.dataset.eprod;
         document.querySelectorAll('.mini-chip[data-eprod]').forEach(x => x.classList.toggle('active', x === b));
+        if (typeof refreshOrderFamLinkPreview === 'function') refreshOrderFamLinkPreview('e', { allowAutoFill: true });
       });
     });
 
@@ -14832,6 +14942,12 @@
       document.getElementById('createForm').reset();
       document.getElementById('cBuyDate').value = appState.today || getTodayISO();
       setCreateDurationUnit('months', 12);
+      const cFamClr = document.getElementById('cFamEmail');
+      if (cFamClr) {
+        cFamClr.value = '';
+        cFamClr.dataset.autoFilled = '';
+      }
+      if (typeof refreshOrderFamLinkPreview === 'function') refreshOrderFamLinkPreview('c', { allowAutoFill: false });
       const cCall = document.getElementById('cPhoneCallLink');
       const cFb = document.getElementById('cFbOpenLink');
       if (cCall) cCall.style.display = 'none';
@@ -15037,7 +15153,12 @@
           document.getElementById('cBuyDate').value = appState.today || getTodayISO();
           setCreateDurationUnit('months', 12);
           document.getElementById('cSource').value = '';
-          document.getElementById('cFamEmail').value = '';
+          const cFamResetEl = document.getElementById('cFamEmail');
+          if (cFamResetEl) {
+            cFamResetEl.value = '';
+            cFamResetEl.dataset.autoFilled = '';
+          }
+          if (typeof refreshOrderFamLinkPreview === 'function') refreshOrderFamLinkPreview('c', { allowAutoFill: false });
           const cCall = document.getElementById('cPhoneCallLink');
           const cFb = document.getElementById('cFbOpenLink');
           if (cCall) cCall.style.display = 'none';
@@ -15047,21 +15168,30 @@
 
         const data = await callBackendApi('/api/orders', 'POST', payload);
         if (data && data.ok) {
+          const savedFromServer = data.savedOrder || { ...payload, rowNumber: data.targetRow, buyDateISO: payload.buyDate, endDateISO: payload.customEndDate || '' };
           resetComposerAfterSave();
           await loadOrders({ silent: true });
+          const famSync = typeof applyOrderFamilySyncToAccounts === 'function'
+            ? applyOrderFamilySyncToAccounts(null, savedFromServer)
+            : null;
           playPhoneReminderChime();
           const calEv = (data.reminderSync?.created || [])[0] || (data.reminderSync?.updated || [])[0] || null;
+          const famNote = famSync && famSync.addedToFam ? ` · Đã ghi nhớ vào nhóm ${famSync.addedToFam}` : '';
           showToast(
-            `Đã tự động lưu đơn mới (Dòng #${data.targetRow}) & gửi thông báo lịch nhắc đến Google Calendar!`,
+            `Đã tự động lưu đơn mới (Dòng #${data.targetRow})${famNote} & gửi lịch nhắc!`,
             false,
             calEv?.htmlLink || ''
           );
         } else {
           const savedOrder = processLocalOrderSave(payload, false);
+          const famSync = typeof applyOrderFamilySyncToAccounts === 'function'
+            ? applyOrderFamilySyncToAccounts(null, savedOrder || payload)
+            : null;
           resetComposerAfterSave();
           playPhoneReminderChime();
+          const famNote = famSync && famSync.addedToFam ? ` · Đã ghi nhớ vào nhóm ${famSync.addedToFam}` : '';
           showToast(
-            `Đã tự động lưu đơn hàng mới & đặt lịch nhắc Google Calendar!`,
+            `Đã tự động lưu đơn hàng mới${famNote} & đặt lịch nhắc Google Calendar!`,
             false,
             savedOrder?.syncedOnDay?.htmlLink || ''
           );
@@ -15086,11 +15216,21 @@
       const btn = document.getElementById('btnEditSubmit');
       btn.disabled = true;
       try {
+        const prevOrderSnapshot = (appState.orders || []).find((o) => o.rowNumber === rowNumber);
+        const prevOrderCopy = prevOrderSnapshot ? { ...prevOrderSnapshot } : null;
         const payload = collectEditFormPayload();
         const savedOrder = processLocalOrderSave(payload, true, rowNumber);
+        const famSync = typeof applyOrderFamilySyncToAccounts === 'function'
+          ? applyOrderFamilySyncToAccounts(prevOrderCopy, savedOrder || { ...payload, rowNumber })
+          : null;
         closeDetailDrawer();
 
         const data = await callBackendApi(`/api/orders/${rowNumber}`, 'PUT', payload);
+        const famNote = famSync && famSync.changed
+          ? (famSync.addedToFam
+              ? ` · Đã đồng bộ nhóm ${famSync.addedToFam}`
+              : (famSync.removedFromFam ? ` · Đã gỡ khỏi nhóm ${famSync.removedFromFam}` : ''))
+          : '';
         if (data && data.ok) {
           const evList = [
             ...(data.reminderSync?.created || []),
@@ -15104,14 +15244,14 @@
           playPhoneReminderChime();
           const calEv = evList[0] || savedOrder?.syncedOnDay || null;
           showToast(
-            `Đã tự động lưu dòng #${rowNumber} & gửi thông báo lịch nhắc đến Google Calendar (badaoqn132@gmail.com)!`,
+            `Đã tự động lưu dòng #${rowNumber}${famNote} & gửi thông báo lịch nhắc!`,
             false,
             calEv?.htmlLink || ''
           );
         } else {
           playPhoneReminderChime();
           showToast(
-            `Đã tự động lưu cập nhật dòng #${rowNumber} & đặt lịch nhắc Google Calendar!`,
+            `Đã tự động lưu cập nhật dòng #${rowNumber}${famNote} & đặt lịch nhắc Google Calendar!`,
             false,
             savedOrder?.syncedOnDay?.htmlLink || ''
           );
@@ -18136,9 +18276,29 @@
       });
       const derived = [...familyDerived, ...standaloneDerived];
       const deletedKeys = ignoreDeleted ? new Set() : getDeletedSeedAccountKeys();
+      const removedLinks = ignoreDeleted ? new Set() : (typeof getRemovedFamLinksSet === 'function' ? getRemovedFamLinksSet() : new Set());
+      const stripRemovedMembers = (list) => {
+        if (!removedLinks.size) return list;
+        return (list || []).map((acc) => {
+          if (!acc || !acc.username || !acc.familyMembers) return acc;
+          const ownerLow = String(acc.username).trim().toLowerCase();
+          const lines = parseFamilyMembersList(acc.familyMembers);
+          const kept = lines.filter((line) => {
+            if (typeof isFamilyMetaLine === 'function' && isFamilyMetaLine(line)) return true;
+            const em = typeof extractEmailFromMemberLine === 'function' ? extractEmailFromMemberLine(line) : '';
+            return !(em && removedLinks.has(`${ownerLow}|${em}`));
+          });
+          return kept.length === lines.length ? acc : { ...acc, familyMembers: kept.join('\n') };
+        });
+      };
 
       const beforeJson = JSON.stringify(accountsState || []);
-      accountsState = mergeDiscoveredAccounts(accountsState || [], DISCOVERED_ACCOUNTS_SEED, derived, deletedKeys)
+      accountsState = mergeDiscoveredAccounts(
+        accountsState || [],
+        stripRemovedMembers(DISCOVERED_ACCOUNTS_SEED),
+        stripRemovedMembers(derived),
+        deletedKeys
+      )
         .map((a) => normalizeAccountRecord(a));
       const afterJson = JSON.stringify(accountsState);
 
@@ -19373,12 +19533,16 @@
                       </div>`;
                     }
                     memberCounter += 1;
+                    const linkedOrder = parts.email && typeof findOrderForMemberEmail === 'function'
+                      ? findOrderForMemberEmail(parts.email, a.username, a.service)
+                      : null;
                     return `<div class="acc-fam-cell" title="${esc(member)}">
                       <span class="acc-fam-idx mono">${memberCounter}</span>
                       <div class="acc-fam-cell-main">
                         <span class="acc-fam-name">${nameHtml}</span>
                         ${emailHtml ? `<span class="acc-fam-email mono">${emailHtml}</span>` : ''}
                       </div>
+                      ${linkedOrder ? `<button type="button" class="fam-order-jump-btn" onclick="event.stopPropagation();jumpToOrderByMemberEmail('${esc(parts.email)}','${esc(a.username || '')}',{openDrawer:true})" title="Mở đơn hàng #${esc(linkedOrder.stt || linkedOrder.rowNumber)} của ${esc(linkedOrder.customerName)}">Đơn ↗</button>` : ''}
                       <button type="button" class="acc-icon-btn" onclick="event.stopPropagation();copyFamMemberItem('${safeId}',${mIdx})" title="Copy thành viên này" aria-label="Copy thành viên">${ACC_COPY_SVG}</button>
                     </div>`;
                   }).join('')}
@@ -19521,14 +19685,40 @@
         return;
       }
 
+      const curFamUsername = document.getElementById('accUsernameInput')?.value.trim() || '';
+      const curAccService = document.getElementById('accServiceInput')?.value.trim() || '';
+      const custDataList = document.getElementById('accOrderCustomerEmailsList');
+      if (custDataList) {
+        const seenOpts = new Set();
+        const optsHtml = [];
+        for (const o of (appState?.orders || [])) {
+          if (!o || o.renewedByRow) continue;
+          const em = String(o.customerEmail || '').trim();
+          if (!em || !em.includes('@')) continue;
+          const key = em.toLowerCase();
+          if (seenOpts.has(key)) continue;
+          seenOpts.add(key);
+          const nm = String(o.customerName || '').trim();
+          const label = nm && nm.toLowerCase() !== key ? `${nm} (${em})` : em;
+          optsHtml.push(`<option value="${esc(label)}"></option>`);
+        }
+        custDataList.innerHTML = optsHtml.join('');
+      }
       container.innerHTML = rows
-        .map((val, idx) => `
+        .map((val, idx) => {
+          const rowParts = splitFamMemberDisplay(val);
+          const matchedOrder = rowParts.email && !rowParts.isManagerLink && typeof findOrderForMemberEmail === 'function'
+            ? findOrderForMemberEmail(rowParts.email, curFamUsername, curAccService)
+            : null;
+          return `
           <div class="fam-edit-row" data-fam-row-idx="${idx}">
             <span class="acc-fam-idx mono">${idx + 1}</span>
-            <input type="text" class="fam-row-input" value="${esc(val)}" placeholder="Tên thành viên (email@gmail.com)..." autocomplete="off" />
+            <input type="text" class="fam-row-input" list="accOrderCustomerEmailsList" value="${esc(val)}" placeholder="Tên thành viên (email@gmail.com)..." autocomplete="off" />
+            ${matchedOrder ? `<button type="button" class="fam-order-jump-btn fam-row-open-order" data-order-row="${matchedOrder.rowNumber}" title="Chuyển sang Sổ đơn &amp; mở chi tiết đơn #${esc(matchedOrder.stt || matchedOrder.rowNumber)}">Mở đơn ↗</button>` : ''}
             <button type="button" class="acc-mini-btn fam-row-copy">Copy</button>
             <button type="button" class="acc-mini-btn fam-row-del" style="color:var(--negative);" title="Xóa hàng này">×</button>
-          </div>`)
+          </div>`;
+        })
         .join('');
 
       const inputs = [...container.querySelectorAll('.fam-row-input')];
@@ -19559,6 +19749,16 @@
           nextRows.splice(idx, 1, ...items);
           renderAccFamilyRowsEditor(nextRows, { focusIndex: idx + items.length - 1 });
           syncAccFamilyTextareaFromRows();
+        });
+      });
+
+      container.querySelectorAll('.fam-row-open-order').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const rowNum = Number(btn.dataset.orderRow || 0);
+          if (!rowNum) return;
+          closeAccountModal();
+          switchWorkspaceView('orders', { scroll: false });
+          openDetailDrawer(rowNum);
         });
       });
 
@@ -20210,6 +20410,8 @@
         note,
         updatedAt,
       });
+      const prevAccountSnapshot = id ? accountsState.find((a) => a.id === id) : null;
+      const prevAccountCopy = prevAccountSnapshot ? { ...prevAccountSnapshot } : null;
       if (id) {
         const idx = accountsState.findIndex((a) => a.id === id);
         if (idx !== -1) accountsState[idx] = record;
@@ -20217,12 +20419,546 @@
       } else {
         accountsState.unshift(record);
       }
+      const orderSyncRes = typeof applyAccountFamilySyncToOrders === 'function'
+        ? applyAccountFamilySyncToOrders(prevAccountCopy, record)
+        : { changedCount: 0, movedFromAccounts: [] };
       saveAccountsLocal();
       persistLocalVaultIfBackend();
       renderAccountsTable();
+      if (orderSyncRes.changedCount > 0) renderAll();
       closeAccountModal();
-      showToast(id ? `Đã cập nhật tài khoản "${username}"!` : `Đã lưu tài khoản "${username}" vào kho!`);
+      const orderSyncMsg = orderSyncRes.changedCount > 0
+        ? ` & đã cập nhật Mail Fam cho ${orderSyncRes.changedCount} đơn trong Sổ đơn!`
+        : '!';
+      showToast(id ? `Đã cập nhật tài khoản "${username}"${orderSyncMsg}` : `Đã lưu tài khoản "${username}" vào kho${orderSyncMsg}`);
       syncAccountsToSheet({ silent: true });
+    });
+
+    // =========================================================================
+    // LIÊN KẾT 2 CHIỀU: SỔ ĐƠN HÀNG (MAIL KHÁCH / MAIL FAM) <-> KHO TÀI KHOẢN
+    // =========================================================================
+    const famEmailComboLookupMap = new Map();
+    const REMOVED_FAM_LINKS_KEY = 'qlbh_removed_fam_links';
+
+    function getRemovedFamLinksSet() {
+      try {
+        const raw = localStorage.getItem(REMOVED_FAM_LINKS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(parsed) ? parsed.map((x) => String(x || '').toLowerCase()).filter(Boolean) : []);
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function updateRemovedFamLinks({ add = [], remove = [] } = {}) {
+      const set = getRemovedFamLinksSet();
+      let dirty = false;
+      for (const k of add) {
+        const low = String(k || '').toLowerCase();
+        if (low && !set.has(low)) { set.add(low); dirty = true; }
+      }
+      for (const k of remove) {
+        const low = String(k || '').toLowerCase();
+        if (low && set.delete(low)) dirty = true;
+      }
+      if (dirty) {
+        try { localStorage.setItem(REMOVED_FAM_LINKS_KEY, JSON.stringify([...set])); } catch (e) {}
+      }
+    }
+
+    function extractEmailFromMemberLine(line) {
+      const m = String(line || '').match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+      return m ? m[0].trim().toLowerCase() : '';
+    }
+
+    function isFamilyMetaLine(line) {
+      return /^(Chủ\s*nhóm|Thành\s*viên\s*cùng\s*nhóm)\s*:/i.test(String(line || '').trim());
+    }
+
+    function findFamilyAccountsForCustomerEmail(accounts, customerEmail, product = '') {
+      const emailLow = String(customerEmail || '').trim().toLowerCase();
+      if (!emailLow || !emailLow.includes('@')) return [];
+      const list = Array.isArray(accounts) ? accounts : [];
+      const matched = [];
+      const seenIds = new Set();
+
+      const pushMatch = (acc) => {
+        if (!acc || !acc.username) return;
+        const key = acc.id || String(acc.username).trim().toLowerCase();
+        if (seenIds.has(key)) return;
+        seenIds.add(key);
+        matched.push(acc);
+      };
+
+      for (const acc of list) {
+        if (!acc || !acc.username) continue;
+        const ownerLow = String(acc.username || '').trim().toLowerCase();
+        const lines = parseFamilyMembersList(acc.familyMembers);
+        if (ownerLow !== emailLow) {
+          if (lines.some((line) => !isFamilyMetaLine(line) && extractEmailFromMemberLine(line) === emailLow)) {
+            pushMatch(acc);
+          }
+        } else {
+          const managerLine = lines.find((line) => /^Chủ\s*nhóm\s*:/i.test(line));
+          const mgrEmail = managerLine ? extractEmailFromMemberLine(managerLine) : '';
+          if (mgrEmail && mgrEmail !== emailLow) {
+            const ownerAcc = list.find((a) => String(a?.username || '').trim().toLowerCase() === mgrEmail);
+            if (ownerAcc) pushMatch(ownerAcc);
+          }
+        }
+      }
+
+      return matched.sort((a, b) => {
+        const aProd = product ? (accountServiceMatchesProduct(a.service, product) ? 1 : 0) : 0;
+        const bProd = product ? (accountServiceMatchesProduct(b.service, product) ? 1 : 0) : 0;
+        if (aProd !== bProd) return bProd - aProd;
+        const aFam = /\(Family\)|Family/i.test(a.tier || '') ? 1 : 0;
+        const bFam = /\(Family\)|Family/i.test(b.tier || '') ? 1 : 0;
+        if (aFam !== bFam) return bFam - aFam;
+        return parseFamilyMembersList(b.familyMembers).length - parseFamilyMembersList(a.familyMembers).length;
+      });
+    }
+
+    function getFamEmailComboSuggestions() {
+      famEmailComboLookupMap.clear();
+      const sorted = [...(accountsState || [])]
+        .filter((a) => a && String(a.username || '').trim().includes('@'))
+        .sort((a, b) => {
+          const aMem = parseFamilyMembersList(a.familyMembers).filter((l) => !isFamilyMetaLine(l)).length;
+          const bMem = parseFamilyMembersList(b.familyMembers).filter((l) => !isFamilyMetaLine(l)).length;
+          const aIsFam = (aMem > 0 || /family/i.test(a.tier || '')) ? 1 : 0;
+          const bIsFam = (bMem > 0 || /family/i.test(b.tier || '')) ? 1 : 0;
+          if (aIsFam !== bIsFam) return bIsFam - aIsFam;
+          if (aMem !== bMem) return bMem - aMem;
+          return String(a.username || '').localeCompare(String(b.username || ''), 'vi');
+        });
+      const out = [];
+      const seenEmails = new Set();
+      for (const acc of sorted) {
+        const em = String(acc.username || '').trim();
+        const emLow = em.toLowerCase();
+        if (!em || seenEmails.has(emLow)) continue;
+        seenEmails.add(emLow);
+        const memCount = parseFamilyMembersList(acc.familyMembers).filter((l) => !isFamilyMetaLine(l)).length;
+        const metaParts = [acc.tier || acc.service || '', memCount ? `${memCount} TV` : ''].filter(Boolean);
+        const label = metaParts.length ? `${em} · ${metaParts.join(' · ')}` : em;
+        famEmailComboLookupMap.set(label, em);
+        out.push(label);
+      }
+      return out;
+    }
+
+    function findOrderForMemberEmail(memberEmail, famEmail = '', service = '') {
+      const emLow = String(memberEmail || '').trim().toLowerCase();
+      if (!emLow) return null;
+      const famLow = String(famEmail || '').trim().toLowerCase();
+      const orders = appState?.orders || [];
+      const candidates = orders.filter((o) => o && String(o.customerEmail || '').trim().toLowerCase() === emLow);
+      if (!candidates.length) return null;
+      return candidates.sort((a, b) => {
+        const aActive = a.renewedByRow ? 0 : 1;
+        const bActive = b.renewedByRow ? 0 : 1;
+        if (aActive !== bActive) return bActive - aActive;
+        const aFam = famLow && String(a.famEmail || '').trim().toLowerCase() === famLow ? 1 : 0;
+        const bFam = famLow && String(b.famEmail || '').trim().toLowerCase() === famLow ? 1 : 0;
+        if (aFam !== bFam) return bFam - aFam;
+        const aSrv = service && accountServiceMatchesProduct(service, a.product || '') ? 1 : 0;
+        const bSrv = service && accountServiceMatchesProduct(service, b.product || '') ? 1 : 0;
+        if (aSrv !== bSrv) return bSrv - aSrv;
+        return (Number(b.rowNumber) || 0) - (Number(a.rowNumber) || 0);
+      })[0];
+    }
+
+    function jumpToOrderByMemberEmail(memberEmail, famEmail = '', { openDrawer = false } = {}) {
+      const targetOrder = findOrderForMemberEmail(memberEmail, famEmail);
+      if (!targetOrder) {
+        showToast(`Không tìm thấy đơn hàng nào khớp email "${memberEmail}".`, true);
+        return;
+      }
+      closeAccountModal();
+      switchWorkspaceView('orders', { scroll: false });
+      resetBlockingOrderFiltersForJump();
+      const searchEl = document.getElementById('searchInput');
+      if (searchEl) searchEl.value = memberEmail;
+      activeOrderJumpRow = targetOrder.rowNumber;
+      renderTable();
+      if (openDrawer) {
+        openDetailDrawer(targetOrder.rowNumber);
+      } else {
+        setTimeout(() => {
+          if (typeof scrollToActiveJumpCell === 'function') scrollToActiveJumpCell();
+        }, 60);
+      }
+    }
+
+    function openFamilyAccountFromOrder(famEmail, product = '') {
+      const targetEmail = String(famEmail || '').trim();
+      const targetLow = targetEmail.toLowerCase();
+      if (!targetLow) return;
+      closeComposerWindow();
+      closeDetailDrawer();
+      const acc = (accountsState || []).find(
+        (a) => String(a.username || '').trim().toLowerCase() === targetLow &&
+          accountServiceMatchesProduct(a.service, product || 'Gemini')
+      ) || (accountsState || []).find((a) => String(a.username || '').trim().toLowerCase() === targetLow);
+
+      switchWorkspaceView('accounts', { scroll: false });
+      if (acc) {
+        const searchEl = document.getElementById('searchInput');
+        if (searchEl) searchEl.value = targetEmail;
+        activeAccJumpId = acc.id;
+        renderAccountsTable();
+        openAccountModal(acc.id);
+      } else {
+        openAccountModal(null);
+        const userEl = document.getElementById('accUsernameInput');
+        const srvEl = document.getElementById('accServiceInput');
+        if (userEl) userEl.value = targetEmail;
+        if (srvEl && product) srvEl.value = mergeUnifiedService(product, '');
+        updateAccFamOrdersHint();
+        showToast(`Chưa có "${targetEmail}" trong Kho TK — đã điền sẵn để bạn lưu mới!`);
+      }
+    }
+
+    function refreshOrderFamLinkPreview(prefix, { allowAutoFill = false } = {}) {
+      const custEl = document.getElementById(prefix === 'c' ? 'cCustomerEmail' : 'eCustomerEmail');
+      const famEl = document.getElementById(prefix === 'c' ? 'cFamEmail' : 'eFamEmail');
+      const prodEl = document.getElementById(prefix === 'c' ? 'cProduct' : 'eProduct');
+      const nameEl = document.getElementById(prefix === 'c' ? 'cCustomerName' : 'eCustomerName');
+      const wrap = document.getElementById(prefix === 'c' ? 'cFamLinkPreviewWrap' : 'eFamLinkPreviewWrap');
+      const openBtn = document.getElementById(prefix === 'c' ? 'btnCOpenFamAcc' : 'btnEOpenFamAcc');
+      if (!custEl || !famEl || !wrap) return;
+
+      const custEmail = custEl.value.trim();
+      const custLow = custEmail.toLowerCase();
+      const prod = prodEl?.value.trim() || '';
+      const custName = nameEl?.value.trim() || '';
+
+      const vaultMatches = custLow.includes('@')
+        ? findFamilyAccountsForCustomerEmail(accountsState, custEmail, prod)
+        : [];
+      let autoSourceLabel = '';
+      if (allowAutoFill && custLow.includes('@') && (!famEl.value.trim() || famEl.dataset.autoFilled === '1')) {
+        if (vaultMatches.length > 0) {
+          famEl.value = vaultMatches[0].username;
+          famEl.dataset.autoFilled = '1';
+          autoSourceLabel = 'Tự động trỏ từ Kho tài khoản';
+        } else {
+          const prevOrderMatch = (appState?.orders || []).find(
+            (o) => o && !o.renewedByRow && String(o.customerEmail || '').trim().toLowerCase() === custLow && String(o.famEmail || '').trim()
+          );
+          if (prevOrderMatch) {
+            famEl.value = String(prevOrderMatch.famEmail).trim();
+            famEl.dataset.autoFilled = '1';
+            autoSourceLabel = 'Tự động trỏ từ đơn cũ cùng Mail khách';
+          }
+        }
+      }
+
+      const famVal = famEl.value.trim();
+      const famLow = famVal.toLowerCase();
+      if (openBtn) {
+        openBtn.style.display = famVal ? 'inline-flex' : 'none';
+      }
+
+      if (!famVal && !vaultMatches.length) {
+        wrap.style.display = 'none';
+        wrap.innerHTML = '';
+        return;
+      }
+
+      const targetAcc = famLow
+        ? ((accountsState || []).find(
+            (a) => String(a.username || '').trim().toLowerCase() === famLow &&
+              accountServiceMatchesProduct(a.service, prod || 'Gemini')
+          ) || (accountsState || []).find((a) => String(a.username || '').trim().toLowerCase() === famLow) || null)
+        : null;
+
+      const members = targetAcc ? parseFamilyMembersList(targetAcc.familyMembers).filter((l) => !isFamilyMetaLine(l)) : [];
+      const alreadyInGroup = Boolean(custLow && members.some((m) => extractEmailFromMemberLine(m) === custLow));
+      const altMatches = vaultMatches.filter((a) => String(a.username || '').trim().toLowerCase() !== famLow);
+
+      const statusBadge = targetAcc
+        ? (alreadyInGroup
+            ? `<span class="pill pos" style="height:20px;font-size:11px;padding:0 7px;">Đã có trong nhóm (${members.length} TV)</span>`
+            : `<span class="pill warn" style="height:20px;font-size:11px;padding:0 7px;">Tự ghi nhớ vào nhóm khi lưu (${members.length} → ${members.length + (custEmail || custName ? 1 : 0)} TV)</span>`)
+        : `<span class="pill" style="height:20px;font-size:11px;padding:0 7px;">Chưa có trong Kho TK · Sẽ tự tạo nhóm khi lưu</span>`;
+
+      const membersHtml = members.length
+        ? `<div class="fam-link-preview-members">${members.slice(0, 8).map((m) => {
+            const isHit = Boolean(custLow && extractEmailFromMemberLine(m) === custLow);
+            return `<span class="fam-link-mem-pill${isHit ? ' is-match' : ''}" title="${esc(m)}">${esc(m)}</span>`;
+          }).join('')}${members.length > 8 ? `<span class="fam-link-mem-pill">+${members.length - 8} khác</span>` : ''}</div>`
+        : '';
+
+      const altHtml = altMatches.length
+        ? `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);">
+            <span>Nhóm khác cùng mail khách:</span>
+            ${altMatches.map((a) => `<button type="button" class="acc-mini-btn" data-pick-fam-prefix="${prefix}" data-pick-fam-email="${esc(a.username)}">${esc(a.username)}</button>`).join('')}
+          </div>`
+        : '';
+
+      wrap.style.display = 'grid';
+      wrap.innerHTML = `
+        <div class="fam-link-preview-box">
+          <div class="fam-link-preview-head">
+            <span class="fam-link-preview-title">
+              <span>Nhóm Kho TK: <span class="mono">${esc(famVal || '(Chưa chọn)')}</span></span>
+              ${targetAcc?.tier ? `<span class="acc-tier-badge">${esc(targetAcc.tier)}</span>` : ''}
+            </span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              ${statusBadge}
+              ${famVal ? `<button type="button" class="acc-mini-btn fam-open-vault-btn" data-open-fam-prefix="${prefix}" data-open-fam-email="${esc(famVal)}">Mở Kho TK ↗</button>` : ''}
+            </div>
+          </div>
+          ${autoSourceLabel ? `<div style="font-size:11px;color:var(--sem-material-text,var(--positive));font-weight:600;">✓ ${esc(autoSourceLabel)}</div>` : ''}
+          ${targetAcc && (targetAcc.profile || targetAcc.expiresAt) ? `<div style="font-size:11.5px;color:var(--muted);">${[targetAcc.profile ? `Hồ sơ: ${esc(targetAcc.profile)}` : '', targetAcc.expiresAt ? `Hạn: ${formatDateShortVN(targetAcc.expiresAt)}` : ''].filter(Boolean).join(' · ')}</div>` : ''}
+          ${membersHtml}
+          ${altHtml}
+        </div>`;
+
+      wrap.querySelectorAll('[data-open-fam-email]').forEach((btn) => {
+        btn.addEventListener('click', () => openFamilyAccountFromOrder(btn.dataset.openFamEmail, prod));
+      });
+      wrap.querySelectorAll('[data-pick-fam-email]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          famEl.value = btn.dataset.pickFamEmail;
+          famEl.dataset.autoFilled = '';
+          refreshOrderFamLinkPreview(prefix, { allowAutoFill: false });
+        });
+      });
+    }
+
+    function applyOrderFamilySyncToAccounts(prevOrder, nextOrder) {
+      const todayISO = appState?.today || getTodayISO();
+      let changed = false;
+      let removedFromFam = '';
+      let addedToFam = '';
+
+      const prevFamLow = String(prevOrder?.famEmail || '').trim().toLowerCase();
+      const prevCustLow = String(prevOrder?.customerEmail || '').trim().toLowerCase();
+      const nextFamRaw = String(nextOrder?.famEmail || '').trim();
+      const nextFamLow = nextFamRaw.toLowerCase();
+      const nextCustRaw = String(nextOrder?.customerEmail || '').trim();
+      const nextCustLow = nextCustRaw.toLowerCase();
+      const nextRowNum = Number(nextOrder?.rowNumber || prevOrder?.rowNumber || 0);
+
+      if (prevFamLow && prevCustLow && (prevFamLow !== nextFamLow || prevCustLow !== nextCustLow)) {
+        const stillLinked = (appState?.orders || []).some((o) => {
+          if (!o || o.renewedByRow) return false;
+          if (nextRowNum && Number(o.rowNumber) === nextRowNum) return false;
+          return (
+            String(o.famEmail || '').trim().toLowerCase() === prevFamLow &&
+            String(o.customerEmail || '').trim().toLowerCase() === prevCustLow
+          );
+        });
+        if (!stillLinked) {
+          const oldAcc = (accountsState || []).find((a) => String(a.username || '').trim().toLowerCase() === prevFamLow);
+          if (oldAcc) {
+            const before = parseFamilyMembersList(oldAcc.familyMembers);
+            const after = before.filter((line) => isFamilyMetaLine(line) || extractEmailFromMemberLine(line) !== prevCustLow);
+            if (after.length !== before.length) {
+              oldAcc.familyMembers = after.join('\n');
+              oldAcc.updatedAt = todayISO;
+              changed = true;
+              removedFromFam = oldAcc.username;
+              updateRemovedFamLinks({ add: [`${prevFamLow}|${prevCustLow}`] });
+            }
+          }
+        }
+      }
+
+      const custName = String(nextOrder?.customerName || '').trim();
+      if (nextFamLow && (nextCustLow || custName) && nextCustLow !== nextFamLow) {
+        const memberLine = nextCustRaw
+          ? (custName && custName.toLowerCase() !== nextCustLow ? `${custName} (${nextCustRaw})` : nextCustRaw)
+          : custName;
+
+        let targetAcc =
+          (accountsState || []).find(
+            (a) => String(a.username || '').trim().toLowerCase() === nextFamLow &&
+              accountServiceMatchesProduct(a.service, nextOrder?.product || 'Gemini')
+          ) || (accountsState || []).find((a) => String(a.username || '').trim().toLowerCase() === nextFamLow);
+
+        if (targetAcc) {
+          const existing = parseFamilyMembersList(targetAcc.familyMembers);
+          const filtered = nextCustLow
+            ? existing.filter((line) => isFamilyMetaLine(line) || extractEmailFromMemberLine(line) !== nextCustLow)
+            : existing.filter((line) => line.toLowerCase() !== memberLine.toLowerCase());
+          const merged = dedupeFamilyMemberLines([...filtered, memberLine]);
+          const nextFamText = merged.join('\n');
+          let nextTier = String(targetAcc.tier || '').trim();
+          if (nextTier === 'Google AI Pro') nextTier = 'Google AI Pro (Family)';
+          else if (nextTier === 'Google AI Ultra') nextTier = 'Google AI Ultra (Family)';
+          else if (!nextTier && nextOrder?.product && typeof inferOrderPackageTier === 'function') {
+            nextTier = inferOrderPackageTier(nextOrder, { ultraEmails: typeof VERIFIED_ULTRA_EMAILS !== 'undefined' ? VERIFIED_ULTRA_EMAILS : new Set() });
+          }
+          if (nextFamText !== String(targetAcc.familyMembers || '').trim() || nextTier !== String(targetAcc.tier || '').trim()) {
+            targetAcc.familyMembers = nextFamText;
+            targetAcc.tier = nextTier;
+            targetAcc.updatedAt = todayISO;
+            changed = true;
+          }
+          addedToFam = targetAcc.username;
+          if (nextCustLow) updateRemovedFamLinks({ remove: [`${nextFamLow}|${nextCustLow}`] });
+        } else {
+          const svc = mergeUnifiedService(nextOrder?.product || 'Google / Gmail', '');
+          const inferredTier = nextOrder?.product && typeof inferOrderPackageTier === 'function'
+            ? inferOrderPackageTier(nextOrder, { ultraEmails: typeof VERIFIED_ULTRA_EMAILS !== 'undefined' ? VERIFIED_ULTRA_EMAILS : new Set() })
+            : '';
+          const newAcc = normalizeAccountRecord({
+            id: `acc_${svc.toLowerCase().replace(/[^a-z0-9]/g, '')}_${nextFamLow.replace(/[^a-z0-9]/g, '_')}`,
+            service: svc,
+            tier: inferredTier,
+            username: nextFamRaw,
+            activatedAt: String(nextOrder?.buyDateISO || nextOrder?.buyDate || '').trim(),
+            duration: String(nextOrder?.months || '').trim(),
+            expiresAt: String(nextOrder?.endDateISO || nextOrder?.endDate || '').trim(),
+            familyMembers: memberLine,
+            note: 'Tạo tự động từ Mail Fam đơn hàng',
+            updatedAt: todayISO,
+          });
+          accountsState.unshift(newAcc);
+          changed = true;
+          addedToFam = newAcc.username;
+        }
+      }
+
+      if (changed) {
+        saveAccountsLocal();
+        persistLocalVaultIfBackend();
+        if (currentWorkspaceView === 'accounts') renderAccountsTable();
+        syncAccountsToSheet({ silent: true });
+      }
+      return { changed, addedToFam, removedFromFam };
+    }
+
+    function applyAccountFamilySyncToOrders(prevAccount, nextAccount) {
+      const famRaw = String(nextAccount?.username || '').trim();
+      const famLow = famRaw.toLowerCase();
+      const prevFamLow = String(prevAccount?.username || '').trim().toLowerCase();
+      if (!famLow || !Array.isArray(appState?.orders)) return { changedCount: 0, movedFromAccounts: [] };
+
+      const collectEmails = (rawMembers, ownerLow) => {
+        const set = new Set();
+        for (const line of parseFamilyMembersList(rawMembers)) {
+          if (isFamilyMetaLine(line)) continue;
+          const em = extractEmailFromMemberLine(line);
+          if (em && em !== ownerLow) set.add(em);
+        }
+        return set;
+      };
+
+      const prevEmails = collectEmails(prevAccount?.familyMembers, prevFamLow || famLow);
+      const nextEmails = collectEmails(nextAccount?.familyMembers, famLow);
+      const nextSvc = nextAccount?.service || 'Google / Gmail';
+      const modifiedOrders = [];
+      const movedFromAccounts = [];
+
+      for (const em of nextEmails) {
+        const isNewlyAdded = !prevEmails.has(em);
+        updateRemovedFamLinks({ remove: [`${famLow}|${em}`] });
+        const activeForEmail = appState.orders.filter(
+          (o) => o && !o.renewedByRow && String(o.customerEmail || '').trim().toLowerCase() === em
+        );
+        const serviceMatched = activeForEmail.filter(
+          (o) => !o.product || accountServiceMatchesProduct(nextSvc, o.product)
+        );
+        const targetOrders = serviceMatched.length > 0 ? serviceMatched : activeForEmail;
+        for (const o of targetOrders) {
+          if (String(o.famEmail || '').trim().toLowerCase() !== famLow) {
+            o.famEmail = famRaw;
+            if (!modifiedOrders.includes(o)) modifiedOrders.push(o);
+          }
+        }
+        if (isNewlyAdded) {
+          for (const acc of accountsState || []) {
+            if (!acc || acc.id === nextAccount.id) continue;
+            const otherLow = String(acc.username || '').trim().toLowerCase();
+            if (!otherLow || otherLow === famLow) continue;
+            if (!accountServiceMatchesProduct(acc.service, nextSvc)) continue;
+            const before = parseFamilyMembersList(acc.familyMembers);
+            const after = before.filter((line) => isFamilyMetaLine(line) || extractEmailFromMemberLine(line) !== em);
+            if (after.length !== before.length) {
+              acc.familyMembers = after.join('\n');
+              acc.updatedAt = appState?.today || getTodayISO();
+              movedFromAccounts.push(acc.username);
+              updateRemovedFamLinks({ add: [`${otherLow}|${em}`] });
+            }
+          }
+        }
+      }
+
+      const matchOldOwner = prevFamLow || famLow;
+      for (const em of prevEmails) {
+        if (nextEmails.has(em)) continue;
+        updateRemovedFamLinks({ add: [`${matchOldOwner}|${em}`] });
+        for (const o of appState.orders) {
+          if (!o || o.renewedByRow) continue;
+          if (String(o.customerEmail || '').trim().toLowerCase() !== em) continue;
+          if (String(o.famEmail || '').trim().toLowerCase() === matchOldOwner) {
+            o.famEmail = '';
+            if (!modifiedOrders.includes(o)) modifiedOrders.push(o);
+          }
+        }
+      }
+
+      if (modifiedOrders.length > 0) {
+        saveLocalOrders(appState);
+        for (const ord of modifiedOrders) {
+          const payload = {
+            customerName: ord.customerName,
+            product: ord.product,
+            channel: ord.channel || 'Zalo',
+            phone: ord.phone || '',
+            fbLink: ord.fbLink || '',
+            source: ord.source || '',
+            salePrice: String(ord.salePrice || '').replace(/\./g, ''),
+            costPrice: String(ord.costPrice || '').replace(/\./g, ''),
+            buyDate: ord.buyDateISO || parseDateToISO(ord.buyDate),
+            months: ord.months || '',
+            customEndDate: ord.endDateISO || parseDateToISO(ord.endDate) || '',
+            customerEmail: ord.customerEmail || '',
+            famEmail: ord.famEmail || '',
+            note: ord.note || '',
+            syncCalendar: false,
+          };
+          syncOrderToGas('update', ord, ord.rowNumber);
+          callBackendApi(`/api/orders/${ord.rowNumber}`, 'PUT', payload).catch(() => {});
+        }
+      }
+
+      return { changedCount: modifiedOrders.length, movedFromAccounts: [...new Set(movedFromAccounts)] };
+    }
+
+    // Bind 2-way Order <-> Account Family comboboxes and live auto-pointing
+    bindCustomCombobox('cFamEmailComboWrap', 'cFamEmail', 'cFamEmailComboMenu', getFamEmailComboSuggestions);
+    bindCustomCombobox('eFamEmailComboWrap', 'eFamEmail', 'eFamEmailComboMenu', getFamEmailComboSuggestions);
+
+    ['c', 'e'].forEach((prefix) => {
+      const custEl = document.getElementById(prefix === 'c' ? 'cCustomerEmail' : 'eCustomerEmail');
+      const famEl = document.getElementById(prefix === 'c' ? 'cFamEmail' : 'eFamEmail');
+      const prodEl = document.getElementById(prefix === 'c' ? 'cProduct' : 'eProduct');
+      const nameEl = document.getElementById(prefix === 'c' ? 'cCustomerName' : 'eCustomerName');
+      const openBtn = document.getElementById(prefix === 'c' ? 'btnCOpenFamAcc' : 'btnEOpenFamAcc');
+
+      custEl?.addEventListener('input', () => refreshOrderFamLinkPreview(prefix, { allowAutoFill: true }));
+      custEl?.addEventListener('change', () => refreshOrderFamLinkPreview(prefix, { allowAutoFill: true }));
+      prodEl?.addEventListener('input', () => refreshOrderFamLinkPreview(prefix, { allowAutoFill: true }));
+      nameEl?.addEventListener('input', () => refreshOrderFamLinkPreview(prefix, { allowAutoFill: false }));
+      famEl?.addEventListener('input', () => {
+        const mapped = famEmailComboLookupMap.get(famEl.value);
+        if (mapped) {
+          famEl.value = mapped;
+          document.getElementById(prefix === 'c' ? 'cFamEmailComboWrap' : 'eFamEmailComboWrap')?.classList.remove('open');
+        }
+        famEl.dataset.autoFilled = '';
+        refreshOrderFamLinkPreview(prefix, { allowAutoFill: false });
+      });
+      openBtn?.addEventListener('click', () => {
+        const famVal = famEl?.value.trim() || '';
+        if (famVal) openFamilyAccountFromOrder(famVal, prodEl?.value.trim() || '');
+      });
     });
 
     // =========================================================================

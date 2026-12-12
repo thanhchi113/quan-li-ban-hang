@@ -25,6 +25,11 @@ const {
   normalizeMaterialRecord,
   summarizeMaterialCost,
   buildMaterialsSheetOps,
+  extractEmailFromMemberLine,
+  accountServiceMatchesProduct,
+  findFamilyAccountsForCustomerEmail,
+  reconcileOrderToAccounts,
+  reconcileAccountFamilyToOrders,
   hashPassword,
   verifyPassword,
   createSessionToken,
@@ -1292,6 +1297,118 @@ assert.ok(
 assert.ok(
   htmlText.includes('function updateFindingLineForView('),
   'Shared updateFindingLineForView helper must keep #findingLine fresh on every view switch'
+);
+
+// 21. Two-way Order <-> Account Family linking & auto-pointing
+assert.equal(extractEmailFromMemberLine('Minh Lý (kendangyeu2704@gmail.com)'), 'kendangyeu2704@gmail.com');
+assert.equal(extractEmailFromMemberLine('Chủ nhóm: badaoqn263@gmail.com'), 'badaoqn263@gmail.com');
+assert.equal(accountServiceMatchesProduct('Google / Gmail', 'gemini'), true);
+assert.equal(accountServiceMatchesProduct('Office', 'gemini'), false);
+
+const famAccountsSeed = [
+  {
+    id: 'acc_fam1',
+    service: 'Google / Gmail',
+    tier: 'Google AI Pro (Family)',
+    username: 'fam1@gmail.com',
+    familyMembers: 'Minh Lý (minhly@gmail.com)\nLan Anh (lananh@gmail.com)',
+  },
+  {
+    id: 'acc_fam2',
+    service: 'Google / Gmail',
+    tier: 'Google AI Pro',
+    username: 'fam2@gmail.com',
+    familyMembers: '',
+  },
+  {
+    id: 'acc_member',
+    service: 'Google / Gmail',
+    tier: 'Tài khoản Gmail',
+    username: 'memberlink@gmail.com',
+    familyMembers: 'Chủ nhóm: fam1@gmail.com',
+  },
+];
+const foundByMember = findFamilyAccountsForCustomerEmail(famAccountsSeed, 'MINHLY@GMAIL.COM', 'gemini');
+assert.equal(foundByMember.length, 1);
+assert.equal(foundByMember[0].username, 'fam1@gmail.com');
+const foundViaManagerLine = findFamilyAccountsForCustomerEmail(famAccountsSeed, 'memberlink@gmail.com', 'gemini');
+assert.equal(foundViaManagerLine.length, 1);
+assert.equal(foundViaManagerLine[0].username, 'fam1@gmail.com');
+
+// Order -> Account: create adds member & upgrades tier to (Family)
+const recCreate = reconcileOrderToAccounts(famAccountsSeed, {
+  prevOrder: null,
+  nextOrder: {
+    rowNumber: 200,
+    customerName: 'Hùng Mới',
+    product: 'gemini',
+    customerEmail: 'hungmoi@gmail.com',
+    famEmail: 'fam2@gmail.com',
+  },
+  allOrders: [],
+  todayISO: '2026-12-13',
+});
+assert.equal(recCreate.changed, true);
+assert.equal(recCreate.addedToFam, 'fam2@gmail.com');
+const fam2After = recCreate.accounts.find((a) => a.username === 'fam2@gmail.com');
+assert.equal(fam2After.tier, 'Google AI Pro (Family)');
+assert.ok(fam2After.familyMembers.includes('Hùng Mới (hungmoi@gmail.com)'));
+
+// Order -> Account: moving order from fam1 -> fam2 removes from fam1 & adds to fam2
+const recMove = reconcileOrderToAccounts(recCreate.accounts, {
+  prevOrder: { rowNumber: 201, customerName: 'Minh Lý', product: 'gemini', customerEmail: 'minhly@gmail.com', famEmail: 'fam1@gmail.com' },
+  nextOrder: { rowNumber: 201, customerName: 'Minh Lý', product: 'gemini', customerEmail: 'minhly@gmail.com', famEmail: 'fam2@gmail.com' },
+  allOrders: [{ rowNumber: 201, customerName: 'Minh Lý', product: 'gemini', customerEmail: 'minhly@gmail.com', famEmail: 'fam2@gmail.com' }],
+  todayISO: '2026-12-13',
+});
+assert.equal(recMove.changed, true);
+assert.equal(recMove.removedFromFam, 'fam1@gmail.com');
+assert.equal(recMove.addedToFam, 'fam2@gmail.com');
+assert.ok(!recMove.accounts.find((a) => a.username === 'fam1@gmail.com').familyMembers.includes('minhly@gmail.com'));
+assert.ok(recMove.accounts.find((a) => a.username === 'fam2@gmail.com').familyMembers.includes('Minh Lý (minhly@gmail.com)'));
+
+// Account -> Order: moving lananh@gmail.com from fam1 into fam2 updates order famEmail & cleans fam1; removing hungmoi clears order famEmail
+const sampleOrdersForSync = [
+  { rowNumber: 10, customerName: 'Lan Anh', product: 'gemini', customerEmail: 'lananh@gmail.com', famEmail: 'fam1@gmail.com' },
+  { rowNumber: 11, customerName: 'Hùng Mới', product: 'gemini', customerEmail: 'hungmoi@gmail.com', famEmail: 'fam2@gmail.com' },
+];
+const prevFam2 = recMove.accounts.find((a) => a.username === 'fam2@gmail.com');
+const nextFam2 = { ...prevFam2, familyMembers: 'Minh Lý (minhly@gmail.com)\nLan Anh (lananh@gmail.com)' };
+const recBack = reconcileAccountFamilyToOrders(sampleOrdersForSync, recMove.accounts, {
+  prevAccount: prevFam2,
+  nextAccount: nextFam2,
+});
+assert.deepEqual(recBack.updatedOrderRows, [10]);
+assert.deepEqual(recBack.clearedOrderRows, [11]);
+assert.deepEqual(recBack.movedFromAccounts, ['fam1@gmail.com']);
+assert.equal(recBack.orders.find((o) => o.rowNumber === 10).famEmail, 'fam2@gmail.com');
+assert.equal(recBack.orders.find((o) => o.rowNumber === 11).famEmail, '');
+assert.ok(!recBack.accounts.find((a) => a.username === 'fam1@gmail.com').familyMembers.includes('lananh@gmail.com'));
+
+// Cross-service fallback: Gmail owner hosting a Canva/Netflix group still syncs matching customer order
+const crossOrders = [
+  { rowNumber: 12, customerName: 'Khách Canva', product: 'canva', customerEmail: 'canvauser@gmail.com', famEmail: '' },
+];
+const crossAccs = [
+  { id: 'acc_gmail_host', service: 'Google / Gmail', username: 'hostcanva@gmail.com', familyMembers: '' },
+];
+const crossRes = reconcileAccountFamilyToOrders(crossOrders, crossAccs, {
+  prevAccount: crossAccs[0],
+  nextAccount: { ...crossAccs[0], familyMembers: 'Khách Canva (canvauser@gmail.com)' },
+});
+assert.deepEqual(crossRes.updatedOrderRows, [12]);
+assert.equal(crossRes.orders[0].famEmail, 'hostcanva@gmail.com');
+
+// DOM hooks for 2-way linking exist in index.html
+for (const id of ['cFamEmailComboWrap', 'eFamEmailComboWrap', 'cFamLinkPreviewWrap', 'eFamLinkPreviewWrap', 'btnCOpenFamAcc', 'btnEOpenFamAcc', 'accOrderCustomerEmailsList']) {
+  assert.ok(htmlText.includes(`id="${id}"`), `Missing 2-way family link DOM ID #${id}`);
+}
+assert.ok(htmlText.includes("const REMOVED_FAM_LINKS_KEY = 'qlbh_removed_fam_links'"), 'Removed family links tombstones must exist to prevent seed resurrection');
+assert.ok(
+  htmlText.includes('color: var(--sem-account-text, var(--text));') &&
+    htmlText.includes('color: var(--sem-sales-text, var(--accent));') &&
+    htmlText.includes('color: var(--sem-material-text, var(--pill-positive-ink));'),
+  '2-way link pills/buttons must use high-contrast --sem-*-text tokens (not white --sem-*-ink) on light tinted backgrounds'
 );
 
 console.log('ALL TESTS PASSED');
