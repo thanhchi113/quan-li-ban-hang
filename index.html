@@ -19065,6 +19065,13 @@
       return username;
     }
 
+    function copyAccountPipe3WithNotice(acc) {
+      const text = buildAccountCopyPipe3Text(acc);
+      if (!text) return showToast('Chưa có TK, Mật khẩu hoặc 2FA để copy!', true);
+      const hasPipeInPass = String(acc?.password ?? '').includes('|');
+      return copyTextQuiet(text, hasPipeInPass ? 'TK|MK|2FA (lưu ý: MK có chứa ký tự |)' : 'TK|MK|2FA');
+    }
+
     function buildAccountCopyAllText(acc) {
       const famList = parseFamilyMembersList(acc.familyMembers);
       const totp = acc.twoFa ? generateTotpSync(acc.twoFa) : { valid: false, code: '' };
@@ -19203,11 +19210,7 @@
         return copyTextQuiet(totp.code, `mã OTP 6 số (${totp.code})`);
       }
       if (field === 'family') return copyTextQuiet(parseFamilyMembersList(acc.familyMembers).join('\n'), 'Danh sách nhóm gia đình');
-      if (field === 'pipe3') {
-        const text = buildAccountCopyPipe3Text(acc);
-        if (!text) return showToast('Chưa có TK, Mật khẩu hoặc 2FA để copy!', true);
-        return copyTextQuiet(text, 'TK|MK|2FA');
-      }
+      if (field === 'pipe3') return copyAccountPipe3WithNotice(acc);
       if (field === 'quick4') {
         const text = buildAccountCopyQuick4Text(acc);
         if (!text) return showToast('Chưa có Mail, Mật khẩu hoặc 2FA để copy!', true);
@@ -20357,14 +20360,11 @@
       copyTextQuiet(fam, 'Danh sách nhóm gia đình');
     });
     document.getElementById('btnAccCopyPipe3InModal')?.addEventListener('click', () => {
-      const draft = {
+      copyAccountPipe3WithNotice({
         username: document.getElementById('accUsernameInput')?.value.trim() || '',
         password: document.getElementById('accPasswordInput')?.value || '',
         twoFa: document.getElementById('accTwoFaInput')?.value.trim() || '',
-      };
-      const text = buildAccountCopyPipe3Text(draft);
-      if (!text) return showToast('Chưa có TK, Mật khẩu hoặc 2FA để copy!', true);
-      copyTextQuiet(text, 'TK|MK|2FA');
+      });
     });
     document.getElementById('btnAccCopyQuick4InModal')?.addEventListener('click', () => {
       const draft = {
@@ -22748,11 +22748,15 @@
                 </div>
               </td>
               <td class="c-actions-cell">
-                <div class="row-actions">
-                  ${(m.account || m.password || m.twoFa) ? `<button type="button" class="btn text-btn" data-mat-action="copy-pipe3" data-mat-id="${safeId}" style="padding:0 5px;color:var(--accent);font-weight:600;" title="Copy nhanh dạng 1 dòng: TK|MK|2FA">TK|MK|2FA</button>` : ''}
-                  <button type="button" class="btn text-btn" data-mat-action="copy-all" data-mat-id="${safeId}" style="padding:0 5px;">Copy</button>
-                  <button type="button" class="btn text-btn" data-mat-action="edit" data-mat-id="${safeId}" style="padding:0 5px;">Sửa</button>
-                  <button type="button" class="btn text-btn" data-mat-action="delete" data-mat-id="${safeId}" style="color:var(--negative,#dc2626);padding:0 5px;">Xóa</button>
+                <div class="acc-row-actions">
+                  <div class="acc-act-pair">
+                    ${(m.account || m.password || m.twoFa) ? `<button type="button" class="acc-act-btn is-primary" data-mat-action="copy-pipe3" data-mat-id="${safeId}" title="Copy nhanh dạng 1 dòng: TK|MK|2FA">TK|MK|2FA</button>` : ''}
+                    <button type="button" class="acc-act-btn" data-mat-action="copy-all" data-mat-id="${safeId}" title="Copy toàn bộ thông tin nguyên liệu">Copy</button>
+                  </div>
+                  <div class="acc-act-pair">
+                    <button type="button" class="acc-act-btn" data-mat-action="edit" data-mat-id="${safeId}">Sửa</button>
+                    <button type="button" class="acc-act-btn is-danger" data-mat-action="delete" data-mat-id="${safeId}">Xóa</button>
+                  </div>
                 </div>
               </td>
             </tr>`;
@@ -23105,11 +23109,8 @@
         } else if (act === 'copy-acc') copyTextQuiet(rec.account, 'tài khoản nguyên liệu');
         else if (act === 'copy-pass') copyTextQuiet(rec.password, 'mật khẩu nguyên liệu');
         else if (act === 'copy-2fa') copyTextQuiet(rec.twoFa, '2FA / mã khôi phục');
-        else if (act === 'copy-pipe3') {
-          const text = buildAccountCopyPipe3Text(rec);
-          if (!text) showToast('Chưa có TK, Mật khẩu hoặc 2FA để copy!', true);
-          else copyTextQuiet(text, 'TK|MK|2FA');
-        } else if (act === 'copy-all') copyTextQuiet(buildMaterialCopySummary(rec), 'thông tin nguyên liệu');
+        else if (act === 'copy-pipe3') copyAccountPipe3WithNotice(rec);
+        else if (act === 'copy-all') copyTextQuiet(buildMaterialCopySummary(rec), 'thông tin nguyên liệu');
         return;
       }
       const row = e.target.closest('tr[data-mat-id]');
@@ -23156,14 +23157,11 @@
     document.getElementById('btnMatCopyPassField')?.addEventListener('click', () => copyTextQuiet(document.getElementById('matPasswordInput')?.value, 'mật khẩu'));
     document.getElementById('btnMatCopy2FaField')?.addEventListener('click', () => copyTextQuiet(document.getElementById('matTwoFaInput')?.value.trim(), '2FA / mã khôi phục'));
     document.getElementById('btnMatCopyPipe3InModal')?.addEventListener('click', () => {
-      const draft = {
+      copyAccountPipe3WithNotice({
         account: document.getElementById('matAccountInput')?.value.trim() || '',
         password: document.getElementById('matPasswordInput')?.value || '',
         twoFa: document.getElementById('matTwoFaInput')?.value.trim() || '',
-      };
-      const text = buildAccountCopyPipe3Text(draft);
-      if (!text) return showToast('Chưa có TK, Mật khẩu hoặc 2FA để copy!', true);
-      copyTextQuiet(text, 'TK|MK|2FA');
+      });
     });
     document.getElementById('btnMatCopyInfoInModal')?.addEventListener('click', () => {
       const draft = {

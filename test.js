@@ -1427,6 +1427,7 @@ assert.equal(
   buildAccountCopyPipe3Text({ account: 'mat1@gmail.com', password: 'pw', twoFa: 'GEZD GNBV GY3T QOJQ' }),
   'mat1@gmail.com|pw|GEZDGNBVGY3TQOJQ'
 );
+assert.equal(buildAccountCopyPipe3Text({ username: 'u@gmail.com', password: 'p|w', twoFa: 'JBSWY3DPEHPK3PXP' }), 'u@gmail.com|p|w|JBSWY3DPEHPK3PXP');
 assert.equal(buildAccountCopyPipe3Text({ username: 'u@gmail.com', password: '', twoFa: 'JBSWY3DPEHPK3PXP' }), 'u@gmail.com||JBSWY3DPEHPK3PXP');
 assert.equal(buildAccountCopyPipe3Text({ username: 'u@gmail.com', password: 'pw', twoFa: '' }), 'u@gmail.com|pw');
 assert.equal(buildAccountCopyPipe3Text({ username: 'u@gmail.com' }), 'u@gmail.com');
