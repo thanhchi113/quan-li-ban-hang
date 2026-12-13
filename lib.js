@@ -1653,6 +1653,19 @@ function buildAccountCopyQuick4Text(acc) {
     .join('\n');
 }
 
+function buildAccountCopyPipe3Text(acc) {
+  if (!acc || typeof acc !== 'object') return '';
+  const username = String(acc.username ?? acc.account ?? '').trim();
+  const password = String(acc.password ?? '');
+  const rawTwoFa = String(acc.twoFa ?? '').trim();
+  if (!username && !password && !rawTwoFa) return '';
+  const totp = rawTwoFa ? generateTotpSync(rawTwoFa) : { valid: false, normalized: '' };
+  const twoFaOut = rawTwoFa ? (totp.normalized || rawTwoFa) : '';
+  if (twoFaOut) return `${username}|${password}|${twoFaOut}`;
+  if (password) return `${username}|${password}`;
+  return username;
+}
+
 function extractEmailFromMemberLine(line) {
   const m = String(line || '').match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
   return m ? m[0].trim().toLowerCase() : '';
@@ -1913,6 +1926,7 @@ module.exports = {
   MISSED_REMINDER_DAYS_THRESHOLD,
   splitLegacyContactFields,
   buildAccountCopyQuick4Text,
+  buildAccountCopyPipe3Text,
   todayVN,
   isoToSerialDate,
   formatISOToVN,

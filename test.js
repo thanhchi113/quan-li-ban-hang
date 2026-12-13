@@ -8,6 +8,7 @@ const {
   TWOFA_LIVE_URL,
   splitLegacyContactFields,
   buildAccountCopyQuick4Text,
+  buildAccountCopyPipe3Text,
   isoToSerialDate,
   parseSheetDate,
   addDaysISO,
@@ -1410,5 +1411,29 @@ assert.ok(
     htmlText.includes('color: var(--sem-material-text, var(--pill-positive-ink));'),
   '2-way link pills/buttons must use high-contrast --sem-*-text tokens (not white --sem-*-ink) on light tinted backgrounds'
 );
+
+// 22. Compact 1-line pipe copy format TK|MK|2FA
+assert.equal(
+  buildAccountCopyPipe3Text({
+    username: 'shop1@gmail.com',
+    password: 'pass-demo-123',
+    twoFa: 'jbsw y3dp ehpk 3pxp',
+    profile: 'Profile 99',
+    note: 'Private note',
+  }),
+  'shop1@gmail.com|pass-demo-123|JBSWY3DPEHPK3PXP'
+);
+assert.equal(
+  buildAccountCopyPipe3Text({ account: 'mat1@gmail.com', password: 'pw', twoFa: 'GEZD GNBV GY3T QOJQ' }),
+  'mat1@gmail.com|pw|GEZDGNBVGY3TQOJQ'
+);
+assert.equal(buildAccountCopyPipe3Text({ username: 'u@gmail.com', password: '', twoFa: 'JBSWY3DPEHPK3PXP' }), 'u@gmail.com||JBSWY3DPEHPK3PXP');
+assert.equal(buildAccountCopyPipe3Text({ username: 'u@gmail.com', password: 'pw', twoFa: '' }), 'u@gmail.com|pw');
+assert.equal(buildAccountCopyPipe3Text({ username: 'u@gmail.com' }), 'u@gmail.com');
+assert.equal(buildAccountCopyPipe3Text({ profile: 'P1', note: 'Only note' }), '');
+assert.ok(htmlText.includes('id="btnAccCopyPipe3InModal"'), 'Account modal must expose Copy TK|MK|2FA button');
+assert.ok(htmlText.includes('id="btnMatCopyPipe3InModal"'), 'Material modal must expose Copy TK|MK|2FA button');
+assert.ok(htmlText.includes("copyAccountById('${safeId}','pipe3')"), 'Account row actions must expose TK|MK|2FA button');
+assert.ok(htmlText.includes('data-mat-action="copy-pipe3"'), 'Material row actions must expose TK|MK|2FA button');
 
 console.log('ALL TESTS PASSED');
