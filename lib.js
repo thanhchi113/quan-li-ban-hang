@@ -1635,24 +1635,6 @@ function inferServiceFromLoginUrl(rawUrl) {
   return '';
 }
 
-function buildAccountCopyQuick4Text(acc) {
-  if (!acc || typeof acc !== 'object') return '';
-  const username = String(acc.username ?? '').trim();
-  const password = String(acc.password ?? '');
-  const rawTwoFa = String(acc.twoFa ?? '').trim();
-  if (!username && !password && !rawTwoFa) return '';
-  const totp = rawTwoFa ? generateTotpSync(rawTwoFa) : { valid: false, normalized: '' };
-  const twoFaOut = rawTwoFa ? (totp.normalized || rawTwoFa) : '';
-  return [
-    username ? `Mail: ${username}` : '',
-    password ? `Mật khẩu: ${password}` : '',
-    twoFaOut ? `2FA: ${twoFaOut}` : '',
-    `Link web lấy 2FA: ${TWOFA_LIVE_URL}`,
-  ]
-    .filter(Boolean)
-    .join('\n');
-}
-
 function buildAccountCopyPipe3Text(acc) {
   if (!acc || typeof acc !== 'object') return '';
   const username = String(acc.username ?? acc.account ?? '').trim();
@@ -1664,6 +1646,12 @@ function buildAccountCopyPipe3Text(acc) {
   if (twoFaOut) return `${username}|${password}|${twoFaOut}`;
   if (password) return `${username}|${password}`;
   return username;
+}
+
+function buildAccountCopyQuick4Text(acc) {
+  const pipe3 = buildAccountCopyPipe3Text(acc);
+  if (!pipe3) return '';
+  return `${pipe3}\nLink web lấy 2FA: ${TWOFA_LIVE_URL}`;
 }
 
 function extractEmailFromMemberLine(line) {

@@ -1092,15 +1092,14 @@ const quick4Full = buildAccountCopyQuick4Text({
 });
 assert.equal(
   quick4Full,
-  [
-    'Mail: shop1@gmail.com',
-    'Mật khẩu: pass-demo-123',
-    '2FA: JBSWY3DPEHPK3PXP',
-    'Link web lấy 2FA: https://2fa.live/',
-  ].join('\n')
+  'shop1@gmail.com|pass-demo-123|JBSWY3DPEHPK3PXP\nLink web lấy 2FA: https://2fa.live/'
 );
 assert.ok(!quick4Full.includes('Profile 99') && !quick4Full.includes('Private note') && !quick4Full.includes('Member 1'));
-assert.equal(buildAccountCopyQuick4Text({ username: 'onlymail@gmail.com' }), 'Mail: onlymail@gmail.com\nLink web lấy 2FA: https://2fa.live/');
+assert.equal(buildAccountCopyQuick4Text({ username: 'onlymail@gmail.com' }), 'onlymail@gmail.com\nLink web lấy 2FA: https://2fa.live/');
+assert.equal(
+  buildAccountCopyQuick4Text({ account: 'mat@gmail.com', password: 'pw', twoFa: 'gezd gnbv gy3t qojq' }),
+  'mat@gmail.com|pw|GEZDGNBVGY3TQOJQ\nLink web lấy 2FA: https://2fa.live/'
+);
 assert.equal(buildAccountCopyQuick4Text({ profile: 'P1', note: 'Only note' }), '');
 
 assert.deepEqual(splitLegacyContactFields('0908793997', ''), { phone: '0908793997', fbLink: '' });
@@ -1434,6 +1433,7 @@ assert.equal(buildAccountCopyPipe3Text({ username: 'u@gmail.com' }), 'u@gmail.co
 assert.equal(buildAccountCopyPipe3Text({ profile: 'P1', note: 'Only note' }), '');
 assert.ok(htmlText.includes('id="btnAccCopyPipe3InModal"'), 'Account modal must expose Copy TK|MK|2FA button');
 assert.ok(htmlText.includes('id="btnMatCopyPipe3InModal"'), 'Material modal must expose Copy TK|MK|2FA button');
+assert.ok(htmlText.includes('id="btnMatCopyQuick4InModal"'), 'Material modal must expose Copy TK|MK|2FA + Link button');
 assert.ok(htmlText.includes("copyAccountById('${safeId}','pipe3')"), 'Account row actions must expose TK|MK|2FA button');
 assert.ok(htmlText.includes('data-mat-action="copy-pipe3"'), 'Material row actions must expose TK|MK|2FA button');
 
