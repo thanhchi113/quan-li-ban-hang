@@ -11667,6 +11667,37 @@
       return { value: num, unit: 'months', label: num > 0 ? String(num) : '' };
     }
 
+    const DAYS_PER_MONTH = 30;
+
+    function legacyCalendarAddMonthsISO(buyDateISO, months) {
+      if (!buyDateISO || !/^\d{4}-\d{2}-\d{2}$/.test(buyDateISO)) return '';
+      const [y, mo, d] = buyDateISO.split('-').map(Number);
+      const total = y * 12 + (mo - 1) + months;
+      const ny = Math.floor(total / 12);
+      const nm = (total % 12) + 1;
+      const maxD = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+      const nd = Math.min(d, maxD);
+      return `${ny}-${String(nm).padStart(2, '0')}-${String(nd).padStart(2, '0')}`;
+    }
+
+    function resolveOrderEndISO(buyDateISO, monthsRaw, rawEndISO = '') {
+      const cleanBuy = parseDateToISO(buyDateISO || '');
+      const cleanEnd = parseDateToISO(rawEndISO || '');
+      if (!cleanBuy || !/^\d{4}-\d{2}-\d{2}$/.test(cleanBuy)) return cleanEnd;
+      const mStr = String(monthsRaw ?? '').trim();
+      if (/^\d+$/.test(mStr)) {
+        const months = Number(mStr);
+        if (months > 0 && months <= 240) {
+          const legacyCal = legacyCalendarAddMonthsISO(cleanBuy, months);
+          if (!cleanEnd || cleanEnd === legacyCal) {
+            const [y, mo, d] = cleanBuy.split('-').map(Number);
+            return new Date(Date.UTC(y, mo - 1, d + months * DAYS_PER_MONTH)).toISOString().slice(0, 10);
+          }
+        }
+      }
+      return cleanEnd;
+    }
+
     function calculateEndDate(buyDateISO, durationRaw, customEndISO = '') {
       if (!buyDateISO && !customEndISO) return { endDate: '', endDateISO: '', daysLeft: null };
       let targetISO = '';
@@ -11679,18 +11710,11 @@
         const mo = parseInt(parts[1], 10) - 1;
         const d = parseInt(parts[2], 10);
         const spec = parseDurationSpec(durationRaw);
-        if (spec.unit === 'days' && spec.value > 0) {
-          const dt = new Date(Date.UTC(y, mo, d + spec.value));
-          targetISO = dt.toISOString().slice(0, 10);
-        } else {
-          const m = spec.value || 1;
-          const total = y * 12 + mo + m;
-          const ny = Math.floor(total / 12);
-          const nm = (total % 12) + 1;
-          const maxD = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
-          const nd = Math.min(d, maxD);
-          targetISO = `${ny}-${String(nm).padStart(2, '0')}-${String(nd).padStart(2, '0')}`; // taste-skill-ignore
-        }
+        const totalDays = spec.unit === 'days' && spec.value > 0
+          ? spec.value
+          : (spec.value || 1) * DAYS_PER_MONTH;
+        const dt = new Date(Date.UTC(y, mo, d + totalDays));
+        targetISO = dt.toISOString().slice(0, 10);
       }
       if (!targetISO) return { endDate: '', endDateISO: '', daysLeft: null };
       const [ty, tm, td] = targetISO.split('-');
@@ -11759,7 +11783,14 @@
     function refreshOrderDaysLeft(orders, todayISO = getTodayISO()) {
       if (!orders || !orders.length) return;
       for (const o of orders) {
-        const endISO = o.endDateISO || parseDateToISO(o.endDate);
+        const buyISO = o.buyDateISO || parseDateToISO(o.buyDate);
+        const rawEndISO = o.endDateISO || parseDateToISO(o.endDate);
+        const endISO = resolveOrderEndISO(buyISO, o.months, rawEndISO) || rawEndISO;
+        if (endISO && endISO !== rawEndISO) {
+          o.endDateISO = endISO;
+          const [ty, tm, td] = endISO.split('-');
+          o.endDate = `${td}-${tm}-${ty}`;
+        }
         o.daysLeft = endISO ? calculateDaysDiff(endISO, todayISO) : null;
       }
     }
@@ -12158,16 +12189,8 @@
       if (rawDurationStr && buyISO) {
         const num = parseInt(rawDurationStr, 10);
         if (num > 0) {
-          if (unit === 'days') {
-            return shiftDaysISO(buyISO, num);
-          }
-          const [y, m, d] = buyISO.split('-').map(Number);
-          const total = y * 12 + (m - 1) + num;
-          const ny = Math.floor(total / 12);
-          const nm = (total % 12) + 1;
-          const maxD = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
-          const nd = Math.min(d, maxD);
-          return `${ny}-${String(nm).padStart(2, '0')}-${String(nd).padStart(2, '0')}`; // taste-skill-ignore
+          const totalDays = unit === 'days' ? num : num * DAYS_PER_MONTH;
+          return shiftDaysISO(buyISO, totalDays);
         }
       }
       return customISO || '-';
@@ -12186,7 +12209,10 @@
       const durHint = document.getElementById('cDurationDaysHint');
       if (durHint) {
         if (durVal) {
-          durHint.textContent = cDurationUnit === 'days' ? `${durVal} ngày` : `${durVal} tháng`;
+          const numDur = parseInt(durVal, 10) || 0;
+          durHint.textContent = cDurationUnit === 'days'
+            ? `${durVal} ngày`
+            : (numDur > 0 ? `${durVal} tháng (= ${numDur * DAYS_PER_MONTH} ngày)` : `${durVal} tháng`);
         } else {
           durHint.textContent = 'Theo ngày kết thúc';
         }
@@ -12205,7 +12231,9 @@
         if (finalISO && finalISO !== '-') {
           const [y, m, d] = finalISO.split('-');
           const diff = buyISO ? calculateDaysDiff(finalISO, buyISO) : null;
-          previewEl.textContent = `${d}/${m}/${y}${diff !== null ? ` (Tổng ${diff} ngày)` : ''}`;
+          const left = calculateDaysDiff(finalISO, appState?.today || getTodayISO());
+          const leftNote = left === null ? '' : (left < 0 ? ` · Quá hạn ${Math.abs(left)} ngày` : (left === 0 ? ' · Hết hạn hôm nay' : ` · Còn ${left} ngày`));
+          previewEl.textContent = `${d}/${m}/${y}${diff !== null ? ` (${diff} ngày${leftNote})` : ''}`;
         } else {
           previewEl.textContent = '-';
         }
@@ -12241,8 +12269,11 @@
       });
       const eDurHint = document.getElementById('eDurationDaysHint');
       if (eDurHint) {
+        const numDur = parseInt(durVal, 10) || 0;
         eDurHint.textContent = durVal
-          ? (eDurationUnit === 'days' ? `${durVal} ngày` : `${durVal} tháng`)
+          ? (eDurationUnit === 'days'
+              ? `${durVal} ngày`
+              : (numDur > 0 ? `${durVal} tháng (= ${numDur * DAYS_PER_MONTH} ngày)` : `${durVal} tháng`))
           : 'Theo ngày kết thúc';
       }
 
@@ -12252,7 +12283,9 @@
         if (finalISO && finalISO !== '-') {
           const [y, m, d] = finalISO.split('-');
           const diff = buyISO ? calculateDaysDiff(finalISO, buyISO) : null;
-          previewEl.textContent = `${d}/${m}/${y}${diff !== null ? ` (Tổng ${diff} ngày)` : ''}`;
+          const left = calculateDaysDiff(finalISO, appState?.today || getTodayISO());
+          const leftNote = left === null ? '' : (left < 0 ? ` · Quá hạn ${Math.abs(left)} ngày` : (left === 0 ? ' · Hết hạn hôm nay' : ` · Còn ${left} ngày`));
+          previewEl.textContent = `${d}/${m}/${y}${diff !== null ? ` (${diff} ngày${leftNote})` : ''}`;
         } else {
           previewEl.textContent = '-';
         }
@@ -19657,8 +19690,11 @@
 
       const durHint = document.getElementById('accDurationHint');
       if (durHint) {
+        const numDur = parseInt(durVal, 10) || 0;
         durHint.textContent = durVal
-          ? (accDurationUnit === 'days' ? `${durVal} ngày` : `${durVal} tháng`)
+          ? (accDurationUnit === 'days'
+              ? `${durVal} ngày`
+              : (numDur > 0 ? `${durVal} tháng (= ${numDur * DAYS_PER_MONTH} ngày)` : `${durVal} tháng`))
           : 'Tùy chọn';
       }
 

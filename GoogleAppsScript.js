@@ -22,6 +22,7 @@ const SHEET_NAME = 'Trang tính1';
 const ACCOUNTS_SHEET_NAME = 'KhoTaiKhoan';
 const REFUNDS_SHEET_NAME = 'HoanTien';
 const MATERIALS_SHEET_NAME = 'NhapNguyenLieu';
+const DAYS_PER_MONTH = 30;
 
 function getSpreadsheet() {
   return SpreadsheetApp.getActiveSpreadsheet();
@@ -172,8 +173,11 @@ function readSheetData() {
 
     const buyDateRaw = String(d[8] || '').trim();
     const buyDateISO = formatDateISO(r[8], d[8]);
+    const monthsRaw = String(d[9] || '1').trim();
     const endDateRaw = String(d[10] || '').trim();
-    const endDateISO = formatDateISO(r[10], d[10]);
+    const parsedEndISO = formatDateISO(r[10], d[10]);
+    const endDateISO = resolveOrderEndISO(buyDateISO, monthsRaw, parsedEndISO) || parsedEndISO;
+    const endDateDisplay = endDateISO && endDateISO !== parsedEndISO ? formatDateVN(endDateISO) : (endDateRaw || endDateISO);
     const daysLeft = endDateISO ? diffDays(endDateISO, todayISO) : null;
 
     const contact = splitLegacyContactFields(d[4], d[15]);
@@ -189,8 +193,8 @@ function readSheetData() {
       costPrice: String(d[7] || '').trim(),
       buyDate: buyDateRaw || buyDateISO,
       buyDateISO: buyDateISO,
-      months: String(d[9] || '1').trim(),
-      endDate: endDateRaw || endDateISO,
+      months: monthsRaw,
+      endDate: endDateDisplay,
       endDateISO: endDateISO,
       daysLeft: daysLeft,
       source: String(d[11] || '').trim(),
@@ -252,6 +256,39 @@ function diffDays(isoA, isoB) {
   return Math.round((utcA - utcB) / 86400000);
 }
 
+function addDaysISO(iso, days) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const p = iso.split('-').map(Number);
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2] + days)).toISOString().slice(0, 10);
+}
+
+function legacyCalendarAddMonthsISO(iso, months) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const p = iso.split('-').map(Number);
+  const total = p[0] * 12 + (p[1] - 1) + months;
+  const ny = Math.floor(total / 12);
+  const nm = (total % 12) + 1;
+  const maxD = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+  const nd = Math.min(p[2], maxD);
+  return `${ny}-${String(nm).padStart(2, '0')}-${String(nd).padStart(2, '0')}`;
+}
+
+function resolveOrderEndISO(buyISO, monthsRaw, rawEndISO) {
+  const cleanEnd = rawEndISO && /^\d{4}-\d{2}-\d{2}$/.test(rawEndISO) ? rawEndISO : '';
+  if (!buyISO || !/^\d{4}-\d{2}-\d{2}$/.test(buyISO)) return cleanEnd;
+  const mStr = String(monthsRaw || '').trim();
+  if (/^\d+$/.test(mStr)) {
+    const months = Number(mStr);
+    if (months > 0 && months <= 240) {
+      const legacyCal = legacyCalendarAddMonthsISO(buyISO, months);
+      if (!cleanEnd || cleanEnd === legacyCal) {
+        return addDaysISO(buyISO, months * DAYS_PER_MONTH);
+      }
+    }
+  }
+  return cleanEnd;
+}
+
 function buildRowArray(order, rowNum, fallbackIdx) {
   const isDayUnit = String(order.months || '').match(/ngày|day|d/i);
   const isPureNumber = /^\d+$/.test(String(order.months || '').trim());
@@ -259,7 +296,7 @@ function buildRowArray(order, rowNum, fallbackIdx) {
   if (order.customEndDate || isDayUnit || !isPureNumber) {
     endFormulaOrVal = formatDateVN(order.endDateISO || order.endDate || order.customEndDate);
   } else {
-    endFormulaOrVal = `=IF(AND(ISNUMBER(I${rowNum}), ISNUMBER(J${rowNum})), EDATE(I${rowNum}, J${rowNum}), "${formatDateVN(order.endDateISO || order.endDate)}")`;
+    endFormulaOrVal = `=IF(AND(ISNUMBER(I${rowNum}), ISNUMBER(J${rowNum})), I${rowNum}+J${rowNum}*${DAYS_PER_MONTH}, "${formatDateVN(order.endDateISO || order.endDate)}")`;
   }
 
   const sttVal = String(order.stt || (fallbackIdx !== undefined ? fallbackIdx + 1 : (rowNum - 7)));

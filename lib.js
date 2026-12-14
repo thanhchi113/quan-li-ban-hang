@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 
 const EXCEL_EPOCH_UTC = Date.UTC(1899, 11, 30);
 const MS_PER_DAY = 86400000;
+const DAYS_PER_MONTH = 30;
 const ALLOWED_CHANNELS = new Set(['', 'Zalo', 'Facebook']);
 const ACCOUNTS_SHEET_NAME = 'KhoTaiKhoan';
 const REFUNDS_SHEET_NAME = 'HoanTien';
@@ -91,7 +92,7 @@ function diffDaysISO(targetISO, baseISO) {
   return Math.round((t.utc - b.utc) / MS_PER_DAY);
 }
 
-function addMonthsEstimateISO(buyISO, months) {
+function legacyCalendarAddMonthsISO(buyISO, months) {
   const parts = parseISODateParts(buyISO);
   if (!parts || !Number.isFinite(months)) return null;
   const totalMonths = (parts.y * 12 + (parts.m - 1)) + months;
@@ -100,6 +101,34 @@ function addMonthsEstimateISO(buyISO, months) {
   const maxDay = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
   const nd = Math.min(parts.d, maxDay);
   return `${ny}-${String(nm).padStart(2, '0')}-${String(nd).padStart(2, '0')}`;
+}
+
+function addMonthsEstimateISO(buyISO, months) {
+  const parts = parseISODateParts(buyISO);
+  if (!parts || !Number.isFinite(months)) return null;
+  return addDaysISO(buyISO, Math.round(months * DAYS_PER_MONTH));
+}
+
+function resolveOrderEndISO(buyDateISO, monthsRaw, rawEndISO = '') {
+  const cleanEnd = rawEndISO && parseISODateParts(rawEndISO) ? rawEndISO : '';
+  if (!buyDateISO || !parseISODateParts(buyDateISO)) return cleanEnd;
+  const mStr = String(monthsRaw ?? '').trim();
+  if (/^\d+$/.test(mStr)) {
+    const months = Number(mStr);
+    if (months > 0 && months <= 240) {
+      const legacyCalEnd = legacyCalendarAddMonthsISO(buyDateISO, months);
+      if (!cleanEnd || cleanEnd === legacyCalEnd) {
+        return addMonthsEstimateISO(buyDateISO, months);
+      }
+    }
+  } else {
+    const dayMatch = mStr.match(/^(\d+)\s*(ngày|ngay|n|d)\b/i);
+    if (dayMatch && !cleanEnd) {
+      const days = Number(dayMatch[1]);
+      if (days > 0) return addDaysISO(buyDateISO, days);
+    }
+  }
+  return cleanEnd;
 }
 
 function sanitizeText(val) {
@@ -150,8 +179,11 @@ function parseSheetRows(rows, todayISO = todayVN(), syncedMap = {}) {
     }
     const buyDateRaw = String(r[8] ?? '').trim();
     const buyDateISO = parseSheetDate(buyDateRaw);
+    const monthsRaw = String(r[9] ?? '').trim();
     const endDateRaw = String(r[10] ?? '').trim();
-    const endDateISO = parseSheetDate(endDateRaw);
+    const parsedEndISO = parseSheetDate(endDateRaw);
+    const endDateISO = resolveOrderEndISO(buyDateISO, monthsRaw, parsedEndISO) || parsedEndISO;
+    const endDateDisplay = endDateISO && endDateISO !== parsedEndISO ? formatISOToVN(endDateISO) : endDateRaw;
     const daysLeft = endDateISO ? diffDaysISO(endDateISO, todayISO) : null;
     const syncBase = `${rowNumber}:${endDateISO || ''}`;
 
@@ -168,8 +200,8 @@ function parseSheetRows(rows, todayISO = todayVN(), syncedMap = {}) {
       costPrice: String(r[7] ?? '').trim(),
       buyDate: buyDateRaw,
       buyDateISO,
-      months: String(r[9] ?? '').trim(),
-      endDate: endDateRaw,
+      months: monthsRaw,
+      endDate: endDateDisplay,
       endDateISO,
       daysLeft,
       source: String(r[11] ?? '').trim(),
@@ -240,7 +272,7 @@ function buildBatchRowWrite(rowNumber, input) {
       throw new Error('Thời Hạn (Tháng) phải là số nguyên dương (1 - 240)');
     }
     monthsCell = String(months);
-    endFormulaOrSerial = `=IF(AND(ISNUMBER(I${rowNumber}); ISNUMBER(J${rowNumber})); EDATE(I${rowNumber}; J${rowNumber}); "")`;
+    endFormulaOrSerial = `=IF(AND(ISNUMBER(I${rowNumber}); ISNUMBER(J${rowNumber})); I${rowNumber}+J${rowNumber}*${DAYS_PER_MONTH}; "")`;
     resolvedEndISO = addMonthsEstimateISO(buyDateISO, months);
   } else if (customEndISO !== '') {
     endFormulaOrSerial = isoToSerialDate(customEndISO);
@@ -1910,6 +1942,7 @@ module.exports = {
   ACCOUNTS_SHEET_NAME,
   REFUNDS_SHEET_NAME,
   MATERIALS_SHEET_NAME,
+  DAYS_PER_MONTH,
   TWOFA_LIVE_URL,
   MISSED_REMINDER_DAYS_THRESHOLD,
   splitLegacyContactFields,
@@ -1922,6 +1955,7 @@ module.exports = {
   addDaysISO,
   diffDaysISO,
   addMonthsEstimateISO,
+  resolveOrderEndISO,
   parseSheetRows,
   buildBatchRowWrite,
   buildReminderPlans,

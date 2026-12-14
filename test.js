@@ -5,6 +5,7 @@ const {
   ACCOUNTS_SHEET_NAME,
   REFUNDS_SHEET_NAME,
   MATERIALS_SHEET_NAME,
+  DAYS_PER_MONTH,
   TWOFA_LIVE_URL,
   splitLegacyContactFields,
   buildAccountCopyQuick4Text,
@@ -13,6 +14,8 @@ const {
   parseSheetDate,
   addDaysISO,
   diffDaysISO,
+  addMonthsEstimateISO,
+  resolveOrderEndISO,
   parseSheetRows,
   buildBatchRowWrite,
   buildReminderPlans,
@@ -65,9 +68,10 @@ const parsed = parseSheetRows(sampleRows, '2026-10-24', {});
 assert.equal(parsed.nextEmptyRow, 9);
 assert.equal(parsed.orders.length, 2);
 assert.equal(parsed.orders[0].renewedByRow, 10);
-assert.equal(parsed.orders[1].daysLeft, 10);
+assert.equal(parsed.orders[1].endDateISO, '2026-11-02');
+assert.equal(parsed.orders[1].daysLeft, 9);
 
-// 4. Safe batch row write (preserves Col B, writes EDATE formula in Col K, protects leading 0 & formula injection)
+// 4. Safe batch row write (preserves Col B, writes 30-day/month formula in Col K, protects leading 0 & formula injection)
 const batch = buildBatchRowWrite(142, {
   customerName: '=Hack',
   product: 'gemini',
@@ -86,18 +90,18 @@ assert.equal(batch.ops[0].data[0][4], '1250');
 assert.equal(batch.ops[0].data[0][13], '');
 assert.equal(
   batch.ops[0].data[0][8],
-  '=IF(AND(ISNUMBER(I142); ISNUMBER(J142)); EDATE(I142; J142); "")'
+  '=IF(AND(ISNUMBER(I142); ISNUMBER(J142)); I142+J142*30; "")'
 );
 
 // 5. Reminder plan generation (-3 days and 0 day, skipping past dates)
 const plansBoth = buildReminderPlans(parsed.orders[1], '2026-10-24');
 assert.equal(plansBoth.length, 2);
-assert.equal(plansBoth[0].targetDate, '2026-10-31');
-assert.equal(plansBoth[1].targetDate, '2026-11-03');
+assert.equal(plansBoth[0].targetDate, '2026-10-30');
+assert.equal(plansBoth[1].targetDate, '2026-11-02');
 
 const plansOnlyEnd = buildReminderPlans(parsed.orders[1], '2026-11-01');
 assert.equal(plansOnlyEnd.length, 1);
-assert.equal(plansOnlyEnd[0].targetDate, '2026-11-03');
+assert.equal(plansOnlyEnd[0].targetDate, '2026-11-02');
 
 // 5b. Legacy FB link in phone field migrates cleanly to Col P (fbLink), and separate phone + fbLink both persist
 const fbBatch = buildBatchRowWrite(143, {
@@ -1436,5 +1440,29 @@ assert.ok(htmlText.includes('id="btnMatCopyPipe3InModal"'), 'Material modal must
 assert.ok(htmlText.includes('id="btnMatCopyQuick4InModal"'), 'Material modal must expose Copy TK|MK|2FA + Link button');
 assert.ok(htmlText.includes("copyAccountById('${safeId}','pipe3')"), 'Account row actions must expose TK|MK|2FA button');
 assert.ok(htmlText.includes('data-mat-action="copy-pipe3"'), 'Material row actions must expose TK|MK|2FA button');
+
+// 23. Fixed 30-day month rule (1 tháng = 30 ngày rồi trừ dần)
+assert.equal(DAYS_PER_MONTH, 30);
+assert.equal(addMonthsEstimateISO('2026-10-01', 1), '2026-10-31');
+assert.equal(addMonthsEstimateISO('2026-12-15', 1), '2027-01-14');
+assert.equal(addMonthsEstimateISO('2026-02-01', 1), '2026-03-03');
+assert.equal(addMonthsEstimateISO('2026-08-24', 3), '2026-11-22');
+assert.equal(addMonthsEstimateISO('2026-12-15', 12), '2027-12-10');
+assert.equal(diffDaysISO(addMonthsEstimateISO('2026-12-15', 1), '2026-12-15'), 30);
+assert.equal(diffDaysISO(addMonthsEstimateISO('2026-12-15', 1), '2026-12-16'), 29);
+assert.equal(diffDaysISO(addMonthsEstimateISO('2026-12-15', 1), '2027-01-14'), 0);
+assert.equal(diffDaysISO(addMonthsEstimateISO('2026-12-15', 1), '2027-01-15'), -1);
+
+// Legacy EDATE calendar end dates normalize to 30-day months, while manual custom end dates are preserved
+assert.equal(resolveOrderEndISO('2026-10-01', '1', '2026-11-01'), '2026-10-31');
+assert.equal(resolveOrderEndISO('2026-10-01', '1', '2026-11-05'), '2026-11-05');
+assert.equal(resolveOrderEndISO('2026-10-01', '15 ngày', '2026-10-16'), '2026-10-16');
+
+// Zero legacy EDATE formulas left in lib.js or GoogleAppsScript.js; DAYS_PER_MONTH = 30 present in index.html
+const libText = fs.readFileSync(path.join(__dirname, 'lib.js'), 'utf8');
+const gasText = fs.readFileSync(path.join(__dirname, 'GoogleAppsScript.js'), 'utf8');
+assert.ok(!libText.includes('EDATE('), 'lib.js must not use EDATE() anymore');
+assert.ok(!gasText.includes('EDATE('), 'GoogleAppsScript.js must not use EDATE() anymore');
+assert.ok(htmlText.includes('const DAYS_PER_MONTH = 30;'), 'index.html must define DAYS_PER_MONTH = 30');
 
 console.log('ALL TESTS PASSED');
