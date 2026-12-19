@@ -227,7 +227,6 @@ function parseFamilyCacheProtobuf(payloadBuf) {
 function scanProfileFamilyCache(profileDir) {
   const cacheDir = path.join(profileDir, 'Cache', 'Cache_Data');
   if (!fs.existsSync(cacheDir)) return [];
-  const foundByEmail = new Map();
   let files = [];
   try {
     files = fs.readdirSync(cacheDir);
@@ -237,34 +236,65 @@ function scanProfileFamilyCache(profileDir) {
 
   const targets = [];
   for (const name of files) {
+    let maxBytes = 0;
     if (name === 'data_1' || name === 'data_2' || name === 'data_3') {
-      targets.push({ filePath: path.join(cacheDir, name), maxBytes: CACHE_DATA_FILE_MAX_BYTES });
+      maxBytes = CACHE_DATA_FILE_MAX_BYTES;
     } else if (/^f_[0-9a-f]+$/i.test(name)) {
-      targets.push({ filePath: path.join(cacheDir, name), maxBytes: CACHE_F_FILE_MAX_BYTES });
+      maxBytes = CACHE_F_FILE_MAX_BYTES;
+    } else {
+      continue;
+    }
+    const filePath = path.join(cacheDir, name);
+    try {
+      const st = fs.statSync(filePath);
+      if (!st.isFile() || st.size <= 0 || st.size > maxBytes) continue;
+      targets.push({ filePath, maxBytes, mtimeMs: st.mtimeMs });
+    } catch {
+      // ignore stat errors
     }
   }
+
+  targets.sort((a, b) => b.mtimeMs - a.mtimeMs);
+
+  const fallbackByEmail = new Map();
+  const upsertEntry = (map, entry) => {
+    const key = entry.email.toLowerCase();
+    const prev = map.get(key);
+    if (!prev || (prev.role === 'MEMBER' && entry.role !== 'MEMBER') || entry.name.length > prev.name.length) {
+      map.set(key, entry);
+    }
+  };
 
   for (const { filePath, maxBytes } of targets) {
     const buf = readFileShareSafe(filePath, maxBytes);
     if (!buf) continue;
+    let freshestCompleteInFile = null;
     let idx = 0;
     while (idx >= 0 && idx < buf.length - 10) {
       idx = buf.indexOf(GZIP_MAGIC, idx);
       if (idx === -1) break;
       const inflated = inflateGzipMemberAt(buf, idx);
       if (inflated && inflated.includes(FAMILY_CACHE_MARKER)) {
-        for (const entry of parseFamilyCacheProtobuf(inflated)) {
-          const key = entry.email.toLowerCase();
-          const prev = foundByEmail.get(key);
-          if (!prev || (prev.role === 'MEMBER' && entry.role !== 'MEMBER') || entry.name.length > prev.name.length) {
-            foundByEmail.set(key, entry);
+        const parsed = parseFamilyCacheProtobuf(inflated);
+        if (parsed.length > 0) {
+          const blockByEmail = new Map();
+          for (const entry of parsed) {
+            upsertEntry(blockByEmail, entry);
+            upsertEntry(fallbackByEmail, entry);
+          }
+          const blockEntries = [...blockByEmail.values()];
+          if (blockEntries.some((e) => e.role === 'MANAGER')) {
+            freshestCompleteInFile = blockEntries;
           }
         }
       }
       idx += 3;
     }
+    if (freshestCompleteInFile) {
+      return freshestCompleteInFile;
+    }
   }
-  return [...foundByEmail.values()];
+  return [...fallbackByEmail.values()];
 }
 
 function extractHistoryFamilyAndHints(historyPath) {
@@ -334,6 +364,7 @@ function buildProfileScanSignature(profileDir) {
     'Login Data',
     'Login Data For Account',
     'passkey_enclave_state',
+    path.join('Cache', 'Cache_Data'),
     path.join('Cache', 'Cache_Data', 'data_1'),
     path.join('Cache', 'Cache_Data', 'data_2'),
     path.join('Cache', 'Cache_Data', 'data_3'),
@@ -503,6 +534,340 @@ function extractSingleProfileRaw(browser, userDataDir, dir, info = {}) {
   return data;
 }
 
+function formatExternalManagerLabel(email, name = '') {
+  const cleanEmail = String(email || '').trim();
+  const cleanName = String(name || '').trim();
+  return cleanName && cleanName.toLowerCase() !== cleanEmail.toLowerCase()
+    ? `${cleanEmail} (${cleanName})`
+    : cleanEmail;
+}
+
+function scanLocalCockpitAccounts(cockpitDir = path.join(os.homedir(), '.cockpit_tools')) {
+  const byEmail = new Map();
+  const upsert = (rawEmail, rawName) => {
+    const email = String(rawEmail || '').trim();
+    if (!VALID_EMAIL_RE.test(email)) return;
+    const name = String(rawName || '').trim();
+    const key = email.toLowerCase();
+    const prev = byEmail.get(key);
+    if (!prev || (!prev.name && name) || name.length > prev.name.length) {
+      byEmail.set(key, { email: prev?.email || email, name: name || prev?.name || '' });
+    }
+  };
+
+  if (!cockpitDir || !fs.existsSync(cockpitDir)) return [];
+
+  const sqlitePath = path.join(cockpitDir, 'antigravity_accounts.sqlite');
+  const conn = openSqliteReadOnlySafe(sqlitePath);
+  if (conn) {
+    try {
+      const rows = conn.db.prepare('SELECT email, name FROM summaries').all();
+      for (const r of rows) {
+        upsert(r?.email, r?.name);
+      }
+    } catch {
+      // ignore missing/malformed summaries table
+    } finally {
+      conn.cleanup();
+    }
+  }
+
+  const jsonPath = path.join(cockpitDir, 'accounts.json');
+  if (fs.existsSync(jsonPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+      const list = Array.isArray(parsed)
+        ? parsed
+        : (Array.isArray(parsed?.accounts) ? parsed.accounts : []);
+      for (const item of list) {
+        upsert(item?.email, item?.name);
+      }
+    } catch {
+      // ignore corrupted accounts.json
+    }
+  }
+
+  return [...byEmail.values()];
+}
+
+function assembleScannedProfiles(rawProfiles, globalGaiaMap = new Map(), cockpitAccounts = []) {
+  const managerByMemberEmail = new Map();
+  const externalManagersByEmail = new Map();
+  const ownManagerCacheEmails = new Set();
+  const allOutputProfiles = [];
+  const primaryProfileByEmail = new Map();
+
+  for (const p of rawProfiles || []) {
+    const savedLogins = Array.isArray(p.savedLogins) ? p.savedLogins : [];
+    const secondaryAccounts = Array.isArray(p.secondaryAccounts) ? p.secondaryAccounts : [];
+    const cacheEntries = Array.isArray(p.cacheEntries) ? p.cacheEntries : [];
+    const historyHints = p.historyHints || {};
+    const removedGaiaIds = historyHints.removedGaiaIds || new Set();
+    const memberGaiaIds = Array.isArray(historyHints.memberGaiaIds) ? historyHints.memberGaiaIds : [];
+
+    const savedSvcByEmail = new Map(savedLogins.map((l) => [l.email.toLowerCase(), l]));
+    const ownLow = String(p.primaryEmail || '').trim().toLowerCase();
+    const removedEmails = new Set();
+    for (const rGaia of removedGaiaIds) {
+      const resolved = globalGaiaMap.get(rGaia);
+      if (resolved && resolved.email) removedEmails.add(resolved.email.toLowerCase());
+    }
+
+    const externalMgrEntry = cacheEntries.find(
+      (entry) => entry && entry.role === 'MANAGER' && entry.email && entry.email.toLowerCase() !== ownLow
+    );
+    const selfIsCacheManager = Boolean(
+      ownLow && cacheEntries.some((entry) => entry && entry.role === 'MANAGER' && entry.email.toLowerCase() === ownLow)
+    );
+    if (selfIsCacheManager) ownManagerCacheEmails.add(ownLow);
+
+    const isManager = selfIsCacheManager
+      ? true
+      : externalMgrEntry
+        ? false
+        : Boolean(historyHints.isFamilyManager);
+
+    const memberLines = [];
+    const seenEmails = new Set();
+
+    for (const entry of cacheEntries) {
+      if (!entry || !entry.email) continue;
+      const eLow = entry.email.toLowerCase();
+      if (entry.role !== 'MANAGER' && removedEmails.has(eLow)) continue;
+      if (eLow === ownLow) continue;
+      seenEmails.add(eLow);
+      if (entry.role === 'MANAGER') {
+        const mgrVal = formatExternalManagerLabel(entry.email, entry.name);
+        memberLines.unshift(`Chủ nhóm: ${mgrVal}`);
+        if (ownLow) managerByMemberEmail.set(ownLow, mgrVal);
+      } else {
+        memberLines.push(formatFamilyMemberEntry(entry.email, entry.name, entry.role));
+      }
+    }
+
+    if (externalMgrEntry) {
+      const mgrEmail = String(externalMgrEntry.email).trim();
+      const mgrLow = mgrEmail.toLowerCase();
+      const mgrName = String(externalMgrEntry.name || '').trim();
+      const mgrVal = formatExternalManagerLabel(mgrEmail, mgrName);
+
+      if (!externalManagersByEmail.has(mgrLow)) {
+        externalManagersByEmail.set(mgrLow, { email: mgrEmail, name: mgrName, memberLines: [] });
+      }
+      const extMgr = externalManagersByEmail.get(mgrLow);
+      if (mgrName.length > extMgr.name.length) extMgr.name = mgrName;
+
+      const selfCacheEntry = ownLow
+        ? cacheEntries.find((e) => e && e.email && e.email.toLowerCase() === ownLow)
+        : null;
+      if (p.primaryEmail && ownLow !== mgrLow) {
+        extMgr.memberLines.push(
+          formatFamilyMemberEntry(p.primaryEmail, selfCacheEntry?.name || p.gaiaName || '', 'MEMBER')
+        );
+      }
+      for (const entry of cacheEntries) {
+        if (!entry || !entry.email) continue;
+        const eLow = entry.email.toLowerCase();
+        if (eLow === mgrLow || eLow === ownLow) continue;
+        extMgr.memberLines.push(formatFamilyMemberEntry(entry.email, entry.name, entry.role));
+        if (!managerByMemberEmail.has(eLow)) {
+          managerByMemberEmail.set(eLow, mgrVal);
+        }
+      }
+    }
+
+    const hasCompleteCacheSnapshot = selfIsCacheManager || Boolean(externalMgrEntry);
+    if (!hasCompleteCacheSnapshot) {
+      for (const mGaia of memberGaiaIds) {
+        const resolved = globalGaiaMap.get(mGaia);
+        if (!resolved || !resolved.email) continue;
+        const eLow = resolved.email.toLowerCase();
+        if (eLow === ownLow || removedEmails.has(eLow) || seenEmails.has(eLow)) continue;
+        seenEmails.add(eLow);
+        memberLines.push(formatFamilyMemberEntry(resolved.email, resolved.name, 'MEMBER'));
+      }
+    }
+
+    if (isManager && p.primaryEmail) {
+      for (const eLow of seenEmails) {
+        if (!managerByMemberEmail.has(eLow)) {
+          managerByMemberEmail.set(eLow, formatExternalManagerLabel(p.primaryEmail, p.gaiaName));
+        }
+      }
+    }
+
+    const emittedProfileEmails = new Set();
+    if (p.primaryEmail) {
+      emittedProfileEmails.add(ownLow);
+      const savedPrimary = savedSvcByEmail.get(ownLow);
+      let primarySvc = mergeUnifiedService('Gmail', historyHints.hasGemini ? 'Gemini' : '');
+      if (savedPrimary) primarySvc = mergeUnifiedService(primarySvc, savedPrimary.service);
+      const primaryProf = {
+        browser: p.browser || '',
+        dir: p.dir || '',
+        email: p.primaryEmail,
+        gaiaName: p.gaiaName || '',
+        profileLabel: p.profileLabel || '',
+        service: primarySvc,
+        tier: historyHints.tierHint || '',
+        passkey: p.passkey || '',
+        phone: p.phone || '',
+        recoveryEmail: p.recoveryEmail || '',
+        isFamilyManager: isManager,
+        familyMembers: dedupeFamilyMemberLines(memberLines).join('\n'),
+      };
+      allOutputProfiles.push(primaryProf);
+      if (!primaryProfileByEmail.has(ownLow)) primaryProfileByEmail.set(ownLow, primaryProf);
+    }
+
+    for (const sec of secondaryAccounts) {
+      const sLow = sec.email.toLowerCase();
+      if (emittedProfileEmails.has(sLow)) continue;
+      emittedProfileEmails.add(sLow);
+      const savedSec = savedSvcByEmail.get(sLow);
+      allOutputProfiles.push({
+        browser: p.browser || '',
+        dir: p.dir || '',
+        email: sec.email,
+        gaiaName: sec.name || p.gaiaName || '',
+        profileLabel: p.profileLabel || '',
+        service: savedSec ? mergeUnifiedService('Google / Gmail', savedSec.service) : 'Google / Gmail',
+        tier: '',
+        passkey: '',
+        phone: p.phone || '',
+        recoveryEmail: '',
+        isFamilyManager: false,
+        familyMembers: '',
+      });
+    }
+
+    for (const saved of savedLogins) {
+      const lLow = saved.email.toLowerCase();
+      if (emittedProfileEmails.has(lLow)) continue;
+      emittedProfileEmails.add(lLow);
+      allOutputProfiles.push({
+        browser: p.browser || '',
+        dir: p.dir || '',
+        email: saved.email,
+        gaiaName: '',
+        profileLabel: p.profileLabel || '',
+        service: saved.service,
+        tier: '',
+        passkey: '',
+        phone: '',
+        recoveryEmail: '',
+        isFamilyManager: false,
+        familyMembers: '',
+      });
+    }
+  }
+
+  const profileByEmail = new Map(primaryProfileByEmail);
+  for (const prof of allOutputProfiles) {
+    const low = String(prof.email || '').trim().toLowerCase();
+    if (low && !profileByEmail.has(low)) profileByEmail.set(low, prof);
+  }
+
+  for (const [mgrLow, mgr] of externalManagersByEmail.entries()) {
+    const mgrMembers = dedupeFamilyMemberLines(mgr.memberLines).filter((line) => {
+      const m = line.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+      return !m || m[1].toLowerCase() !== mgrLow;
+    });
+    const mgrNote = mgr.name
+      ? `Chủ nhóm Family (${mgr.name} · từ cache trình duyệt)`
+      : 'Chủ nhóm Family (từ cache trình duyệt)';
+    const existing = profileByEmail.get(mgrLow);
+    if (existing) {
+      existing.service = mergeUnifiedService(existing.service || 'Google / Gmail', 'Google / Gmail');
+      existing.tier = mergeUnifiedTier(existing.tier, 'Google AI Pro (Family)');
+      existing.isFamilyManager = true;
+      if (!existing.gaiaName && mgr.name) existing.gaiaName = mgr.name;
+      if (!ownManagerCacheEmails.has(mgrLow)) {
+        const curLines = existing.familyMembers ? existing.familyMembers.split('\n') : [];
+        existing.familyMembers = dedupeFamilyMemberLines([...curLines, ...mgrMembers]).join('\n');
+      }
+      if (!existing.note && !existing.profileLabel) existing.note = mgrNote;
+    } else {
+      const newProf = {
+        browser: '',
+        dir: '',
+        email: mgr.email,
+        gaiaName: mgr.name || '',
+        profileLabel: '',
+        service: 'Google / Gmail',
+        tier: 'Google AI Pro (Family)',
+        passkey: '',
+        phone: '',
+        recoveryEmail: '',
+        isFamilyManager: true,
+        familyMembers: mgrMembers.join('\n'),
+        note: mgrNote,
+      };
+      allOutputProfiles.push(newProf);
+      profileByEmail.set(mgrLow, newProf);
+    }
+  }
+
+  for (const ck of cockpitAccounts || []) {
+    if (!ck || !ck.email) continue;
+    const ckEmail = String(ck.email).trim();
+    const ckLow = ckEmail.toLowerCase();
+    if (!VALID_EMAIL_RE.test(ckEmail) || profileByEmail.has(ckLow)) continue;
+    const ckName = String(ck.name || '').trim();
+    const newProf = {
+      browser: 'Cockpit',
+      dir: '',
+      email: ckEmail,
+      gaiaName: ckName,
+      profileLabel: '',
+      service: 'Google / Gmail',
+      tier: '',
+      passkey: '',
+      phone: '',
+      recoveryEmail: '',
+      isFamilyManager: false,
+      familyMembers: '',
+      note: ckName ? `Cockpit Tools (${ckName})` : 'Cockpit Tools',
+    };
+    allOutputProfiles.push(newProf);
+    profileByEmail.set(ckLow, newProf);
+  }
+
+  for (const prof of allOutputProfiles) {
+    const ownLow = prof.email.toLowerCase();
+    const mgrLabel = managerByMemberEmail.get(ownLow);
+    const mgrEmailMatch = mgrLabel ? mgrLabel.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/) : null;
+    const mgrEmailLow = mgrEmailMatch ? mgrEmailMatch[1].toLowerCase() : '';
+    if (mgrLabel && mgrEmailLow !== ownLow && !ownManagerCacheEmails.has(ownLow) && !externalManagersByEmail.has(ownLow)) {
+      prof.isFamilyManager = false;
+    }
+    if (mgrLabel && !prof.isFamilyManager && mgrEmailLow !== ownLow) {
+      const existing = prof.familyMembers ? prof.familyMembers.split('\n') : [];
+      prof.familyMembers = dedupeFamilyMemberLines([`Chủ nhóm: ${mgrLabel}`, ...existing]).join('\n');
+    }
+  }
+
+  return allOutputProfiles;
+}
+
+function buildBrowserRecordsForRetrieve(profiles) {
+  return (Array.isArray(profiles) ? profiles : [])
+    .filter((p) => p && p.email)
+    .map((p) => ({
+      profile: p.profileLabel || '',
+      service: p.service || 'Google / Gmail',
+      tier: p.tier || '',
+      username: p.email,
+      passkey: p.passkey || '',
+      phone: p.phone || '',
+      recoveryEmail: p.recoveryEmail || '',
+      familyMembers: p.familyMembers || '',
+      isFamilyManager: Boolean(p.isFamilyManager),
+      isFamilyGroup: Boolean(p.isFamilyManager),
+      note: p.note || (p.browser ? `Hồ sơ ${p.browser}` : ''),
+    }));
+}
+
 function scanLocalBrowserProfiles() {
   const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
   const roots = [
@@ -545,131 +910,8 @@ function scanLocalBrowserProfiles() {
     }
   }
 
-  const managerByMemberEmail = new Map();
-  const allOutputProfiles = [];
-
-  for (const p of rawProfiles) {
-    const savedSvcByEmail = new Map(p.savedLogins.map((l) => [l.email.toLowerCase(), l]));
-    const ownLow = p.primaryEmail.toLowerCase();
-    const removedEmails = new Set();
-    for (const rGaia of p.historyHints.removedGaiaIds) {
-      const resolved = globalGaiaMap.get(rGaia);
-      if (resolved && resolved.email) removedEmails.add(resolved.email.toLowerCase());
-    }
-
-    const memberLines = [];
-    const seenEmails = new Set();
-    let isManager = p.historyHints.isFamilyManager;
-
-    for (const entry of p.cacheEntries) {
-      const eLow = entry.email.toLowerCase();
-      if (removedEmails.has(eLow)) continue;
-      if (eLow === ownLow) {
-        if (entry.role === 'MANAGER') isManager = true;
-        continue;
-      }
-      seenEmails.add(eLow);
-      memberLines.push(formatFamilyMemberEntry(entry.email, entry.name, entry.role));
-      if (entry.role === 'MANAGER' && ownLow) {
-        const mgrVal = entry.name && entry.name.toLowerCase() !== eLow ? `${entry.email} (${entry.name})` : entry.email;
-        managerByMemberEmail.set(ownLow, mgrVal);
-      }
-    }
-
-    for (const mGaia of p.historyHints.memberGaiaIds) {
-      const resolved = globalGaiaMap.get(mGaia);
-      if (!resolved || !resolved.email) continue;
-      const eLow = resolved.email.toLowerCase();
-      if (eLow === ownLow || removedEmails.has(eLow) || seenEmails.has(eLow)) continue;
-      seenEmails.add(eLow);
-      memberLines.push(formatFamilyMemberEntry(resolved.email, resolved.name, 'MEMBER'));
-    }
-
-    if (isManager || (ownLow && p.cacheEntries.some((e) => e.email.toLowerCase() === ownLow && e.role === 'MANAGER'))) {
-      for (const eLow of seenEmails) {
-        if (!managerByMemberEmail.has(eLow) && p.primaryEmail) {
-          const mgrVal = p.gaiaName && p.gaiaName.toLowerCase() !== ownLow ? `${p.primaryEmail} (${p.gaiaName})` : p.primaryEmail;
-          managerByMemberEmail.set(eLow, mgrVal);
-        }
-      }
-    }
-
-    const emittedProfileEmails = new Set();
-    if (p.primaryEmail) {
-      emittedProfileEmails.add(ownLow);
-      const savedPrimary = savedSvcByEmail.get(ownLow);
-      let primarySvc = mergeUnifiedService('Gmail', p.historyHints.hasGemini ? 'Gemini' : '');
-      if (savedPrimary) primarySvc = mergeUnifiedService(primarySvc, savedPrimary.service);
-      allOutputProfiles.push({
-        browser: p.browser,
-        dir: p.dir,
-        email: p.primaryEmail,
-        gaiaName: p.gaiaName,
-        profileLabel: p.profileLabel,
-        service: primarySvc,
-        tier: p.historyHints.tierHint,
-        passkey: p.passkey,
-        phone: p.phone,
-        recoveryEmail: p.recoveryEmail,
-        isFamilyManager: isManager,
-        familyMembers: dedupeFamilyMemberLines(memberLines).join('\n'),
-      });
-    }
-
-    for (const sec of p.secondaryAccounts) {
-      const sLow = sec.email.toLowerCase();
-      if (emittedProfileEmails.has(sLow)) continue;
-      emittedProfileEmails.add(sLow);
-      const savedSec = savedSvcByEmail.get(sLow);
-      allOutputProfiles.push({
-        browser: p.browser,
-        dir: p.dir,
-        email: sec.email,
-        gaiaName: sec.name || p.gaiaName,
-        profileLabel: p.profileLabel,
-        service: savedSec ? mergeUnifiedService('Google / Gmail', savedSec.service) : 'Google / Gmail',
-        tier: '',
-        passkey: '',
-        phone: p.phone,
-        recoveryEmail: '',
-        isFamilyManager: false,
-        familyMembers: '',
-      });
-    }
-
-    for (const saved of p.savedLogins) {
-      const lLow = saved.email.toLowerCase();
-      if (emittedProfileEmails.has(lLow)) continue;
-      emittedProfileEmails.add(lLow);
-      allOutputProfiles.push({
-        browser: p.browser,
-        dir: p.dir,
-        email: saved.email,
-        gaiaName: '',
-        profileLabel: p.profileLabel,
-        service: saved.service,
-        tier: '',
-        passkey: '',
-        phone: '',
-        recoveryEmail: '',
-        isFamilyManager: false,
-        familyMembers: '',
-      });
-    }
-  }
-
-  for (const prof of allOutputProfiles) {
-    const ownLow = prof.email.toLowerCase();
-    const mgrLabel = managerByMemberEmail.get(ownLow);
-    const mgrEmailMatch = mgrLabel ? mgrLabel.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/) : null;
-    const mgrEmailLow = mgrEmailMatch ? mgrEmailMatch[1].toLowerCase() : '';
-    if (mgrLabel && !prof.isFamilyManager && mgrEmailLow !== ownLow) {
-      const existing = prof.familyMembers ? prof.familyMembers.split('\n') : [];
-      prof.familyMembers = dedupeFamilyMemberLines([`Chủ nhóm: ${mgrLabel}`, ...existing]).join('\n');
-    }
-  }
-
-  return allOutputProfiles;
+  const cockpitAccounts = scanLocalCockpitAccounts();
+  return assembleScannedProfiles(rawProfiles, globalGaiaMap, cockpitAccounts);
 }
 
 function getPublicUrl() {
@@ -1429,20 +1671,7 @@ const server = http.createServer(async (req, res) => {
         }
       }
       const syncedReminders = loadSyncedMap();
-      const browserRecords = profiles
-        .filter((p) => p && p.email)
-        .map((p) => ({
-          profile: p.profileLabel || '',
-          service: p.service || 'Google / Gmail',
-          tier: p.tier || '',
-          username: p.email,
-          passkey: p.passkey || '',
-          phone: p.phone || '',
-          recoveryEmail: p.recoveryEmail || '',
-          familyMembers: p.familyMembers || '',
-          isFamilyManager: Boolean(p.isFamilyManager),
-          note: p.browser ? `Hồ sơ ${p.browser}` : '',
-        }));
+      const browserRecords = buildBrowserRecordsForRetrieve(profiles);
       const mergedAccounts = mergeDiscoveredAccounts(vaultAccounts, [], browserRecords, new Set());
       const remoteAddr = String(req.socket?.remoteAddress || '');
       const isLoopback = remoteAddr === '127.0.0.1' || remoteAddr === '::1' || remoteAddr === '::ffff:127.0.0.1';
@@ -1672,4 +1901,11 @@ if (require.main === module) {
   }, 800).unref();
 }
 
-module.exports = { server };
+module.exports = {
+  server,
+  scanProfileFamilyCache,
+  scanLocalCockpitAccounts,
+  scanLocalBrowserProfiles,
+  assembleScannedProfiles,
+  buildBrowserRecordsForRetrieve,
+};

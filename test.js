@@ -1465,4 +1465,378 @@ assert.ok(!libText.includes('EDATE('), 'lib.js must not use EDATE() anymore');
 assert.ok(!gasText.includes('EDATE('), 'GoogleAppsScript.js must not use EDATE() anymore');
 assert.ok(htmlText.includes('const DAYS_PER_MONTH = 30;'), 'index.html must define DAYS_PER_MONTH = 30');
 
+// 24. Server family cache freshness, false-positive manager fix, external manager emission & Cockpit discovery
+const os = require('node:os');
+const zlib = require('node:zlib');
+const {
+  scanProfileFamilyCache,
+  scanLocalCockpitAccounts,
+  assembleScannedProfiles,
+  buildBrowserRecordsForRetrieve,
+} = require('./server');
+
+// 24a. False-positive manager (visited /family/create then joined another manager) + external manager emit & enrich
+const assembledFamily = assembleScannedProfiles(
+  [
+    {
+      browser: 'Chrome',
+      dir: 'Profile 219',
+      primaryEmail: 'ahasolukas@gmail.com',
+      gaiaName: 'Lukas Ahaso',
+      profileLabel: 'Profile 219 · Lukas Ahaso',
+      secondaryAccounts: [],
+      savedLogins: [],
+      passkey: '',
+      phone: '',
+      recoveryEmail: '',
+      historyHints: {
+        isFamilyManager: true,
+        removedGaiaIds: new Set(),
+        memberGaiaIds: [],
+        hasGemini: false,
+        tierHint: '',
+      },
+      cacheEntries: [
+        { email: 'muongtrade1@gmail.com', name: 'nguyen muong', role: 'MANAGER' },
+        { email: 'ahasolukas@gmail.com', name: 'Lukas Ahaso', role: 'MEMBER' },
+        { email: 'bnhunganh888@gmail.com', name: 'Hùng Anh Nguyễn', role: 'MEMBER' },
+      ],
+    },
+    {
+      browser: 'Edge',
+      dir: 'Default',
+      primaryEmail: 'ahasolukas@gmail.com',
+      gaiaName: 'Lukas Ahaso',
+      profileLabel: 'Edge Default · Profile 1',
+      secondaryAccounts: [],
+      savedLogins: [],
+      passkey: '',
+      phone: '',
+      recoveryEmail: '',
+      historyHints: {
+        isFamilyManager: true,
+        removedGaiaIds: new Set(),
+        memberGaiaIds: [],
+        hasGemini: false,
+        tierHint: '',
+      },
+      cacheEntries: [],
+    },
+    {
+      browser: 'Chrome',
+      dir: 'Profile 232',
+      primaryEmail: 'haphuongdi1417201@gmail.com',
+      gaiaName: 'Nguyễn Diệu',
+      profileLabel: 'Profile 232 · Nguyễn Diệu',
+      secondaryAccounts: [],
+      savedLogins: [],
+      passkey: '',
+      phone: '',
+      recoveryEmail: '',
+      historyHints: {
+        isFamilyManager: true,
+        removedGaiaIds: new Set(),
+        memberGaiaIds: [],
+        hasGemini: false,
+        tierHint: '',
+      },
+      cacheEntries: [
+        { email: 'nglong762000@gmail.com', name: '', role: 'MANAGER' },
+        { email: 'haphuongdi1417201@gmail.com', name: 'Nguyễn Diệu', role: 'MEMBER' },
+      ],
+    },
+    {
+      browser: 'Chrome',
+      dir: 'Profile 50',
+      primaryEmail: 'existingmgr@gmail.com',
+      gaiaName: 'Existing Mgr',
+      profileLabel: 'Profile 50 · Existing Mgr',
+      secondaryAccounts: [],
+      savedLogins: [],
+      passkey: '',
+      phone: '',
+      recoveryEmail: '',
+      historyHints: {
+        isFamilyManager: false,
+        removedGaiaIds: new Set(),
+        memberGaiaIds: [],
+        hasGemini: true,
+        tierHint: '',
+      },
+      cacheEntries: [],
+    },
+    {
+      browser: 'Chrome',
+      dir: 'Profile 51',
+      primaryEmail: 'memberofexisting@gmail.com',
+      gaiaName: 'Member One',
+      profileLabel: 'Profile 51 · Member One',
+      secondaryAccounts: [],
+      savedLogins: [],
+      passkey: '',
+      phone: '',
+      recoveryEmail: '',
+      historyHints: {
+        isFamilyManager: true,
+        removedGaiaIds: new Set(),
+        memberGaiaIds: [],
+        hasGemini: false,
+        tierHint: '',
+      },
+      cacheEntries: [
+        { email: 'existingmgr@gmail.com', name: 'Existing Mgr', role: 'MANAGER' },
+        { email: 'memberofexisting@gmail.com', name: 'Member One', role: 'MEMBER' },
+        { email: 'fellow2@gmail.com', name: 'Fellow Two', role: 'MEMBER' },
+      ],
+    },
+  ],
+  new Map(),
+  []
+);
+
+const pAhasoAll = assembledFamily.filter((p) => p.email === 'ahasolukas@gmail.com');
+const pAhaso = pAhasoAll.find((p) => p.browser === 'Chrome');
+assert.equal(pAhaso.isFamilyManager, false, 'Member with external MANAGER in cache must NOT be misclassified as manager');
+assert.ok(pAhaso.familyMembers.startsWith('Chủ nhóm: muongtrade1@gmail.com (nguyen muong)'));
+assert.ok(!pAhaso.familyMembers.includes('(Quản lý)'), 'External manager must not use legacy (Quản lý) format');
+assert.ok(pAhaso.familyMembers.includes('Hùng Anh Nguyễn (bnhunganh888@gmail.com)'));
+const pAhasoEdge = pAhasoAll.find((p) => p.browser === 'Edge');
+assert.equal(pAhasoEdge.isFamilyManager, false, 'Secondary browser profile without cache must also clear false-positive manager flag');
+assert.equal(pAhasoEdge.familyMembers, 'Chủ nhóm: muongtrade1@gmail.com (nguyen muong)');
+
+const pMuong = assembledFamily.find((p) => p.email === 'muongtrade1@gmail.com');
+assert.ok(pMuong, 'External Family Manager without own profile must be emitted');
+assert.equal(pMuong.service, 'Google / Gmail');
+assert.equal(pMuong.tier, 'Google AI Pro (Family)');
+assert.equal(pMuong.isFamilyManager, true);
+assert.equal(pMuong.note, 'Chủ nhóm Family (nguyen muong · từ cache trình duyệt)');
+assert.ok(pMuong.familyMembers.includes('Lukas Ahaso (ahasolukas@gmail.com)'));
+assert.ok(pMuong.familyMembers.includes('Hùng Anh Nguyễn (bnhunganh888@gmail.com)'));
+assert.ok(!pMuong.familyMembers.includes('muongtrade1@gmail.com'));
+
+const pHaphuong = assembledFamily.find((p) => p.email === 'haphuongdi1417201@gmail.com');
+assert.equal(pHaphuong.isFamilyManager, false);
+assert.equal(pHaphuong.familyMembers, 'Chủ nhóm: nglong762000@gmail.com');
+
+const pExistingMgrAll = assembledFamily.filter((p) => p.email === 'existingmgr@gmail.com');
+assert.equal(pExistingMgrAll.length, 1, 'Existing manager profile must be enriched in place without duplicating');
+assert.equal(pExistingMgrAll[0].isFamilyManager, true);
+assert.equal(pExistingMgrAll[0].tier, 'Google AI Pro (Family)');
+assert.ok(pExistingMgrAll[0].familyMembers.includes('Member One (memberofexisting@gmail.com)'));
+assert.ok(pExistingMgrAll[0].familyMembers.includes('Fellow Two (fellow2@gmail.com)'));
+assert.ok(!pExistingMgrAll[0].familyMembers.includes('existingmgr@gmail.com'));
+
+// 24b. Freshest complete cache snapshot takes precedence over stale removed members
+const buildFamilyGzipBlock = (entries) => {
+  const chunks = [Buffer.from('https://lh3.googleusercontent.com/avatar ')];
+  for (const e of entries) {
+    const emailBuf = Buffer.from(e.email, 'utf8');
+    const lastBuf = Buffer.from(e.lastName || 'User', 'utf8');
+    const firstBuf = Buffer.from(e.firstName || 'Test', 'utf8');
+    const roleBuf = Buffer.from(
+      e.role === 'MANAGER' ? ' Family manager ' : e.role === 'INVITED' ? ' Pending invitation ' : ' Member ',
+      'utf8'
+    );
+    chunks.push(
+      Buffer.from([0x22, emailBuf.length]),
+      emailBuf,
+      Buffer.from([0x2a, lastBuf.length]),
+      lastBuf,
+      Buffer.from([0x32, firstBuf.length]),
+      firstBuf,
+      roleBuf
+    );
+  }
+  return zlib.gzipSync(Buffer.concat(chunks));
+};
+
+const tmpCacheProfile = fs.mkdtempSync(path.join(os.tmpdir(), 'qlbh-cache-test-'));
+const tmpFallbackProfile = fs.mkdtempSync(path.join(os.tmpdir(), 'qlbh-cache-fb-'));
+try {
+  const cacheDataDir = path.join(tmpCacheProfile, 'Cache', 'Cache_Data');
+  fs.mkdirSync(cacheDataDir, { recursive: true });
+  const stalePath = path.join(cacheDataDir, 'f_000001');
+  const freshPath = path.join(cacheDataDir, 'f_000002');
+  const partialNewestPath = path.join(cacheDataDir, 'f_000003');
+
+  fs.writeFileSync(
+    stalePath,
+    buildFamilyGzipBlock([
+      { email: 'mgr@gmail.com', firstName: 'Boss', lastName: 'One', role: 'MANAGER' },
+      { email: 'kept1@gmail.com', firstName: 'Kept', lastName: 'One', role: 'MEMBER' },
+      { email: 'removed_old@gmail.com', firstName: 'Removed', lastName: 'Old', role: 'MEMBER' },
+    ])
+  );
+  fs.writeFileSync(
+    freshPath,
+    buildFamilyGzipBlock([
+      { email: 'mgr@gmail.com', firstName: 'Boss', lastName: 'One', role: 'MANAGER' },
+      { email: 'kept1@gmail.com', firstName: 'Kept', lastName: 'One', role: 'MEMBER' },
+      { email: 'kept2@gmail.com', firstName: 'Kept', lastName: 'Two', role: 'MEMBER' },
+    ])
+  );
+  fs.writeFileSync(
+    partialNewestPath,
+    buildFamilyGzipBlock([
+      { email: 'mgr@gmail.com', firstName: 'Boss', lastName: 'One', role: 'MEMBER' },
+    ])
+  );
+  const baseSec = Math.floor(Date.now() / 1000) - 60;
+  fs.utimesSync(stalePath, baseSec - 20, baseSec - 20);
+  fs.utimesSync(freshPath, baseSec - 10, baseSec - 10);
+  fs.utimesSync(partialNewestPath, baseSec, baseSec);
+
+  const scannedFresh = scanProfileFamilyCache(tmpCacheProfile);
+  const freshEmails = scannedFresh.map((e) => e.email).sort();
+  assert.deepEqual(freshEmails, ['kept1@gmail.com', 'kept2@gmail.com', 'mgr@gmail.com']);
+  assert.equal(scannedFresh.find((e) => e.email === 'mgr@gmail.com').role, 'MANAGER');
+
+  // Fallback when no block has a MANAGER entry merges across files
+  const fbDir = path.join(tmpFallbackProfile, 'Cache', 'Cache_Data');
+  fs.mkdirSync(fbDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(fbDir, 'f_000010'),
+    buildFamilyGzipBlock([{ email: 'part1@gmail.com', firstName: 'Part', lastName: 'One', role: 'MEMBER' }])
+  );
+  fs.writeFileSync(
+    path.join(fbDir, 'f_000011'),
+    buildFamilyGzipBlock([{ email: 'part2@gmail.com', firstName: 'Part', lastName: 'Two', role: 'MEMBER' }])
+  );
+  const scannedFb = scanProfileFamilyCache(tmpFallbackProfile);
+  assert.deepEqual(scannedFb.map((e) => e.email).sort(), ['part1@gmail.com', 'part2@gmail.com']);
+} finally {
+  fs.rmSync(tmpCacheProfile, { recursive: true, force: true });
+  fs.rmSync(tmpFallbackProfile, { recursive: true, force: true });
+}
+
+// 24c. Cockpit read-only discovery & merge preserves existing profile/tier/password/2FA without exposing tokens
+const tmpCockpitDir = fs.mkdtempSync(path.join(os.tmpdir(), 'qlbh-cockpit-test-'));
+try {
+  const { DatabaseSync } = require('node:sqlite');
+  const dbPath = path.join(tmpCockpitDir, 'antigravity_accounts.sqlite');
+  const db = new DatabaseSync(dbPath);
+  db.exec(`
+    CREATE TABLE summaries (
+      source INTEGER NOT NULL,
+      position INTEGER NOT NULL,
+      account_id TEXT NOT NULL,
+      email TEXT NOT NULL,
+      name TEXT,
+      created_at INTEGER NOT NULL,
+      last_used INTEGER NOT NULL,
+      payload TEXT,
+      PRIMARY KEY(source, position)
+    );
+  `);
+  const ins = db.prepare(
+    'INSERT INTO summaries (source, position, account_id, email, name, created_at, last_used, payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  );
+  ins.run(0, 0, 'a1', 'ndo62112@gmail.com', 'Ngọc Đỗ', 1, 1, '{"refresh_token":"MUST_NOT_EXPOSE_1"}');
+  ins.run(0, 1, 'a2', 'phuquang818182@gmail.com', 'Trung Nguyen', 1, 1, '{"access_token":"MUST_NOT_EXPOSE_2"}');
+  ins.run(0, 2, 'a3', 'existingchrome@gmail.com', 'Chrome Owner', 1, 1, '{"oauth":"MUST_NOT_EXPOSE_3"}');
+  db.close();
+
+  fs.writeFileSync(
+    path.join(tmpCockpitDir, 'accounts.json'),
+    JSON.stringify({
+      version: 1,
+      accounts: [
+        { id: 'j1', email: 'jsononly@gmail.com', name: 'Json Only', refresh_token: 'MUST_NOT_EXPOSE_4' },
+        { id: 'j2', email: 'ndo62112@gmail.com', name: '' },
+      ],
+    }),
+    'utf8'
+  );
+
+  const cockpitList = scanLocalCockpitAccounts(tmpCockpitDir);
+  assert.equal(cockpitList.length, 4);
+  for (const item of cockpitList) {
+    assert.deepEqual(Object.keys(item).sort(), ['email', 'name'], 'Cockpit reader must ONLY expose email and name');
+  }
+  assert.equal(cockpitList.find((c) => c.email === 'ndo62112@gmail.com').name, 'Ngọc Đỗ');
+  assert.equal(cockpitList.find((c) => c.email === 'jsononly@gmail.com').name, 'Json Only');
+
+  const assembledWithCockpit = assembleScannedProfiles(
+    [
+      {
+        browser: 'Chrome',
+        dir: 'Profile 9',
+        primaryEmail: 'existingchrome@gmail.com',
+        gaiaName: 'Chrome Owner',
+        profileLabel: 'Profile 9 · Chrome Owner',
+        secondaryAccounts: [],
+        savedLogins: [],
+        passkey: 'Đã bật Passkey (Chrome Enclave)',
+        phone: '',
+        recoveryEmail: '',
+        historyHints: {
+          isFamilyManager: false,
+          removedGaiaIds: new Set(),
+          memberGaiaIds: [],
+          hasGemini: true,
+          tierHint: 'Google AI Ultra',
+        },
+        cacheEntries: [],
+      },
+    ],
+    new Map(),
+    cockpitList
+  );
+
+  const chromeEntries = assembledWithCockpit.filter((p) => p.email === 'existingchrome@gmail.com');
+  assert.equal(chromeEntries.length, 1);
+  assert.equal(chromeEntries[0].profileLabel, 'Profile 9 · Chrome Owner');
+  assert.equal(chromeEntries[0].tier, 'Google AI Ultra');
+  assert.ok(assembledWithCockpit.some((p) => p.email === 'ndo62112@gmail.com' && p.browser === 'Cockpit'));
+  assert.ok(assembledWithCockpit.some((p) => p.email === 'phuquang818182@gmail.com' && p.browser === 'Cockpit'));
+
+  const vaultBefore = [
+    {
+      id: 'v-existing',
+      profile: 'Profile 9 · Chrome Owner',
+      service: 'Google / Gmail',
+      tier: 'Google AI Ultra (Family)',
+      username: 'existingchrome@gmail.com',
+      password: 'vault-secret-pass-1',
+      twoFa: 'JBSWY3DPEHPK3PXP',
+      note: 'Vault note',
+    },
+    {
+      id: 'v-ndo',
+      profile: 'Custom Profile',
+      service: 'Google / Gmail',
+      tier: 'Google AI Pro',
+      username: 'ndo62112@gmail.com',
+      password: 'vault-secret-pass-2',
+      twoFa: 'GEZDGNBVGY3TQOJQ',
+      note: 'Existing ndo note',
+    },
+  ];
+  const mergedVault = mergeDiscoveredAccounts(
+    vaultBefore,
+    [],
+    buildBrowserRecordsForRetrieve(assembledWithCockpit),
+    new Set()
+  );
+  const mChrome = mergedVault.find((a) => a.username === 'existingchrome@gmail.com');
+  assert.equal(mChrome.profile, 'Profile 9 · Chrome Owner');
+  assert.equal(mChrome.tier, 'Google AI Ultra (Family)');
+  assert.equal(mChrome.password, 'vault-secret-pass-1');
+  assert.equal(mChrome.twoFa, 'JBSWY3DPEHPK3PXP');
+
+  const mNdo = mergedVault.find((a) => a.username === 'ndo62112@gmail.com');
+  assert.equal(mNdo.profile, 'Custom Profile');
+  assert.equal(mNdo.tier, 'Google AI Pro');
+  assert.equal(mNdo.password, 'vault-secret-pass-2');
+  assert.equal(mNdo.twoFa, 'GEZDGNBVGY3TQOJQ');
+
+  const mPhu = mergedVault.find((a) => a.username === 'phuquang818182@gmail.com');
+  assert.ok(mPhu, 'Cockpit-only account phuquang818182@gmail.com must be discovered');
+  assert.equal(mPhu.service, 'Google / Gmail');
+  assert.equal(mPhu.password, '');
+  assert.equal(mPhu.twoFa, '');
+} finally {
+  fs.rmSync(tmpCockpitDir, { recursive: true, force: true });
+}
+
 console.log('ALL TESTS PASSED');
