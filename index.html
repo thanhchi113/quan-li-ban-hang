@@ -1268,6 +1268,33 @@
       color: var(--muted);
     }
 
+    .refund-total {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      padding: 10px 20px;
+      border: 0;
+      border-top: 1px solid var(--sem-refund-border);
+      background: var(--sem-refund-bg);
+      color: var(--sem-refund-text);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+    .refund-total strong { font-size: 19px; overflow-wrap: anywhere; }
+    .refund-total-count { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .refund-total-link { margin-left: auto; font-size: 12px; }
+    .refund-total:hover .refund-total-link { text-decoration: underline; }
+    .refund-total:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+    @media (max-width: 640px) {
+      .refund-total { padding: 10px 14px; }
+      .refund-total-label { flex-basis: 100%; }
+      .refund-total strong { font-size: 17px; }
+    }
+
     /* Section 2: Urgent Queue & Product Breakdown Pair */
     .pair-grid {
       display: grid;
@@ -4661,6 +4688,13 @@
             <div class="kpi-val mono" id="kpiSoon">0<small>đơn</small></div>
             <div class="kpi-note" id="kpiCalNote">Đã đặt lịch nhắc ĐT: 0/0 đơn</div>
           </div>
+          <button type="button" class="refund-total" id="btnRefundTotal" aria-controls="refundLedgerSection"
+                  title="Tổng tiền hoàn thực tế của tất cả khoản đã lưu, kể cả khoản tắt trừ doanh thu">
+            <span class="refund-total-label">Tổng tiền đã hoàn cho khách</span>
+            <strong class="mono" id="kpiRefundTotal">0 đ</strong>
+            <span class="refund-total-count" id="kpiRefundCount">0 khoản</span>
+            <span class="refund-total-link">Xem sổ hoàn tiền →</span>
+          </button>
         </section>
 
         <!-- Banner riêng cho màn hình: Đơn cần nhắc hạn -->
@@ -13606,7 +13640,7 @@
       const grossProfitVnd = grossRevVnd - totalCostVnd;
 
       const enabledRefundVnd = (typeof refundsState !== 'undefined' && Array.isArray(refundsState))
-        ? refundsState.reduce((sum, r) => sum + (r && r.enabled !== false ? Math.max(0, Math.round(Number(r.refundAmount) || 0)) : 0), 0)
+        ? summarizeRefunds(refundsState).enabledVnd
         : 0;
       const isDeductingRefunds = typeof deductRefundsEnabled !== 'undefined' ? deductRefundsEnabled : true;
       const appliedRefundVnd = isDeductingRefunds ? enabledRefundVnd : 0;
@@ -21356,26 +21390,45 @@
         : 'Đã TẮT trừ mục hoàn tiền (hiển thị doanh thu & lợi nhuận gốc).');
     }
 
+    // Bật/tắt chỉ điều khiển khấu trừ doanh thu. Sổ vẫn ghi nhận toàn bộ tiền đã hoàn.
+    function summarizeRefunds(records) {
+      let totalVnd = 0;
+      let enabledVnd = 0;
+      let enabledCount = 0;
+      for (const record of records) {
+        const amount = Math.max(0, Math.round(Number(record?.refundAmount) || 0));
+        totalVnd += amount;
+        if (record && record.enabled !== false) {
+          enabledVnd += amount;
+          enabledCount++;
+        }
+      }
+      return { totalVnd, enabledVnd, enabledCount };
+    }
+
     function updateRefundsBadges() {
       const total = refundsState.length;
-      const enabledList = refundsState.filter((r) => r.enabled !== false);
-      const disabledCount = total - enabledList.length;
+      const { totalVnd, enabledVnd, enabledCount } = summarizeRefunds(refundsState);
+      const disabledCount = total - enabledCount;
+      document.getElementById('kpiRefundTotal').textContent = totalVnd.toLocaleString('vi-VN') + ' đ';
+      document.getElementById('kpiRefundCount').textContent = total.toLocaleString('vi-VN') + ' khoản';
 
       const navBadge = document.getElementById('navRefundsBadge');
-      if (navBadge) navBadge.textContent = String(enabledList.length);
+      if (navBadge) navBadge.textContent = String(enabledCount);
       const wsBadge = document.getElementById('wsBadgeRefunds');
-      if (wsBadge) wsBadge.textContent = String(enabledList.length);
+      if (wsBadge) wsBadge.textContent = String(enabledCount);
 
       const fcAll = document.getElementById('refFcAll');
       if (fcAll) fcAll.textContent = String(total);
       const fcEn = document.getElementById('refFcEnabled');
-      if (fcEn) fcEn.textContent = String(enabledList.length);
+      if (fcEn) fcEn.textContent = String(enabledCount);
       const fcDis = document.getElementById('refFcDisabled');
       if (fcDis) fcDis.textContent = String(disabledCount);
+      return enabledVnd;
     }
 
     function renderRefundsTable() {
-      updateRefundsBadges();
+      const enabledSum = updateRefundsBadges();
       updateRefundToggleButtonsUI();
       const tbody = document.getElementById('refundsBody');
       if (!tbody) return;
@@ -21419,7 +21472,6 @@
       }
 
       const currentRefIdx = lastRefMatches.findIndex((m) => m.id === activeRefJumpId);
-      const enabledSum = refundsState.reduce((s, r) => s + (r.enabled !== false ? (r.refundAmount || 0) : 0), 0);
       const metaEl = document.getElementById('refTableMeta');
       if (metaEl) {
         const statusText = deductRefundsEnabled
@@ -22083,6 +22135,10 @@
         populateRefundFromOrder(matched);
         document.getElementById('refOrderComboWrap')?.classList.remove('open');
       }
+    });
+    document.getElementById('btnRefundTotal').addEventListener('click', () => {
+      if (currentWorkspaceView !== 'refunds') switchWorkspaceView('refunds', { scroll: false });
+      document.getElementById('refundLedgerSection').scrollIntoView({ block: 'nearest' });
     });
     document.getElementById('btnOpenRefundCalc')?.addEventListener('click', () => openRefundModal(null));
     document.getElementById('btnTopNewRefund')?.addEventListener('click', () => openRefundModal(null));

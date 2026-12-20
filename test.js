@@ -1248,6 +1248,23 @@ scriptMatches.forEach((m, idx) => {
   }
 });
 
+// The refund ledger total includes all actual payouts, even when deductions are off.
+{
+  const start = htmlText.indexOf('    function summarizeRefunds(');
+  assert.ok(start >= 0);
+  const summarize = vm.runInNewContext('(' + htmlText.slice(start, htmlText.indexOf('\n    }', start) + 6) + ')');
+  assert.equal(summarize([]).totalVnd, 0);
+  const records = [
+    { refundAmount: 5000, enabled: true },
+    { refundAmount: 200000, enabled: false },
+    { refundAmount: 1000000 },
+  ];
+  assert.deepEqual({ ...summarize(records) }, { totalVnd: 1205000, enabledVnd: 1005000, enabledCount: 2 });
+  records[1].enabled = true;
+  assert.equal(summarize(records).totalVnd, 1205000);
+  assert.equal(summarize(records).enabledVnd, 1205000);
+}
+
 // Customer PNGs use only the current form's public fields, including unsaved edits.
 {
   const fields = {
