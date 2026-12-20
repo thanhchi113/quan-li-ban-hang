@@ -1248,6 +1248,47 @@ scriptMatches.forEach((m, idx) => {
   }
 });
 
+// Customer PNGs use only the current form's public fields, including unsaved edits.
+{
+  const fields = {
+    cCustomerName: 'Khách thử', cProduct: 'Gói A', cBuyDate: '2026-12-05',
+    cCustomEnd: '2027-01-04', cSalePrice: '620', cCostPrice: '222', cNote: 'PRIVATE',
+    refSalePriceInput: '150', refActualAmountInput: '5000', refRemainPctLabel: '3.3% (1/30 ngày)',
+  };
+  const ctx = vm.createContext({
+    document: { getElementById(id) { return { value: fields[id], textContent: fields[id] }; } },
+    refAmountMode: 'auto',
+  });
+  for (const name of [
+    'parseToVndAmount', 'parseDateToISO', 'calculateDaysDiff', 'formatDateShortVN',
+    'computeRefundResult', 'parseRefundVndInput', 'getActualRefundAmount', 'normalizeRefundRecord',
+    'isImageAmountValid', 'orderImageData', 'refundImageData',
+  ]) {
+    const start = htmlText.indexOf('    function ' + name + '(');
+    assert.ok(start >= 0, name);
+    vm.runInContext(htmlText.slice(start, htmlText.indexOf('\n    }', start) + 6), ctx);
+  }
+  const order = ctx.orderImageData('c');
+  assert.equal(order.total, '620.000 đ');
+  assert.equal(order.rows.find(([key]) => key === 'Thời hạn')[1], '30 ngày');
+  assert.doesNotMatch(JSON.stringify(order), /PRIVATE|222/);
+  fields.cSalePrice = 'abc';
+  assert.throws(() => ctx.orderImageData('c'), /giá bán/);
+  ctx.lastRefundCalc = {
+    ...ctx.computeRefundResult({ priceVnd: 150000, totalDays: 30, rawUsedDays: 29 }),
+    priceVnd: 150000, subject: 'Gói A', note: 'PRIVATE',
+  };
+  const refund = ctx.refundImageData();
+  assert.equal(refund.total, '5.000 đ');
+  assert.doesNotMatch(JSON.stringify(refund), /PRIVATE/);
+  assert.equal(ctx.normalizeRefundRecord({ refundAmount: 5000, refundDate: '2026-12-05' }).refundAmount, 5000);
+  ctx.refAmountMode = 'manual';
+  fields.refActualAmountInput = '4';
+  assert.equal(ctx.refundImageData().total, '4.000 đ');
+  ctx.lastRefundCalc = null;
+  assert.throws(() => ctx.refundImageData(), /giá mua/);
+}
+
 // 20b. "+ Nhập nguyên liệu" (#btnTopNewMaterial) is visible by default in .title-actions (not display:none) and unique
 const topMatMatch = htmlText.match(/<button\b[^>]*id="btnTopNewMaterial"[^>]*>/i);
 assert.ok(topMatMatch, '#btnTopNewMaterial must exist');

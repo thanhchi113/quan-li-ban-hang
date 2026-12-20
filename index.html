@@ -2451,6 +2451,12 @@
       border-bottom: 1px solid var(--border);
       margin-bottom: 2px;
     }
+    .customer-image-head { flex-wrap: wrap; }
+    .customer-image-head .panel-meta { flex: 1; text-align: right; }
+    .btn.customer-image-btn { height: 30px; padding: 0 10px; font-size: 12px; }
+    @media (max-width: 600px) {
+      .customer-image-head .panel-meta { order: 1; flex-basis: 100%; text-align: left; }
+    }
     .composer-sec-title {
       font-size: 12px;
       font-weight: 700;
@@ -5458,9 +5464,13 @@
       <form id="createForm" style="display:grid;gap:14px;">
         <!-- KHỐI 1: THÔNG TIN KHÁCH HÀNG & MẶT HÀNG -->
         <div class="composer-section">
-          <div class="composer-sec-head">
+          <div class="composer-sec-head customer-image-head">
             <span class="composer-sec-title">1. Khách hàng &amp; Sản phẩm</span>
             <span class="panel-meta" style="font-size:11.5px;">Bấm chọn nhanh hoặc tự gõ tên mới</span>
+            <button type="button" class="btn customer-image-btn" data-customer-image="c" title="Sao chép ảnh thông tin mua hàng để gửi khách">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 6"/></svg>
+              <span>Sao chép ảnh</span>
+            </button>
           </div>
 
           <div class="field f-full">
@@ -5685,9 +5695,13 @@
 
         <!-- KHỐI 1: THÔNG TIN KHÁCH HÀNG & MẶT HÀNG -->
         <div class="composer-section">
-          <div class="composer-sec-head">
+          <div class="composer-sec-head customer-image-head">
             <span class="composer-sec-title">1. Khách hàng &amp; Sản phẩm</span>
             <span class="panel-meta" style="font-size:11.5px;">Chỉnh sửa trực tiếp &amp; đẩy lên Google Sheet</span>
+            <button type="button" class="btn customer-image-btn" data-customer-image="e" title="Sao chép ảnh thông tin mua hàng để gửi khách">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 6"/></svg>
+              <span>Sao chép ảnh</span>
+            </button>
           </div>
 
           <div class="field f-full">
@@ -6274,6 +6288,10 @@
               <div class="mono" id="refAmountMain" style="font-size:22px;font-weight:700;color:var(--positive);line-height:1.25;margin-top:2px;">0 đ</div>
             </div>
             <span class="pill pos mono" id="refAmountRoundedPill" style="font-size:12px;height:26px;padding:0 10px;">Làm tròn nghìn: 0 đ</span>
+            <button type="button" class="btn customer-image-btn" data-customer-image="refund" title="Sao chép ảnh thông tin hoàn tiền để gửi khách">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 6"/></svg>
+              <span>Sao chép ảnh</span>
+            </button>
           </div>
 
           <div style="display:grid;gap:4px;">
@@ -15317,6 +15335,172 @@
       });
     }
 
+    // Chỉ đưa các trường dành cho khách vào ảnh, kể cả khi biểu mẫu chưa được lưu.
+    function isImageAmountValid(value) {
+      return /^\d+(?:[.,]\d+)*\s*(?:đ|vnđ|vnd)?$/i.test(value.trim());
+    }
+
+    function orderImageData(prefix) {
+      const value = field => document.getElementById(prefix + field).value.trim();
+      const customer = value('CustomerName');
+      const product = value('Product');
+      const buy = value('BuyDate');
+      const end = value('CustomEnd') || computeEndPreview(buy, value('Months'), '', prefix === 'c' ? cDurationUnit : eDurationUnit);
+      const days = calculateDaysDiff(end, buy);
+      if (!customer || !product) throw new Error('Nhập tên khách hàng và sản phẩm trước khi sao chép ảnh.');
+      if (!(days > 0)) throw new Error('Kiểm tra ngày mua và ngày hết hạn trước khi sao chép ảnh.');
+      const rawPrice = value('SalePrice');
+      const price = parseToVndAmount(rawPrice);
+      if (rawPrice && (!isImageAmountValid(rawPrice) || !Number.isSafeInteger(price))) {
+        throw new Error('Vui lòng kiểm tra giá bán.');
+      }
+      return {
+        title: 'Thông tin mua hàng',
+        rows: [
+          ['Khách hàng', customer],
+          ['Sản phẩm', product],
+          ['Ngày mua', formatDateShortVN(buy)],
+          ['Thời hạn', days + ' ngày'],
+          ['Ngày hết hạn', formatDateShortVN(end)],
+        ],
+        totalLabel: 'Giá bán',
+        total: rawPrice ? price.toLocaleString('vi-VN') + ' đ' : 'Chưa có giá',
+      };
+    }
+
+    function refundImageData() {
+      const c = lastRefundCalc;
+      if (!c?.valid || !(c.priceVnd > 0) || !Number.isSafeInteger(c.priceVnd) || !isImageAmountValid(document.getElementById('refSalePriceInput').value)) {
+        throw new Error('Kiểm tra giá mua và thời gian sử dụng trước khi sao chép ảnh.');
+      }
+      const money = amount => amount.toLocaleString('vi-VN') + ' đ';
+      const actual = getActualRefundAmount();
+      const rawAmount = document.getElementById('refActualAmountInput').value.trim();
+      if (!Number.isSafeInteger(actual) || actual < 0 || (rawAmount && !isImageAmountValid(rawAmount))) {
+        throw new Error('Vui lòng kiểm tra số tiền hoàn thực tế.');
+      }
+      const rows = [];
+      if (c.subject) rows.push(['Khách hàng / Gói', c.subject]);
+      if (c.buyISO && c.endISO) rows.push(['Thời hạn gói', formatDateShortVN(c.buyISO) + ' – ' + formatDateShortVN(c.endISO)]);
+      if (c.usedISO) rows.push(['Ngày ngưng sử dụng', formatDateShortVN(c.usedISO)]);
+      rows.push(
+        ['Giá mua ban đầu', money(c.priceVnd)],
+        ['Đơn giá ngày', money(c.dailyRate) + ' / ngày'],
+        ['Đã sử dụng', c.usedDays + ' ngày · ' + money(c.usedAmount)],
+        ['Còn lại', document.getElementById('refRemainPctLabel').textContent],
+      );
+      if (actual !== c.refundExact) rows.push(['Hoàn theo số ngày', money(c.refundExact)]);
+      return {
+        title: 'Thông tin hoàn tiền',
+        rows,
+        ratio: c.remainRatio,
+        totalLabel: 'Số tiền hoàn lại',
+        total: money(actual),
+      };
+    }
+
+    // Dựng riêng khung gửi khách ở độ phân giải 2x để ảnh không phụ thuộc vào vị trí cuộn.
+    function renderCustomerImage({ title, rows, ratio, totalLabel, total }) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const width = 580;
+      const pad = 26;
+      const valueWidth = 348;
+      const fontFamily = ' "Segoe UI", Arial, sans-serif';
+      const valueFont = '600 18px';
+      ctx.font = valueFont + fontFamily;
+      const lines = rows.map(([label, value]) => {
+        const parts = [''];
+        for (const word of value.split(/\s+/)) {
+          const last = parts.length - 1;
+          const next = (parts[last] + ' ' + word).trim();
+          if (ctx.measureText(next).width <= valueWidth) {
+            parts[last] = next;
+          } else {
+            if (parts[last]) parts.push('');
+            for (const ch of word) {
+              if (ctx.measureText(parts[parts.length - 1] + ch).width > valueWidth) parts.push('');
+              parts[parts.length - 1] += ch;
+            }
+          }
+        }
+        return { label, parts };
+      });
+      const bodyHeight = lines.reduce((h, row) => h + 16 + row.parts.length * 26, 0);
+      const height = 84 + bodyHeight + (ratio == null ? 0 : 20) + 96;
+      if (height > 4000) throw new Error('Tên khách hoặc sản phẩm quá dài để tạo ảnh.');
+      canvas.width = width * 2;
+      canvas.height = height * 2;
+      ctx.scale(2, 2);
+      ctx.textBaseline = 'middle';
+      function rect(x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+      }
+      function write(text, y, font, color, right = false) {
+        ctx.font = font + fontFamily;
+        ctx.fillStyle = color;
+        ctx.textAlign = right ? 'right' : 'left';
+        ctx.fillText(text, right ? width - pad : pad, y, right ? valueWidth : width - pad * 2);
+      }
+      rect(0, 0, width, height, '#ffffff');
+      rect(0, 0, width, 72, '#0e7490');
+      write(title, 35, '700 26px', '#ffffff');
+      let y = 84;
+      lines.forEach(({ label, parts }, index) => {
+        if (index) rect(pad, y, width - 2 * pad, 1, '#e2e8f0');
+        write(label, y + 20, '400 17px', '#475569');
+        for (const part of parts) {
+          write(part, y + 20, valueFont, '#0f172a', true);
+          y += 26;
+        }
+        y += 16;
+      });
+      if (ratio != null) {
+        rect(pad, y + 4, width - 2 * pad, 7, '#e2e8f0');
+        rect(pad, y + 4, (width - 2 * pad) * ratio, 7, '#0e7490');
+      }
+      rect(0, height - 80, width, 80, '#e0f2fe');
+      write(totalLabel, height - 41, '600 19px', '#155e75');
+      write(total, height - 41, '700 28px', '#15803d', true);
+      return new Promise((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Không thể tạo ảnh PNG.')), 'image/png');
+      });
+    }
+
+    async function copyCustomerImage(button) {
+      button.disabled = true;
+      try {
+        const kind = button.dataset.customerImage;
+        const isRefund = kind === 'refund';
+        const png = renderCustomerImage(isRefund ? refundImageData() : orderImageData(kind));
+        if (navigator.clipboard?.write && window.ClipboardItem) {
+          try {
+            // Giữ thao tác ghi trong sự kiện bấm, kể cả khi trình duyệt còn đang mã hóa PNG.
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+            showToast('Đã sao chép ảnh ' + (isRefund ? 'hoàn tiền' : 'mua hàng') + '. Bạn có thể dán vào tin nhắn.');
+            return;
+          } catch {
+            // Trình duyệt có thể chặn quyền ghi ảnh dù vẫn hỗ trợ Clipboard API.
+          }
+        }
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(await png);
+        link.download = isRefund ? 'thong-tin-hoan-tien.png' : 'thong-tin-mua-hang.png';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        showToast('Không thể sao chép trực tiếp. Đang tải ảnh PNG để bạn gửi cho khách.');
+      } catch (err) {
+        showToast(err.message || 'Không thể tạo ảnh. Vui lòng thử lại.', true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    document.querySelectorAll('[data-customer-image]').forEach(button => {
+      button.addEventListener('click', () => copyCustomerImage(button));
+    });
+
     function buildOrderReminderCopyText(o) {
       if (!o) return '';
       const endLabel = o.endDate || o.endDateISO || '';
@@ -21068,7 +21252,7 @@
     let refUsedUnit = 'days';
     let refOrderLookupMap = new Map();
     let lastRefundCalc = null;
-    let refCustomAmountEdited = false;
+    let refAmountMode = 'auto'; // auto: theo công thức, preset: số đ có sẵn, manual: người dùng nhập
     let refSelectedOrderProduct = '';
 
     function parseRefundVndInput(val) {
@@ -21091,7 +21275,9 @@
       const endDate = parseDateToISO(r.endDate || '');
       const refundDate = parseDateToISO(r.refundDate || '') || getTodayISO();
       const salePriceVnd = parseRefundVndInput(r.salePriceVnd ?? r.salePrice ?? 0);
-      const refundAmount = parseRefundVndInput(r.refundAmount ?? r.amount ?? 0);
+      const refundAmount = Number.isFinite(r.refundAmount)
+        ? Math.round(r.refundAmount)
+        : parseRefundVndInput(r.refundAmount ?? r.amount ?? 0);
       return {
         id: String(r.id || ('ref_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7))),
         subject: String(r.subject || '').trim(),
@@ -21568,11 +21754,18 @@
       };
     }
 
+    function getActualRefundAmount() {
+      const raw = document.getElementById('refActualAmountInput').value.trim();
+      if (!raw) return lastRefundCalc?.valid ? lastRefundCalc.refundExact : 0;
+      // Chỉ áp dụng quy ước nhập tắt theo nghìn cho dữ liệu gõ tay.
+      return refAmountMode === 'manual' ? parseRefundVndInput(raw) : Number(raw);
+    }
+
     function updateRefActualAmountPreview() {
       const inp = document.getElementById('refActualAmountInput');
       const prev = document.getElementById('refActualAmountPreview');
       if (!inp || !prev) return;
-      const vnd = parseRefundVndInput(inp.value);
+      const vnd = getActualRefundAmount();
       prev.textContent = `${vnd.toLocaleString('vi-VN')} đ`;
     }
 
@@ -21703,7 +21896,7 @@
         if (lineTotalEl) lineTotalEl.textContent = '-';
         if (lineUsedEl) lineUsedEl.textContent = '-';
         if (lineRemainEl) lineRemainEl.textContent = '-';
-        if (actualInp && !refCustomAmountEdited) {
+        if (actualInp && refAmountMode === 'auto') {
           actualInp.value = '';
           updateRefActualAmountPreview();
         }
@@ -21737,7 +21930,7 @@
         lineRemainEl.textContent = `${calc.remainingDays} ngày (${calc.refundExact.toLocaleString('vi-VN')} đ)`;
         lineRemainEl.style.color = calc.remainingDays > 0 ? 'var(--positive)' : 'var(--negative)';
       }
-      if (actualInp && !refCustomAmountEdited) {
+      if (actualInp && refAmountMode === 'auto') {
         actualInp.value = calc.refundExact > 0 ? String(calc.refundExact) : '0';
         updateRefActualAmountPreview();
       }
@@ -21762,7 +21955,7 @@
         document.getElementById('refEndDateInput').value = endISO;
       }
       document.getElementById('refUsedDateInput').value = todayISO;
-      refCustomAmountEdited = false;
+      refAmountMode = 'auto';
       recalculateRefundUI(endISO ? 'endDate' : 'auto');
     }
 
@@ -21778,7 +21971,7 @@
       document.getElementById('btnRefSaveRecord').textContent = '+ Lưu vào Mục Hoàn tiền';
       document.getElementById('refundModalTitle').textContent = 'Tính & Ghi khoản Hoàn tiền';
       refSelectedOrderProduct = '';
-      refCustomAmountEdited = false;
+      refAmountMode = 'auto';
       setRefUsedUnit('days', { convertCurrent: false });
 
       const existing = refundId ? refundsState.find((r) => r.id === refundId) : null;
@@ -21800,7 +21993,7 @@
         if (existing.endDate) {
           document.getElementById('refEndDateInput').value = existing.endDate;
         }
-        refCustomAmountEdited = true;
+        refAmountMode = 'preset';
         document.getElementById('refActualAmountInput').value = existing.refundAmount ? String(existing.refundAmount) : '0';
         updateRefActualAmountPreview();
         recalculateRefundUI(existing.endDate ? 'endDate' : 'auto');
@@ -21839,8 +22032,7 @@
       const usedDays = lastRefundCalc?.valid
         ? lastRefundCalc.usedDays
         : Math.max(0, Math.round(refUsedUnit === 'months' ? rawUsedNum * 30 : rawUsedNum));
-      const actualTyped = document.getElementById('refActualAmountInput').value.trim();
-      const refundAmount = actualTyped !== '' ? parseRefundVndInput(actualTyped) : (lastRefundCalc?.valid ? lastRefundCalc.refundExact : 0);
+      const refundAmount = getActualRefundAmount();
       const note = document.getElementById('refNoteInput').value.trim();
       const enabled = Boolean(document.getElementById('refEnabledCheckbox').checked);
 
@@ -21991,18 +22183,18 @@
     document.getElementById('refUsedDateInput')?.addEventListener('change', () => recalculateRefundUI('usedDate'));
     document.getElementById('refUsedDaysInput')?.addEventListener('input', () => recalculateRefundUI('usedDays'));
     document.getElementById('refActualAmountInput')?.addEventListener('input', () => {
-      refCustomAmountEdited = true;
+      refAmountMode = 'manual';
       updateRefActualAmountPreview();
     });
     document.getElementById('btnRefUseExact')?.addEventListener('click', () => {
       if (!lastRefundCalc || !lastRefundCalc.valid) return;
-      refCustomAmountEdited = false;
+      refAmountMode = 'auto';
       document.getElementById('refActualAmountInput').value = String(lastRefundCalc.refundExact);
       updateRefActualAmountPreview();
     });
     document.getElementById('btnRefUseRounded')?.addEventListener('click', () => {
       if (!lastRefundCalc || !lastRefundCalc.valid) return;
-      refCustomAmountEdited = true;
+      refAmountMode = 'preset';
       document.getElementById('refActualAmountInput').value = String(lastRefundCalc.refundRounded1k);
       updateRefActualAmountPreview();
     });
