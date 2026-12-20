@@ -667,8 +667,9 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      flex: 1 1 240px;
-      min-width: 180px;
+      flex: 1 1 auto;
+      min-width: 0;
+      flex-wrap: wrap;
     }
 
     .btn.menu-btn, .win-btn.menu-btn {
@@ -677,7 +678,8 @@
 
     .search-wrap {
       position: relative;
-      flex: 1 1 180px;
+      flex: 1 1 150px;
+      width: 150px;
       max-width: 360px;
       min-width: 150px;
     }
@@ -712,7 +714,7 @@
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
-      flex-shrink: 0;
+      max-width: 100%;
     }
     .topbar-right .btn {
       padding: 0 10px;
@@ -3837,6 +3839,14 @@
       #btnHeaderHome { display: none; }
     }
 
+    @media (min-width: 861px) and (max-width: 1100px) {
+      .topbar-right .btn { padding-inline: 7px; }
+      #btnTheme #themeBtnLabel,
+      #btnOpenPalette span:not(#headerThemeDot),
+      #btnQuickLock span,
+      #btnRetrieveMachineDataLabel { display: none; }
+    }
+
     @media (max-width: 1060px) {
       .pair-grid { grid-template-columns: minmax(0, 1fr); }
       .filter-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -3908,9 +3918,16 @@
     }
 
     @media (max-width: 640px) {
-      .topbar { padding: 6px 12px; gap: 6px; flex-wrap: nowrap; }
-      .topbar-left { flex: 1 1 auto; min-width: 0; }
-      .search-wrap { flex: 1 1 auto; min-width: 0; width: 100%; max-width: none; }
+      .topbar {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        padding: 6px 12px;
+        gap: 6px;
+      }
+      .topbar-left { display: contents; }
+      .search-wrap { width: auto; min-width: 0; max-width: none; }
+      #topbarJumpBar { grid-area: 2 / 1 / 3 / -1; }
+      #btnToggleSidebarLabel, #btnRetrieveMachineDataLabel { display: none; }
       .topbar-right { flex-wrap: nowrap; gap: 4px; }
       .topbar-right .btn { padding: 0 9px; }
       #btnTheme #themeBtnLabel,
@@ -3956,12 +3973,38 @@
       }
     }
 
+    @media (max-width: 380px) {
+      .topbar { padding-inline: 8px; gap: 5px; }
+      .topbar-right .btn, #btnToggleSidebar { padding-inline: 6px; }
+    }
+
     /* Customer Cell Quick-Jump & Match Cycling UI */
     .jump-nav-bar {
+      flex: none;
+      max-width: 100%;
       display: inline-flex;
       align-items: center;
       gap: 5px;
       flex-wrap: wrap;
+    }
+    #orderLedgerSection .toolbar-left,
+    #orderLedgerSection .toolbar-left select { max-width: 100%; }
+    #detailBackdrop .composer-head-left > div:last-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    #detailBackdrop .composer-title { flex-wrap: wrap; }
+    #btnCloseDrawer { flex: none; }
+    @media (max-width: 640px) {
+      #detailBackdrop .drawer-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        padding: 12px;
+      }
+      #drawerJumpBar { grid-area: 2 / 1 / 3 / -1; }
+      #topbarJumpBar, #ledgerJumpBar, #drawerJumpBar { gap: 4px; }
+      .jump-nav-bar button { padding-inline: 6px; }
     }
     .jump-count-pill {
       height: 30px;
@@ -4028,8 +4071,8 @@
       position: relative;
       display: inline-flex;
       align-items: center;
-      min-width: 230px;
-      max-width: 300px;
+      min-width: min(230px, 100%);
+      max-width: min(300px, 100%);
       flex: 1 1 220px;
     }
     .ledger-jump-wrap svg {
@@ -5711,7 +5754,7 @@
             </div>
           </div>
         </div>
-        <div class="jump-nav-bar" id="drawerJumpBar" style="display:none;margin-right:8px;" aria-label="Nhảy sang khách hàng trùng thông tin">
+        <div class="jump-nav-bar" id="drawerJumpBar" style="display:none;" aria-label="Nhảy sang khách hàng trùng thông tin">
           <span class="jump-count-pill mono" id="drawerJumpLabel">1/1</span>
           <button type="button" class="jump-icon-btn" id="btnDrawerJumpPrev" title="Khách trước" aria-label="Khách trước">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="15 18 9 12 15 6"/></svg>
