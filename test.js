@@ -1994,4 +1994,116 @@ const syncedOffline = mergeCloudAndLocalOrders(liveCloud, offlineLocal, {
 assert.equal(syncedOffline.orders.length, 3, 'Offline pending local order must not be discarded');
 assert.ok(syncedOffline.orders.some((o) => o.customerName === 'Khách Offline'));
 
+// 26. End-date #ERROR! sanitization & strict date validation (lib.js + browser index.html)
+const errorCloudOrders = [
+  {
+    rowNumber: 8,
+    stt: '1',
+    customerName: 'Khách Tháng',
+    product: 'gemini',
+    salePrice: '500',
+    costPrice: '100',
+    buyDate: '22-12-2026',
+    buyDateISO: '2026-12-22',
+    months: '12',
+    endDate: '#ERROR!',
+    endDateISO: '#ERROR!',
+    daysLeft: null,
+  },
+  {
+    rowNumber: 9,
+    stt: '2',
+    customerName: 'Khách Ngày',
+    product: 'canva',
+    salePrice: '100',
+    costPrice: '20',
+    buyDate: '01-12-2026',
+    buyDateISO: '2026-12-01',
+    months: '15 ngày',
+    endDate: '#ERROR!',
+    endDateISO: '#ERROR!',
+    daysLeft: null,
+  },
+  {
+    rowNumber: 58,
+    stt: '51',
+    customerName: 'Khách Thiếu Ngày Mua',
+    product: 'office',
+    salePrice: '200',
+    costPrice: '50',
+    buyDate: '',
+    buyDateISO: '',
+    months: '1',
+    endDate: '#ERROR!',
+    endDateISO: '#ERROR!',
+    daysLeft: null,
+  },
+];
+const libSanitized = mergeCloudAndLocalOrders(errorCloudOrders, [], {
+  hasPendingLocalChanges: false,
+  todayISO: '2026-12-25',
+});
+assert.equal(libSanitized.orders[0].endDateISO, '2027-12-17');
+assert.equal(libSanitized.orders[0].endDate, '17-12-2027');
+assert.equal(libSanitized.orders[0].daysLeft, 357);
+assert.equal(libSanitized.orders[1].endDateISO, '2026-12-16');
+assert.equal(libSanitized.orders[1].endDate, '16-12-2026');
+assert.equal(libSanitized.orders[1].daysLeft, -9);
+assert.equal(libSanitized.orders[2].endDateISO, '');
+assert.equal(libSanitized.orders[2].endDate, '');
+assert.equal(libSanitized.orders[2].daysLeft, null);
+
+// 26b. Browser inline helpers in index.html reject #ERROR! / invalid dates and never emit NaN pills
+{
+  const browserCtx = vm.createContext({ DAYS_PER_MONTH: 30, parseToVndAmount: () => 0 });
+  const extractFn = (name) => {
+    const start = htmlText.indexOf('    function ' + name + '(');
+    assert.ok(start >= 0, `Missing function ${name} in index.html`);
+    const end = htmlText.indexOf('\n    }', start);
+    assert.ok(end > start, `Cannot locate closing brace for ${name}`);
+    vm.runInContext(htmlText.slice(start, end + 6), browserCtx);
+  };
+  for (const name of [
+    'splitLegacyContactFields',
+    'legacyCalendarAddMonthsISO',
+    'parseDateToISO',
+    'resolveOrderEndISO',
+    'calculateDaysDiff',
+    'refreshOrderDaysLeft',
+    'refreshOrderRenewals',
+    'recalculateKPIs',
+    'statusPillForOrder',
+    'withSafeGasEndDate',
+    'mergeCloudAndLocalOrdersBrowser',
+  ]) {
+    extractFn(name);
+  }
+  assert.equal(browserCtx.parseDateToISO('#ERROR!'), '');
+  assert.equal(browserCtx.parseDateToISO('#VALUE!'), '');
+  assert.equal(browserCtx.parseDateToISO('2026-02-30'), '');
+  assert.equal(browserCtx.parseDateToISO('17-12-2026'), '2026-12-17');
+  assert.equal(browserCtx.parseDateToISO('2026-12-17T00:00:00.000Z'), '2026-12-17');
+  assert.equal(browserCtx.calculateDaysDiff('#ERROR!', '2026-12-25'), null);
+  assert.equal(browserCtx.statusPillForOrder({ daysLeft: NaN }), '<span class="pill">-</span>');
+  assert.equal(browserCtx.statusPillForOrder({ daysLeft: null }), '<span class="pill">-</span>');
+
+  const browserMerged = browserCtx.mergeCloudAndLocalOrdersBrowser(errorCloudOrders, [], {
+    hasPendingLocalChanges: false,
+    todayISO: '2026-12-25',
+  });
+  assert.equal(browserMerged.orders[0].endDateISO, '2027-12-17');
+  assert.equal(browserMerged.orders[0].endDate, '17-12-2027');
+  assert.equal(browserMerged.orders[0].daysLeft, 357);
+  assert.equal(browserMerged.orders[1].endDateISO, '2026-12-16');
+  assert.equal(browserMerged.orders[1].endDate, '16-12-2026');
+  assert.equal(browserMerged.orders[1].daysLeft, -9);
+  assert.equal(browserMerged.orders[2].endDateISO, '');
+  assert.equal(browserMerged.orders[2].endDate, '');
+  assert.equal(browserMerged.orders[2].daysLeft, null);
+  assert.equal(browserCtx.statusPillForOrder(browserMerged.orders[2]), '<span class="pill">-</span>');
+
+  const gasSafe = browserCtx.withSafeGasEndDate(browserMerged.orders[0]);
+  assert.equal(gasSafe.customEndDate, '2027-12-17');
+}
+
 console.log('ALL TESTS PASSED');

@@ -2000,13 +2000,17 @@ function mergeCloudAndLocalOrders(
       ? o.endDateISO
       : (parseSheetDate(o.endDate) || '');
     const endISO = resolveOrderEndISO(buyISO, o.months, rawEndISO) || rawEndISO;
-    const endDisplay = endISO && endISO !== rawEndISO
-      ? formatISOToVN(endISO)
-      : (String(o.endDate || '').trim() || (endISO ? formatISOToVN(endISO) : ''));
+    const endDisplay = endISO ? formatISOToVN(endISO) : '';
+    const buyDisplay = buyISO
+      ? (parseSheetDate(o.buyDate) === buyISO ? String(o.buyDate).trim() : formatISOToVN(buyISO))
+      : '';
     const daysLeft = endISO ? diffDaysISO(endISO, todayISO) : null;
     const contact = splitLegacyContactFields(o.phone, o.fbLink);
     const syncBase = `${rn}:${endISO || ''}`;
-    const sameEndLocal = prevLocal && (prevLocal.endDateISO || parseSheetDate(prevLocal.endDate) || '') === endISO;
+    const prevLocalEndISO = prevLocal
+      ? (prevLocal.endDateISO && parseISODateParts(prevLocal.endDateISO) ? prevLocal.endDateISO : (parseSheetDate(prevLocal.endDate) || ''))
+      : '';
+    const sameEndLocal = Boolean(prevLocal && prevLocalEndISO === endISO);
     return {
       ...o,
       rowNumber: rn,
@@ -2018,7 +2022,7 @@ function mergeCloudAndLocalOrders(
       fbLink: contact.fbLink,
       salePrice: String(o.salePrice ?? '').trim(),
       costPrice: String(o.costPrice ?? '').trim(),
-      buyDate: String(o.buyDate || '').trim() || (buyISO ? formatISOToVN(buyISO) : ''),
+      buyDate: buyDisplay,
       buyDateISO: buyISO,
       months: String(o.months ?? '1').trim(),
       endDate: endDisplay,

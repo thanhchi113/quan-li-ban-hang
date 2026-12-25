@@ -392,18 +392,21 @@ function resolveOrderEndISO(buyISO, monthsRaw, rawEndISO) {
       }
     }
   }
+  const dayMatch = mStr.match(/^(\d+)\s*(ngày|ngay|n|d)\b/i);
+  if (dayMatch) {
+    const days = Number(dayMatch[1]);
+    if (days > 0 && days <= 3650 && !cleanEnd) {
+      return addDaysISO(buyISO, days);
+    }
+  }
   return cleanEnd;
 }
 
 function buildRowArray(order, rowNum, fallbackIdx) {
-  const isDayUnit = String(order.months || '').match(/ngày|day|d/i);
-  const isPureNumber = /^\d+$/.test(String(order.months || '').trim());
-  let endFormulaOrVal = '';
-  if (order.customEndDate || isDayUnit || !isPureNumber) {
-    endFormulaOrVal = formatDateVN(order.endDateISO || order.endDate || order.customEndDate);
-  } else {
-    endFormulaOrVal = `=IF(AND(ISNUMBER(I${rowNum}), ISNUMBER(J${rowNum})), I${rowNum}+J${rowNum}*${DAYS_PER_MONTH}, "${formatDateVN(order.endDateISO || order.endDate)}")`;
-  }
+  const buyISO = formatDateISO(order.buyDateISO || order.buyDate, order.buyDate);
+  const rawEndISO = formatDateISO(order.customEndDate || order.endDateISO || order.endDate, order.endDate);
+  const resolvedEndISO = resolveOrderEndISO(buyISO, order.months, rawEndISO) || rawEndISO;
+  const endFormulaOrVal = resolvedEndISO ? formatDateVN(resolvedEndISO) : '';
 
   const sttVal = String(order.stt || (fallbackIdx !== undefined ? fallbackIdx + 1 : (rowNum - 7)));
   const contact = splitLegacyContactFields(order.phone, order.fbLink);
@@ -786,12 +789,18 @@ function formatDateISO(val, disp) {
     return Utilities.formatDate(val, 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
   }
   const str = String(disp || val || '').trim();
-  const parts = str.split(/[-\/]/);
-  if (parts.length === 3) {
-    if (parts[0].length === 4) return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
-    if (parts[2].length === 4) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-  }
-  return str;
+  if (!str || str.charAt(0) === '#') return '';
+  const toValidISO = function (y, mo, d) {
+    if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return '';
+    return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  };
+  const isoMatch = str.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[T\s].*)?$/);
+  if (isoMatch) return toValidISO(Number(isoMatch[1]), Number(isoMatch[2]), Number(isoMatch[3]));
+  const vnMatch = str.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+  if (vnMatch) return toValidISO(Number(vnMatch[3]), Number(vnMatch[2]), Number(vnMatch[1]));
+  return '';
 }
 
 function formatDateVN(iso) {

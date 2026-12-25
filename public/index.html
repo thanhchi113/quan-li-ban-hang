@@ -11792,7 +11792,7 @@
     function resolveOrderEndISO(buyDateISO, monthsRaw, rawEndISO = '') {
       const cleanBuy = parseDateToISO(buyDateISO || '');
       const cleanEnd = parseDateToISO(rawEndISO || '');
-      if (!cleanBuy || !/^\d{4}-\d{2}-\d{2}$/.test(cleanBuy)) return cleanEnd;
+      if (!cleanBuy) return cleanEnd;
       const mStr = String(monthsRaw ?? '').trim();
       if (/^\d+$/.test(mStr)) {
         const months = Number(mStr);
@@ -11802,6 +11802,14 @@
             const [y, mo, d] = cleanBuy.split('-').map(Number);
             return new Date(Date.UTC(y, mo - 1, d + months * DAYS_PER_MONTH)).toISOString().slice(0, 10);
           }
+        }
+      }
+      const dayMatch = mStr.match(/^(\d+)\s*(ngày|ngay|n|d)\b/i);
+      if (dayMatch) {
+        const days = Number(dayMatch[1]);
+        if (days > 0 && days <= 3650 && !cleanEnd) {
+          const [y, mo, d] = cleanBuy.split('-').map(Number);
+          return new Date(Date.UTC(y, mo - 1, d + days)).toISOString().slice(0, 10);
         }
       }
       return cleanEnd;
@@ -11868,38 +11876,43 @@
     function parseDateToISO(dStr) {
       if (!dStr) return '';
       const s = String(dStr).trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-      const parts = s.split(/[-\/]/);
-      if (parts.length === 3) {
-        if (parts[0].length === 4) return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
-        if (parts[2].length === 4) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-      }
-      return s;
+      if (!s || s.startsWith('#')) return '';
+      const toValidISO = (y, mo, d) => {
+        if (!Number.isInteger(y) || !Number.isInteger(mo) || !Number.isInteger(d)) return '';
+        if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+        const dt = new Date(Date.UTC(y, mo - 1, d));
+        if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return '';
+        return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      };
+      const isoMatch = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[T\s].*)?$/);
+      if (isoMatch) return toValidISO(Number(isoMatch[1]), Number(isoMatch[2]), Number(isoMatch[3]));
+      const vnMatch = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+      if (vnMatch) return toValidISO(Number(vnMatch[3]), Number(vnMatch[2]), Number(vnMatch[1]));
+      return '';
     }
 
     function calculateDaysDiff(targetISO, todayISO) {
       if (!targetISO || !todayISO) return null;
       const t = parseDateToISO(targetISO);
       const b = parseDateToISO(todayISO);
-      if (!t || !b) return null;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(t) || !/^\d{4}-\d{2}-\d{2}$/.test(b)) return null;
       const tParts = t.split('-').map(Number);
       const bParts = b.split('-').map(Number);
       const utct = Date.UTC(tParts[0], tParts[1] - 1, tParts[2]);
       const utcb = Date.UTC(bParts[0], bParts[1] - 1, bParts[2]);
-      return Math.round((utct - utcb) / 86400000);
+      const diff = Math.round((utct - utcb) / 86400000);
+      return Number.isFinite(diff) ? diff : null;
     }
 
     function refreshOrderDaysLeft(orders, todayISO = getTodayISO()) {
       if (!orders || !orders.length) return;
       for (const o of orders) {
-        const buyISO = o.buyDateISO || parseDateToISO(o.buyDate);
-        const rawEndISO = o.endDateISO || parseDateToISO(o.endDate);
+        const buyISO = parseDateToISO(o.buyDateISO) || parseDateToISO(o.buyDate);
+        const rawEndISO = parseDateToISO(o.endDateISO) || parseDateToISO(o.endDate);
         const endISO = resolveOrderEndISO(buyISO, o.months, rawEndISO) || rawEndISO;
-        if (endISO && endISO !== rawEndISO) {
-          o.endDateISO = endISO;
-          const [ty, tm, td] = endISO.split('-');
-          o.endDate = `${td}-${tm}-${ty}`;
-        }
+        o.buyDateISO = buyISO;
+        o.endDateISO = endISO;
+        o.endDate = endISO ? (() => { const [ty, tm, td] = endISO.split('-'); return `${td}-${tm}-${ty}`; })() : '';
         o.daysLeft = endISO ? calculateDaysDiff(endISO, todayISO) : null;
       }
     }
@@ -12029,6 +12042,14 @@
       }
     }
 
+    function withSafeGasEndDate(order) {
+      if (!order || typeof order !== 'object') return order;
+      const copy = { ...order };
+      const endISO = parseDateToISO(copy.customEndDate) || parseDateToISO(copy.endDateISO) || parseDateToISO(copy.endDate);
+      if (endISO) copy.customEndDate = endISO;
+      return copy;
+    }
+
     async function syncOrderToGas(action, order, rowNumber) {
       const gasUrl = (localStorage.getItem('qlbh_gas_url') || '').trim();
       if (!gasUrl) {
@@ -12036,9 +12057,10 @@
         return null;
       }
       try {
-        const payloadOrder = (action === 'create' && order && typeof order === 'object')
-          ? (() => { const copy = { ...order }; delete copy.rowNumber; return copy; })()
-          : order;
+        const safeOrder = withSafeGasEndDate(order);
+        const payloadOrder = (action === 'create' && safeOrder && typeof safeOrder === 'object')
+          ? (() => { delete safeOrder.rowNumber; return safeOrder; })()
+          : safeOrder;
         const payloadRow = action === 'create' ? undefined : rowNumber;
         const res = await postToGas(gasUrl, { action, order: payloadOrder, rowNumber: payloadRow });
         if (res && res.ok) {
@@ -12354,12 +12376,13 @@
 
     function statusPillForOrder(o) {
       if (o.renewedByRow) return `<span class="pill">Đã nối gói (#${o.renewedByRow})</span>`;
-      if (o.daysLeft === null) return `<span class="pill">-</span>`;
-      if (o.daysLeft < 0) return `<span class="pill neg">Quá hạn ${Math.abs(o.daysLeft)} ngày</span>`;
-      if (o.daysLeft === 0) return `<span class="pill neg">Hết hạn hôm nay</span>`;
-      if (o.daysLeft <= 7) return `<span class="pill neg">Còn ${o.daysLeft} ngày</span>`;
-      if (o.daysLeft <= 30) return `<span class="pill warn">Còn ${o.daysLeft} ngày</span>`;
-      return `<span class="pill pos">Còn ${o.daysLeft} ngày</span>`;
+      if (o.daysLeft === null || o.daysLeft === undefined || !Number.isFinite(Number(o.daysLeft))) return `<span class="pill">-</span>`;
+      const d = Number(o.daysLeft);
+      if (d < 0) return `<span class="pill neg">Quá hạn ${Math.abs(d)} ngày</span>`;
+      if (d === 0) return `<span class="pill neg">Hết hạn hôm nay</span>`;
+      if (d <= 7) return `<span class="pill neg">Còn ${d} ngày</span>`;
+      if (d <= 30) return `<span class="pill warn">Còn ${d} ngày</span>`;
+      return `<span class="pill pos">Còn ${d} ngày</span>`;
     }
 
     let cDurationUnit = 'months'; // 'months' | 'days'
@@ -14479,16 +14502,22 @@
       const normalizeRow = (o, idx) => {
         const rn = Number(o?.rowNumber) || (idx + 8);
         const prevLocal = localByRow.get(rn);
-        const buyISO = o.buyDateISO || parseDateToISO(o.buyDate);
-        const rawEndISO = o.endDateISO || parseDateToISO(o.endDate);
+        const buyISO = parseDateToISO(o.buyDateISO) || parseDateToISO(o.buyDate);
+        const rawEndISO = parseDateToISO(o.endDateISO) || parseDateToISO(o.endDate);
         const endISO = resolveOrderEndISO(buyISO, o.months, rawEndISO) || rawEndISO;
-        const endDisplay = endISO && endISO !== rawEndISO
+        const endDisplay = endISO
           ? (() => { const [ty, tm, td] = endISO.split('-'); return `${td}-${tm}-${ty}`; })()
-          : (o.endDate || endISO);
+          : '';
+        const buyDisplay = buyISO
+          ? (parseDateToISO(o.buyDate) === buyISO
+            ? String(o.buyDate).trim()
+            : (() => { const [by, bm, bd] = buyISO.split('-'); return `${bd}-${bm}-${by}`; })())
+          : '';
         const dLeft = endISO ? calculateDaysDiff(endISO, todayISO) : null;
         const syncKeyBase = `${rn}:${endISO || ''}`;
         const contactNorm = splitLegacyContactFields(o.phone, o.fbLink);
-        const sameEndLocal = prevLocal && (prevLocal.endDateISO || parseDateToISO(prevLocal.endDate) || '') === endISO;
+        const prevLocalEndISO = prevLocal ? (parseDateToISO(prevLocal.endDateISO) || parseDateToISO(prevLocal.endDate)) : '';
+        const sameEndLocal = Boolean(prevLocal && prevLocalEndISO === endISO);
         return {
           ...o,
           rowNumber: rn,
@@ -14500,7 +14529,7 @@
           fbLink: contactNorm.fbLink,
           salePrice: String(o.salePrice || ''),
           costPrice: String(o.costPrice || ''),
-          buyDate: o.buyDate || buyISO,
+          buyDate: buyDisplay,
           buyDateISO: buyISO,
           months: String(o.months || '1'),
           endDate: endDisplay,
@@ -14755,7 +14784,7 @@
 
         // 1. Ưu tiên hàng đầu: Google Apps Script Web App (chạy độc lập trực tiếp trên trình duyệt/điện thoại)
         if (gasUrl) {
-          const gasRes = await postToGas(gasUrl, { action: 'syncAllOrders', orders });
+          const gasRes = await postToGas(gasUrl, { action: 'syncAllOrders', orders: orders.map(withSafeGasEndDate) });
           if (gasRes && gasRes.ok) {
             localStorage.removeItem(ORDERS_DIRTY_KEY);
             localStorage.setItem(LAST_CLOUD_ORDER_COUNT_KEY, String(gasRes.totalSynced || orders.length));
