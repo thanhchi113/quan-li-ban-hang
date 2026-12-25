@@ -111,6 +111,14 @@ function doPost(e) {
       return jsonResponse({ ok: true, ...result });
     }
 
+    if (action === 'verifyPassword') {
+      return jsonResponse(verifyAdminPasswordGas(payload.password));
+    }
+
+    if (action === 'setPassword') {
+      return jsonResponse(setAdminPasswordGas(payload.currentPassword, payload.newPassword));
+    }
+
     return jsonResponse({ ok: false, error: 'Hành động không hỗ trợ: ' + action });
   } catch (err) {
     return jsonResponse({ ok: false, error: err.message });
@@ -228,6 +236,8 @@ function readSheetData() {
 
   return {
     orders: orders,
+    refunds: readRefundsSheetOptional(ss),
+    materials: readMaterialsSheetOptional(ss),
     kpis: {
       revenue: totalRevenue,
       totalOrders: totalOrders || String(orders.length),
@@ -238,6 +248,102 @@ function readSheetData() {
     nextEmptyRow: nextEmptyRow,
     syncedAt: new Date().toISOString()
   };
+}
+
+function sha256HexGas(input) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(input || ''), Utilities.Charset.UTF_8);
+  return bytes.map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('');
+}
+
+function verifyAdminPasswordGas(password) {
+  const props = PropertiesService.getScriptProperties();
+  const storedHash = props.getProperty('QLBH_ADMIN_PASS_HASH') || '';
+  const storedSalt = props.getProperty('QLBH_ADMIN_PASS_SALT') || '';
+  if (!storedHash || !storedSalt) {
+    return { ok: true, valid: false, configured: false };
+  }
+  const cand = sha256HexGas(storedSalt + ':' + String(password || '').trim());
+  return { ok: true, valid: cand === storedHash, configured: true };
+}
+
+function setAdminPasswordGas(currentPassword, newPassword) {
+  const nextPwd = String(newPassword || '').trim();
+  if (nextPwd.length < 6) {
+    return { ok: false, error: 'Mật khẩu mới phải từ 6 ký tự trở lên' };
+  }
+  const props = PropertiesService.getScriptProperties();
+  const storedHash = props.getProperty('QLBH_ADMIN_PASS_HASH') || '';
+  const storedSalt = props.getProperty('QLBH_ADMIN_PASS_SALT') || '';
+  if (storedHash && storedSalt) {
+    const curCheck = sha256HexGas(storedSalt + ':' + String(currentPassword || '').trim());
+    if (curCheck !== storedHash) {
+      return { ok: false, error: 'Mật khẩu hiện tại không đúng' };
+    }
+  }
+  const newSalt = Utilities.getUuid().replace(/-/g, '');
+  const newHash = sha256HexGas(newSalt + ':' + nextPwd);
+  props.setProperty('QLBH_ADMIN_PASS_SALT', newSalt);
+  props.setProperty('QLBH_ADMIN_PASS_HASH', newHash);
+  return { ok: true, message: 'Đã đồng bộ mật khẩu quản trị lên Google Apps Script!' };
+}
+
+function readRefundsSheetOptional(ss) {
+  const sheet = ss.getSheetByName(REFUNDS_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 12).getDisplayValues();
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const amt = Number(String(r[8] || '').replace(/[^\d]/g, '')) || 0;
+    const subj = String(r[2] || '').trim();
+    if (!amt && !subj) continue;
+    out.push({
+      id: 'ref_sheet_' + (i + 1),
+      refundDate: formatDateISO(r[1], r[1]),
+      subject: subj,
+      product: String(r[3] || '').trim(),
+      salePriceVnd: Number(String(r[4] || '').replace(/[^\d]/g, '')) || 0,
+      buyDate: formatDateISO(r[5], r[5]),
+      totalDays: Number(r[6]) || 0,
+      usedDays: r[7] !== '' ? Number(r[7]) : '',
+      refundAmount: amt,
+      enabled: String(r[9] || '').trim() !== 'Tắt',
+      note: String(r[10] || '').trim(),
+      updatedAt: String(r[11] || '').trim()
+    });
+  }
+  return out;
+}
+
+function readMaterialsSheetOptional(ss) {
+  const sheet = ss.getSheetByName(MATERIALS_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 14).getDisplayValues();
+  const revStatus = { 'Sẵn kho': 'stock', 'Đang dùng': 'active', 'Đã dùng hết': 'used' };
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const price = Number(String(r[5] || '').replace(/[^\d]/g, '')) || 0;
+    const name = String(r[3] || '').trim();
+    if (!price && !name && !String(r[7] || '').trim()) continue;
+    out.push({
+      id: 'mat_sheet_' + (i + 1),
+      purchaseDate: formatDateISO(r[1], r[1]),
+      type: String(r[2] || '').trim(),
+      name: name,
+      quantity: Math.max(1, Number(r[4]) || 1),
+      priceVnd: price,
+      source: String(r[6] || '').trim(),
+      account: String(r[7] || '').trim(),
+      password: String(r[8] || ''),
+      twoFa: String(r[9] || '').trim(),
+      status: revStatus[String(r[10] || '').trim()] || 'active',
+      enabled: String(r[11] || '').trim() !== 'Tắt',
+      note: String(r[12] || '').trim(),
+      updatedAt: String(r[13] || '').trim()
+    });
+  }
+  return out;
 }
 
 function normalizeKey(o) {

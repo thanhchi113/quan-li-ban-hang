@@ -1897,4 +1897,101 @@ try {
   fs.rmSync(tmpCockpitDir, { recursive: true, force: true });
 }
 
+// 25. Encrypted cloud config (PBKDF2 + AES-256-GCM) & 2-way cloud/local order merge
+const {
+  encryptCloudConfig,
+  decryptCloudConfig,
+  mergeCloudAndLocalOrders,
+} = require('./lib');
+
+const encSample = encryptCloudConfig(
+  { gasUrl: 'https://script.google.com/macros/s/TEST_DEPLOYMENT_ID/exec' },
+  '654321',
+  { iterations: 10000 }
+);
+assert.equal(encSample.v, 1);
+assert.ok(!JSON.stringify(encSample).includes('TEST_DEPLOYMENT_ID'), 'Ciphertext must not leak plaintext URL');
+assert.ok(!JSON.stringify(encSample).includes('654321'), 'Ciphertext must not leak plaintext password');
+const decOk = decryptCloudConfig(encSample, '654321');
+assert.deepEqual(decOk, { gasUrl: 'https://script.google.com/macros/s/TEST_DEPLOYMENT_ID/exec' });
+assert.equal(decryptCloudConfig(encSample, 'badao132'), null, 'Wrong/old password must fail AES-GCM auth');
+assert.equal(decryptCloudConfig(encSample, '654320'), null, 'Off-by-one password must fail AES-GCM auth');
+
+// 25b. mergeCloudAndLocalOrders replaces stale 142-order mobile cache with live cloud orders while preserving reminder links
+const staleLocal = [
+  {
+    rowNumber: 8,
+    stt: '1',
+    customerName: 'Khách A',
+    product: 'gemini',
+    salePrice: '500',
+    costPrice: '100',
+    buyDate: '01-10-2026',
+    buyDateISO: '2026-10-01',
+    months: '12',
+    endDate: '26-09-2027',
+    endDateISO: '2027-09-26',
+    syncedOnDay: { eventId: 'ev-8', htmlLink: 'https://cal.example/8' },
+  },
+];
+const liveCloud = [
+  {
+    rowNumber: 8,
+    stt: '1',
+    customerName: 'Khách A',
+    product: 'gemini',
+    salePrice: '500',
+    costPrice: '100',
+    buyDate: '01-10-2026',
+    buyDateISO: '2026-10-01',
+    months: '12',
+    endDate: '26-09-2027',
+    endDateISO: '2027-09-26',
+  },
+  {
+    rowNumber: 236,
+    stt: '228',
+    customerName: 'Khách Mới',
+    product: 'office',
+    salePrice: '250',
+    costPrice: '50',
+    buyDate: '22-12-2026',
+    buyDateISO: '2026-12-22',
+    months: '12',
+    endDate: '17-12-2027',
+    endDateISO: '2027-12-17',
+  },
+];
+const syncedClean = mergeCloudAndLocalOrders(liveCloud, staleLocal, {
+  hasPendingLocalChanges: false,
+  todayISO: '2026-12-25',
+});
+assert.equal(syncedClean.orders.length, 2, 'Cloud orders replace stale cache');
+assert.equal(syncedClean.nextEmptyRow, 237, 'nextEmptyRow reflects highest cloud rowNumber + 1');
+assert.equal(syncedClean.orders[0].syncedOnDay.eventId, 'ev-8', 'Preserves existing local calendar reminder link');
+assert.equal(syncedClean.orders[1].customerName, 'Khách Mới');
+
+// 25c. Offline pending local order is preserved when hasPendingLocalChanges is true
+const offlineLocal = [
+  ...staleLocal,
+  {
+    rowNumber: 237,
+    stt: '229',
+    customerName: 'Khách Offline',
+    product: 'chatgpt',
+    salePrice: '300',
+    costPrice: '100',
+    buyDate: '25-12-2026',
+    buyDateISO: '2026-12-25',
+    months: '1',
+    _localPending: true,
+  },
+];
+const syncedOffline = mergeCloudAndLocalOrders(liveCloud, offlineLocal, {
+  hasPendingLocalChanges: true,
+  todayISO: '2026-12-25',
+});
+assert.equal(syncedOffline.orders.length, 3, 'Offline pending local order must not be discarded');
+assert.ok(syncedOffline.orders.some((o) => o.customerName === 'Khách Offline'));
+
 console.log('ALL TESTS PASSED');

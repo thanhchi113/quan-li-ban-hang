@@ -1938,6 +1938,181 @@ function reconcileAccountFamilyToOrders(orders, accounts, { prevAccount = null, 
   };
 }
 
+function encryptCloudConfig(plainObj, password, { iterations = 150000 } = {}) {
+  const pwd = String(password ?? '');
+  if (!pwd) throw new Error('Password is required to encrypt cloud config');
+  const salt = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(12);
+  const key = crypto.pbkdf2Sync(Buffer.from(pwd, 'utf8'), salt, iterations, 32, 'sha256');
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const plaintext = Buffer.from(JSON.stringify(plainObj ?? {}), 'utf8');
+  const encrypted = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return {
+    v: 1,
+    iter: iterations,
+    salt: salt.toString('base64'),
+    iv: iv.toString('base64'),
+    ct: Buffer.concat([encrypted, tag]).toString('base64'),
+  };
+}
+
+function decryptCloudConfig(blob, password) {
+  if (!blob || typeof blob !== 'object' || !blob.salt || !blob.iv || !blob.ct) return null;
+  const pwd = String(password ?? '');
+  if (!pwd) return null;
+  try {
+    const iterations = Number(blob.iter) || 150000;
+    const salt = Buffer.from(String(blob.salt), 'base64');
+    const iv = Buffer.from(String(blob.iv), 'base64');
+    const rawCt = Buffer.from(String(blob.ct), 'base64');
+    if (rawCt.length <= 16) return null;
+    const ciphertext = rawCt.subarray(0, rawCt.length - 16);
+    const tag = rawCt.subarray(rawCt.length - 16);
+    const key = crypto.pbkdf2Sync(Buffer.from(pwd, 'utf8'), salt, iterations, 32, 'sha256');
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+    const plain = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+    return JSON.parse(plain);
+  } catch {
+    return null;
+  }
+}
+
+function mergeCloudAndLocalOrders(
+  cloudOrders = [],
+  localOrders = [],
+  { hasPendingLocalChanges = false, syncedMap = {}, todayISO = todayVN() } = {}
+) {
+  const localByRow = new Map();
+  for (const lo of Array.isArray(localOrders) ? localOrders : []) {
+    const rn = Number(lo?.rowNumber);
+    if (rn >= 8) localByRow.set(rn, lo);
+  }
+
+  const normalizeRow = (o, idx) => {
+    const rn = Number(o?.rowNumber) || (idx + 8);
+    const prevLocal = localByRow.get(rn);
+    const buyISO = o.buyDateISO && parseISODateParts(o.buyDateISO)
+      ? o.buyDateISO
+      : (parseSheetDate(o.buyDate) || '');
+    const rawEndISO = o.endDateISO && parseISODateParts(o.endDateISO)
+      ? o.endDateISO
+      : (parseSheetDate(o.endDate) || '');
+    const endISO = resolveOrderEndISO(buyISO, o.months, rawEndISO) || rawEndISO;
+    const endDisplay = endISO && endISO !== rawEndISO
+      ? formatISOToVN(endISO)
+      : (String(o.endDate || '').trim() || (endISO ? formatISOToVN(endISO) : ''));
+    const daysLeft = endISO ? diffDaysISO(endISO, todayISO) : null;
+    const contact = splitLegacyContactFields(o.phone, o.fbLink);
+    const syncBase = `${rn}:${endISO || ''}`;
+    const sameEndLocal = prevLocal && (prevLocal.endDateISO || parseSheetDate(prevLocal.endDate) || '') === endISO;
+    return {
+      ...o,
+      rowNumber: rn,
+      stt: String(o.stt || (idx + 1)),
+      customerName: String(o.customerName || '').trim(),
+      product: String(o.product || '').trim(),
+      channel: String(o.channel || 'Zalo').trim() || 'Zalo',
+      phone: contact.phone,
+      fbLink: contact.fbLink,
+      salePrice: String(o.salePrice ?? '').trim(),
+      costPrice: String(o.costPrice ?? '').trim(),
+      buyDate: String(o.buyDate || '').trim() || (buyISO ? formatISOToVN(buyISO) : ''),
+      buyDateISO: buyISO,
+      months: String(o.months ?? '1').trim(),
+      endDate: endDisplay,
+      endDateISO: endISO,
+      daysLeft,
+      source: String(o.source || '').trim(),
+      customerEmail: String(o.customerEmail || '').trim(),
+      famEmail: String(o.famEmail || '').trim(),
+      note: String(o.note || '').trim(),
+      syncedBefore3d:
+        o.syncedBefore3d ||
+        syncedMap[`${syncBase}:3`] ||
+        (sameEndLocal ? prevLocal.syncedBefore3d : null) ||
+        null,
+      syncedOnDay:
+        o.syncedOnDay ||
+        syncedMap[`${syncBase}:0`] ||
+        (sameEndLocal ? prevLocal.syncedOnDay : null) ||
+        null,
+    };
+  };
+
+  const validCloud = (Array.isArray(cloudOrders) ? cloudOrders : []).filter(
+    (o) => o && (String(o.customerName || '').trim() || String(o.product || '').trim())
+  );
+  const validLocal = (Array.isArray(localOrders) ? localOrders : []).filter(
+    (o) => o && (String(o.customerName || '').trim() || String(o.product || '').trim())
+  );
+
+  let mergedRaw;
+  if (!validCloud.length) {
+    mergedRaw = validLocal;
+  } else if (!hasPendingLocalChanges) {
+    mergedRaw = validCloud;
+  } else {
+    const byRow = new Map();
+    for (const co of validCloud) {
+      const rn = Number(co.rowNumber);
+      if (rn >= 8) byRow.set(rn, co);
+    }
+    for (const lo of validLocal) {
+      const rn = Number(lo.rowNumber);
+      if (rn >= 8 && !byRow.has(rn)) {
+        byRow.set(rn, lo);
+      } else if (rn >= 8 && lo._localPending) {
+        byRow.set(rn, lo);
+      }
+    }
+    mergedRaw = [...byRow.values()].sort((a, b) => Number(a.rowNumber) - Number(b.rowNumber));
+  }
+
+  const orders = mergedRaw.map(normalizeRow);
+  const activeByKey = new Map();
+  for (const o of orders) {
+    if (o.daysLeft !== null && o.daysLeft >= 0) {
+      const k = normalizeCustomerKey(o);
+      if (k) activeByKey.set(k, o.rowNumber);
+    }
+  }
+  for (const o of orders) {
+    if (o.daysLeft !== null && o.daysLeft < 0) {
+      const k = normalizeCustomerKey(o);
+      const newer = k ? activeByKey.get(k) : null;
+      if (newer && newer !== o.rowNumber) o.renewedByRow = newer;
+      else if (o.renewedByRow && !orders.some((x) => x.rowNumber === o.renewedByRow && x.daysLeft >= 0)) {
+        o.renewedByRow = null;
+      }
+    }
+  }
+
+  const maxRow = orders.reduce((m, o) => Math.max(m, Number(o.rowNumber) || 0), 7);
+  const nextEmptyRow = Math.max(8, maxRow + 1);
+
+  let totalRev = 0;
+  let totalCost = 0;
+  const parsePrice = (raw) => {
+    const digits = String(raw || '').replace(/[^\d]/g, '');
+    return digits ? Number(digits) : 0;
+  };
+  for (const o of orders) {
+    totalRev += parsePrice(o.salePrice);
+    totalCost += parsePrice(o.costPrice);
+  }
+  const fmt = (n) => Math.round(n).toLocaleString('vi-VN');
+  const kpis = {
+    revenue: fmt(totalRev),
+    totalOrders: String(orders.length),
+    totalCost: fmt(totalCost),
+    profit: fmt(totalRev - totalCost),
+  };
+
+  return { orders, nextEmptyRow, kpis };
+}
+
 module.exports = {
   ACCOUNTS_SHEET_NAME,
   REFUNDS_SHEET_NAME,
@@ -2000,4 +2175,7 @@ module.exports = {
   verifyPassword,
   createSessionToken,
   verifySessionToken,
+  encryptCloudConfig,
+  decryptCloudConfig,
+  mergeCloudAndLocalOrders,
 };

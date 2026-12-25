@@ -3853,7 +3853,7 @@
     }
 
     @media (max-width: 860px) {
-      #btnHeaderHome, #btnPushToSheet, .sync-indicator, #btnOpenSecurity { display: none; }
+      #btnHeaderHome, #btnPullFromSheet, #btnPushToSheet, .sync-indicator, #btnOpenSecurity { display: none; }
       .shell { grid-template-columns: minmax(0, 1fr); }
       .sidebar {
         position: fixed;
@@ -4301,9 +4301,12 @@
         <div class="field">
           <label for="loginPassword">Mật khẩu truy cập *</label>
             <div id="authPasswordHint" style="font-size:12px;color:var(--muted);margin-bottom:6px;line-height:1.4;">
-              Mật khẩu mặc định: <strong style="color:var(--accent,#0969da);background:var(--accent-tint);padding:2px 6px;border-radius:4px;user-select:all;">badao132</strong> (hoặc mật khẩu bạn đã đổi)
+              Nhập mật khẩu quản trị cá nhân của bạn để mở khóa &amp; đồng bộ dữ liệu trên mọi thiết bị.
             </div>
-          <input id="loginPassword" type="password" required placeholder="Nhập mật khẩu của bạn..." autocomplete="current-password" />
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input id="loginPassword" type="password" required placeholder="Nhập mật khẩu của bạn..." autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:1;" />
+            <button type="button" class="btn" id="btnToggleLoginPwd" style="height:36px;padding:0 10px;font-size:12px;white-space:nowrap;" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
+          </div>
         </div>
         <button type="submit" class="btn primary" id="btnLoginSubmit" style="height:38px;font-size:14px;">
           Đăng nhập vào Sổ đơn hàng
@@ -4329,7 +4332,7 @@
         </div>
         <div class="field">
           <label for="resetNewPassword">Mật khẩu mới (tối thiểu 6 ký tự) *</label>
-          <input id="resetNewPassword" type="password" required placeholder="Nhập mật khẩu mới..." autocomplete="new-password" />
+          <input id="resetNewPassword" type="password" required placeholder="Nhập mật khẩu mới..." autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" />
         </div>
         <div style="display:flex;gap:8px;">
           <button type="submit" class="btn primary" id="btnResetSubmit" style="flex:1;height:36px;">
@@ -4480,6 +4483,13 @@
         </span>
       </button>
 
+      <button type="button" class="nav-item" data-cat="utility" id="navBtnPullFromSheet" onclick="document.getElementById('sidebar')?.classList.remove('open');pullOrdersFromCloud({ silent: false, force: true })">
+        <span class="nav-item-left">
+          <span class="nav-icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span>
+          <span>Tải mới từ Google Sheet</span>
+        </span>
+      </button>
+
       <button type="button" class="nav-item" data-cat="utility" id="navBtnPushToSheet" onclick="pushAllOrdersToSheet()">
         <span class="nav-item-left">
           <span class="nav-icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
@@ -4517,9 +4527,9 @@
 
       <div class="sidebar-foot">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span>Đồng bộ 1 chiều: Web → Sheet</span>
-          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);" title="Chế độ chuẩn: Web là nguồn chính, chỉ đẩy kết quả lên Google Sheet"></span>
-          <input type="checkbox" id="toggleAutoSync" checked style="display:none;" aria-label="Đồng bộ 1 chiều Web sang Sheet" />
+          <span>Đồng bộ 2 chiều: Web ↔ Sheet</span>
+          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);" title="Đồng bộ 2 chiều tự động giữa Điện thoại, Máy tính và Google Sheet"></span>
+          <input type="checkbox" id="toggleAutoSync" checked style="display:none;" aria-label="Đồng bộ 2 chiều Web và Sheet" />
         </div>
         <div class="mono" id="sidebarNextRow">Dòng trống kế: #142</div>
       </div>
@@ -4573,6 +4583,10 @@
           <button type="button" class="btn btn-utility" id="btnRetrieveMachineData" title="Truy xuất &amp; tải lại dữ liệu có trên máy (tài khoản đã đăng nhập trước đó hoặc mới đăng nhập trên Chrome/Edge, kho local &amp; sổ đơn)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:14px;height:14px;stroke-width:2;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span id="btnRetrieveMachineDataLabel">Truy xuất máy</span>
+          </button>
+          <button type="button" class="btn btn-utility" id="btnPullFromSheet" title="Tải dữ liệu đơn hàng mới nhất từ Google Sheet về thiết bị này">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:14px;height:14px;stroke-width:2;"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <span>Tải từ Sheet</span>
           </button>
           <button type="button" class="btn btn-utility" id="btnPushToSheet" title="Đẩy toàn bộ đơn hàng từ Web lên Google Sheet">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:14px;height:14px;stroke-width:2;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -6762,11 +6776,11 @@
           <div class="f-full" style="font-weight:600;">3. Đổi mật khẩu truy cập Web</div>
           <div class="field f-full">
             <label for="cpCurrent">Mật khẩu hiện tại *</label>
-            <input id="cpCurrent" type="password" required placeholder="Nhập mật khẩu hiện tại..." />
+            <input id="cpCurrent" type="password" required placeholder="Nhập mật khẩu hiện tại..." autocapitalize="off" autocorrect="off" spellcheck="false" />
           </div>
           <div class="field f-full">
             <label for="cpNew">Mật khẩu mới (ít nhất 6 ký tự) *</label>
-            <input id="cpNew" type="password" required placeholder="Nhập mật khẩu mới..." />
+            <input id="cpNew" type="password" required placeholder="Nhập mật khẩu mới..." autocapitalize="off" autocorrect="off" spellcheck="false" />
           </div>
           <div class="field f-full">
             <label for="cpGmailAppPass">Mật khẩu ứng dụng Gmail (Tùy chọn - để gửi thêm thư SMTP ngoài báo Lịch Google)</label>
@@ -11911,12 +11925,95 @@
       }
     }
 
+    const DEFAULT_ENCRYPTED_CLOUD_CONFIG = {"v":1,"iter":150000,"salt":"OcM+SrfRO8wVy6VBVS0B6w==","iv":"cW1OpoRAXvQJOKIB","ct":"lAB4LiLFa9BSAlh9I9zuKm+/dvfrd/eeen76flfMOI0T3lSTFpbjoYaT3b/3oQHxqScpFKxL+wPrLFGfUrN3htGkZNgK8izkpHg6XO9ZHVw+rh0kYbwqDgMzwBnKMKgINKghVF1yOpH+3H8ADpDbNF01h+MUfsPw1CBxPJPsK4Fsr9gu5etDfx9S5355"};
+    const ORDERS_DIRTY_KEY = 'qlbh_orders_dirty';
+    const LAST_CLOUD_ORDER_COUNT_KEY = 'qlbh_last_cloud_order_count';
+    let lastCloudPullAt = 0;
+    let isPullingCloud = false;
+
+    function base64ToUint8Array(b64) {
+      const bin = atob(String(b64 || ''));
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function decryptEncryptedCloudConfig(blob, password) {
+      if (!blob || !blob.salt || !blob.iv || !blob.ct || !password) return null;
+      if (!window.crypto || !window.crypto.subtle) return null;
+      try {
+        const enc = new TextEncoder();
+        const keyMaterial = await window.crypto.subtle.importKey(
+          'raw',
+          enc.encode(String(password)),
+          'PBKDF2',
+          false,
+          ['deriveKey']
+        );
+        const key = await window.crypto.subtle.deriveKey(
+          {
+            name: 'PBKDF2',
+            salt: base64ToUint8Array(blob.salt),
+            iterations: Number(blob.iter) || 150000,
+            hash: 'SHA-256',
+          },
+          keyMaterial,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['decrypt']
+        );
+        const plainBuf = await window.crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: base64ToUint8Array(blob.iv) },
+          key,
+          base64ToUint8Array(blob.ct)
+        );
+        return JSON.parse(new TextDecoder().decode(plainBuf));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function verifyWebLoginPassword(inputPass) {
+      const pwd = String(inputPass || '').trim();
+      if (!pwd) return { ok: false, gasUrl: '' };
+
+      // 1. Cryptographic verification & auto-provisioning of encrypted GAS URL (works identically on phone & PC)
+      const cfg = await decryptEncryptedCloudConfig(DEFAULT_ENCRYPTED_CLOUD_CONFIG, pwd);
+      if (cfg && typeof cfg === 'object') {
+        const decryptedGas = String(cfg.gasUrl || '').trim();
+        if (decryptedGas && !localStorage.getItem('qlbh_gas_url')) {
+          localStorage.setItem('qlbh_gas_url', decryptedGas);
+        }
+        localStorage.setItem('qlbh_admin_password', pwd);
+        return { ok: true, gasUrl: decryptedGas || (localStorage.getItem('qlbh_gas_url') || '').trim() };
+      }
+
+      // 2. Local device override (if user later changed password on this browser)
+      const localPass = localStorage.getItem('qlbh_admin_password');
+      if (localPass && pwd === localPass) {
+        return { ok: true, gasUrl: (localStorage.getItem('qlbh_gas_url') || '').trim() };
+      }
+
+      // 3. Cloud verification via Apps Script (if GAS URL is already configured & supports verifyPassword)
+      const gasUrl = (localStorage.getItem('qlbh_gas_url') || '').trim();
+      if (gasUrl && navigator.onLine) {
+        const gasRes = await postToGas(gasUrl, { action: 'verifyPassword', password: pwd });
+        if (gasRes && gasRes.ok && gasRes.valid) {
+          localStorage.setItem('qlbh_admin_password', pwd);
+          return { ok: true, gasUrl };
+        }
+      }
+
+      return { ok: false, gasUrl: '' };
+    }
+
     async function postToGas(gasUrl, payload) {
       if (!gasUrl) return null;
       try {
         const res = await fetch(gasUrl, {
           method: 'POST',
           redirect: 'follow',
+          cache: 'no-store',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
@@ -11934,17 +12031,42 @@
 
     async function syncOrderToGas(action, order, rowNumber) {
       const gasUrl = (localStorage.getItem('qlbh_gas_url') || '').trim();
-      if (!gasUrl) return null;
+      if (!gasUrl) {
+        localStorage.setItem(ORDERS_DIRTY_KEY, '1');
+        return null;
+      }
       try {
-        const res = await postToGas(gasUrl, { action, order, rowNumber });
+        const payloadOrder = (action === 'create' && order && typeof order === 'object')
+          ? (() => { const copy = { ...order }; delete copy.rowNumber; return copy; })()
+          : order;
+        const payloadRow = action === 'create' ? undefined : rowNumber;
+        const res = await postToGas(gasUrl, { action, order: payloadOrder, rowNumber: payloadRow });
         if (res && res.ok) {
+          localStorage.removeItem(ORDERS_DIRTY_KEY);
+          if (action === 'create' && Number(res.targetRow) >= 8 && order) {
+            const realRow = Number(res.targetRow);
+            const oldRow = Number(order.rowNumber);
+            order.rowNumber = realRow;
+            delete order._localPending;
+            if (appState) {
+              appState.nextEmptyRow = Math.max(Number(appState.nextEmptyRow) || 8, realRow + 1);
+              saveLocalOrders(appState);
+            }
+            if (oldRow !== realRow && typeof renderTable === 'function') renderTable();
+          } else if (order && order._localPending) {
+            delete order._localPending;
+            if (appState) saveLocalOrders(appState);
+          }
           const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
           const syncStamp = document.getElementById('syncStamp');
-          if (syncStamp) syncStamp.textContent = `Web → Sheet: ${timeStr}`;
+          if (syncStamp) syncStamp.textContent = `Đã đồng bộ: ${timeStr}`;
+        } else {
+          localStorage.setItem(ORDERS_DIRTY_KEY, '1');
         }
         return res;
       } catch (e) {
         console.warn('Lỗi syncOrderToGas:', e);
+        localStorage.setItem(ORDERS_DIRTY_KEY, '1');
         return null;
       }
     }
@@ -13922,7 +14044,7 @@
       closeDetailDrawer();
 
       // 2. Đồng bộ xóa lên Google Sheet qua Apps Script Web App
-      syncOrderToGas('delete', null, rowNumber);
+      const gasRes = await syncOrderToGas('delete', null, rowNumber);
 
       // 3. Nếu đang chạy local Node.js backend
       const isGhPages = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
@@ -13932,7 +14054,11 @@
         } catch (e) {}
       }
 
-      showToast(`Đã xóa đơn hàng của "${o.customerName}" và đồng bộ lên Google Sheet thành công!`);
+      if (gasRes && gasRes.ok === false) {
+        showToast(`Đã xóa tạm trên máy (chưa đồng bộ Sheet: ${gasRes.error || 'lỗi mạng'}).`, true);
+      } else {
+        showToast(`Đã xóa đơn hàng của "${o.customerName}" và đồng bộ lên Google Sheet thành công!`);
+      }
     }
 
     function getBaseFilteredOrders() {
@@ -14344,11 +14470,171 @@
       document.getElementById('cCustomerName').focus();
     }
 
+    function mergeCloudAndLocalOrdersBrowser(cloudOrders = [], localOrders = [], { hasPendingLocalChanges = false, syncedMap = {}, todayISO = getTodayISO() } = {}) {
+      const localByRow = new Map();
+      for (const lo of Array.isArray(localOrders) ? localOrders : []) {
+        const rn = Number(lo?.rowNumber);
+        if (rn >= 8) localByRow.set(rn, lo);
+      }
+      const normalizeRow = (o, idx) => {
+        const rn = Number(o?.rowNumber) || (idx + 8);
+        const prevLocal = localByRow.get(rn);
+        const buyISO = o.buyDateISO || parseDateToISO(o.buyDate);
+        const rawEndISO = o.endDateISO || parseDateToISO(o.endDate);
+        const endISO = resolveOrderEndISO(buyISO, o.months, rawEndISO) || rawEndISO;
+        const endDisplay = endISO && endISO !== rawEndISO
+          ? (() => { const [ty, tm, td] = endISO.split('-'); return `${td}-${tm}-${ty}`; })()
+          : (o.endDate || endISO);
+        const dLeft = endISO ? calculateDaysDiff(endISO, todayISO) : null;
+        const syncKeyBase = `${rn}:${endISO || ''}`;
+        const contactNorm = splitLegacyContactFields(o.phone, o.fbLink);
+        const sameEndLocal = prevLocal && (prevLocal.endDateISO || parseDateToISO(prevLocal.endDate) || '') === endISO;
+        return {
+          ...o,
+          rowNumber: rn,
+          stt: String(o.stt || (idx + 1)),
+          customerName: String(o.customerName || '').trim(),
+          product: String(o.product || '').trim(),
+          channel: o.channel || 'Khác',
+          phone: contactNorm.phone,
+          fbLink: contactNorm.fbLink,
+          salePrice: String(o.salePrice || ''),
+          costPrice: String(o.costPrice || ''),
+          buyDate: o.buyDate || buyISO,
+          buyDateISO: buyISO,
+          months: String(o.months || '1'),
+          endDate: endDisplay,
+          endDateISO: endISO,
+          daysLeft: dLeft,
+          source: o.source || '',
+          customerEmail: o.customerEmail || '',
+          famEmail: o.famEmail || '',
+          note: o.note || '',
+          syncedBefore3d: o.syncedBefore3d || syncedMap[`${syncKeyBase}:3`] || (sameEndLocal ? prevLocal.syncedBefore3d : null) || null,
+          syncedOnDay: o.syncedOnDay || syncedMap[`${syncKeyBase}:0`] || (sameEndLocal ? prevLocal.syncedOnDay : null) || null,
+        };
+      };
+      const validCloud = (Array.isArray(cloudOrders) ? cloudOrders : []).filter((o) => o && (o.customerName || o.product));
+      const validLocal = (Array.isArray(localOrders) ? localOrders : []).filter((o) => o && (o.customerName || o.product));
+      let mergedRaw;
+      if (!validCloud.length) {
+        mergedRaw = validLocal;
+      } else if (!hasPendingLocalChanges) {
+        mergedRaw = validCloud;
+      } else {
+        const byRow = new Map();
+        for (const co of validCloud) {
+          const rn = Number(co.rowNumber);
+          if (rn >= 8) byRow.set(rn, co);
+        }
+        for (const lo of validLocal) {
+          const rn = Number(lo.rowNumber);
+          if (rn >= 8 && (!byRow.has(rn) || lo._localPending)) {
+            byRow.set(rn, lo);
+          }
+        }
+        mergedRaw = [...byRow.values()].sort((a, b) => Number(a.rowNumber) - Number(b.rowNumber));
+      }
+      const orders = mergedRaw.map(normalizeRow);
+      refreshOrderRenewals(orders);
+      const maxRow = orders.reduce((m, o) => Math.max(m, Number(o.rowNumber) || 0), 7);
+      return { orders, nextEmptyRow: Math.max(8, maxRow + 1), kpis: recalculateKPIs(orders) };
+    }
+
+    async function pullOrdersFromCloud({ silent = false, force = false } = {}) {
+      if (isPullingCloud || !isAdminAuthenticated()) return null;
+      const gasUrl = (localStorage.getItem('qlbh_gas_url') || '').trim();
+      if (!gasUrl || !navigator.onLine) {
+        if (!silent) showToast('Chưa cấu hình Google Apps Script URL hoặc đang mất mạng!', true);
+        return null;
+      }
+      isPullingCloud = true;
+      const pullBtn = document.getElementById('btnPullFromSheet');
+      if (pullBtn) pullBtn.disabled = true;
+      try {
+        const sep = gasUrl.includes('?') ? '&' : '?';
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 18000);
+        const res = await fetch(`${gasUrl}${sep}action=read&_t=${Date.now()}`, {
+          method: 'GET',
+          redirect: 'follow',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+        const text = await res.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (e) {}
+        if (!data || !data.ok || !Array.isArray(data.orders) || !data.orders.length) {
+          if (!silent) showToast(`Không tải được dữ liệu từ Google Sheet: ${data?.error || 'Phản hồi không hợp lệ'}`, true);
+          return null;
+        }
+        lastCloudPullAt = Date.now();
+        localStorage.setItem(LAST_CLOUD_ORDER_COUNT_KEY, String(data.orders.length));
+
+        const hasPending = !force && localStorage.getItem(ORDERS_DIRTY_KEY) === '1';
+        const todayStr = getTodayISO();
+        const merged = mergeCloudAndLocalOrdersBrowser(data.orders, appState?.orders || [], {
+          hasPendingLocalChanges: hasPending,
+          syncedMap: getLocalSyncedMap(),
+          todayISO: todayStr,
+        });
+
+        appState = {
+          ...(appState || {}),
+          orders: merged.orders,
+          kpis: merged.kpis,
+          today: todayStr,
+          nextEmptyRow: Math.max(Number(data.nextEmptyRow) || 8, merged.nextEmptyRow),
+          syncedAt: data.syncedAt || new Date().toISOString(),
+        };
+        if (!hasPending) localStorage.removeItem(ORDERS_DIRTY_KEY);
+        saveLocalOrders(appState);
+
+        // Optional multi-tab sync if deployed Apps Script returns refunds / materials / accounts
+        if (Array.isArray(data.refunds) && data.refunds.length && typeof refundsState !== 'undefined' && typeof saveRefundsLocal === 'function') {
+          if (!refundsState.length || force) {
+            refundsState = data.refunds;
+            saveRefundsLocal();
+          }
+        }
+        if (Array.isArray(data.materials) && data.materials.length && typeof materialsState !== 'undefined' && typeof saveMaterialsLocal === 'function') {
+          if (!materialsState.length || force) {
+            materialsState = data.materials;
+            saveMaterialsLocal();
+          }
+        }
+
+        const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const syncStamp = document.getElementById('syncStamp');
+        if (syncStamp) syncStamp.textContent = `Đã đồng bộ Sheet: ${timeStr}`;
+        const nextRowEl = document.getElementById('sidebarNextRow');
+        if (nextRowEl) nextRowEl.textContent = `Dòng trống kế: #${appState.nextEmptyRow}`;
+        const compTitle = document.getElementById('composerTitleText');
+        if (compTitle) compTitle.textContent = `+ Ghi đơn mới (Dòng #${appState.nextEmptyRow})`;
+
+        updateProductAndChannelDropdowns();
+        if (typeof syncAccountsCatalogWithOrders === 'function') syncAccountsCatalogWithOrders();
+        renderAll();
+
+        if (!silent) {
+          showToast(`Đã đồng bộ mới nhất ${merged.orders.length} đơn hàng từ Google Sheet!`);
+        }
+        return { ok: true, count: merged.orders.length };
+      } catch (err) {
+        console.warn('Lỗi pullOrdersFromCloud:', err);
+        if (!silent) showToast(`Lỗi tải dữ liệu từ Google Sheet: ${err.message}`, true);
+        return null;
+      } finally {
+        isPullingCloud = false;
+        if (pullBtn) pullBtn.disabled = false;
+      }
+    }
+
     async function loadOrders({ silent = false } = {}) {
       const btn = document.getElementById('btnPushToSheet');
       if (!silent && btn) btn.disabled = true;
 
-      const isGhPages = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
       const authed = isAdminAuthenticated();
 
       if (!authed) {
@@ -14360,14 +14646,12 @@
       document.getElementById('authGate').hidden = true;
       let loaded = null;
 
-      // 1. ƯU TIÊN TUYỆT ĐỐI: Dữ liệu người dùng đã nhập/chỉnh sửa trong LocalStorage
-      // TUYỆT ĐỐI KHÔNG tự động kéo từ Google Sheet đè dữ liệu Web theo đúng yêu cầu người dùng
+      // 1. Nạp nhanh cache LocalStorage (để mở trang tức thì), sau đó tự kéo bản mới nhất từ Google Sheet
       try {
         const cached = localStorage.getItem('qlbh_orders_data');
         if (cached) {
           const parsed = JSON.parse(cached);
-          const minExpected = (window.EMBEDDED_INITIAL_DATA?.orders?.length || 142);
-          if (parsed && Array.isArray(parsed.orders) && parsed.orders.length >= minExpected) {
+          if (parsed && Array.isArray(parsed.orders) && parsed.orders.length > 0) {
             loaded = parsed;
           }
         }
@@ -14375,65 +14659,32 @@
         console.warn('Lỗi đọc LocalStorage:', e);
       }
 
-      // 2. Fallback sang dữ liệu 142 đơn hàng đầy đủ nhúng sẵn trong Web (đã bao gồm toàn bộ đơn đã nhập)
+      // 2. Fallback sang dữ liệu nhúng sẵn khi offline lần đầu
       if (!loaded && window.EMBEDDED_INITIAL_DATA) {
         loaded = JSON.parse(JSON.stringify(window.EMBEDDED_INITIAL_DATA));
-        saveLocalOrders(loaded);
       }
 
       if (loaded) {
         const todayStr = getTodayISO();
-        loaded.today = todayStr;
-        const rawOrders = Array.isArray(loaded.orders) ? loaded.orders : [];
+        const merged = mergeCloudAndLocalOrdersBrowser([], loaded.orders || [], {
+          hasPendingLocalChanges: true,
+          syncedMap: getLocalSyncedMap(),
+          todayISO: todayStr,
+        });
 
-        // Chuẩn hóa toàn bộ orders và khôi phục trạng thái lịch nhắc ĐT đã lưu
-        const localSyncedMap = getLocalSyncedMap();
-        const normalizedOrders = rawOrders.map((o, idx) => {
-          const buyISO = o.buyDateISO || parseDateToISO(o.buyDate);
-          const endISO = o.endDateISO || parseDateToISO(o.endDate);
-          const dLeft = endISO ? calculateDaysDiff(endISO, todayStr) : null;
-          const syncKeyBase = `${o.rowNumber}:${endISO || ''}`;
-          const contactNorm = splitLegacyContactFields(o.phone, o.fbLink);
-          return {
-            ...o,
-            stt: o.stt || String(idx + 1),
-            customerName: String(o.customerName || '').trim(),
-            product: String(o.product || '').trim(),
-            channel: o.channel || 'Khác',
-            phone: contactNorm.phone,
-            fbLink: contactNorm.fbLink,
-            salePrice: String(o.salePrice || ''),
-            costPrice: String(o.costPrice || ''),
-            buyDate: o.buyDate || buyISO,
-            buyDateISO: buyISO,
-            months: String(o.months || '1'),
-            endDate: o.endDate || endISO,
-            endDateISO: endISO,
-            daysLeft: dLeft,
-            source: o.source || '',
-            customerEmail: o.customerEmail || '',
-            famEmail: o.famEmail || '',
-            note: o.note || '',
-            syncedBefore3d: o.syncedBefore3d || localSyncedMap[`${syncKeyBase}:3`] || null,
-            syncedOnDay: o.syncedOnDay || localSyncedMap[`${syncKeyBase}:0`] || null
-          };
-        }).filter(o => o.customerName || o.product);
-
-        refreshOrderRenewals(normalizedOrders);
-
-        loaded.orders = normalizedOrders;
-        if (!loaded.kpis || !loaded.kpis.revenue) {
-          loaded.kpis = recalculateKPIs(normalizedOrders);
-        }
-
-        appState = loaded;
-        appState.today = todayStr;
+        appState = {
+          ...loaded,
+          orders: merged.orders,
+          kpis: merged.kpis,
+          today: todayStr,
+          nextEmptyRow: Math.max(Number(loaded.nextEmptyRow) || 8, merged.nextEmptyRow),
+        };
         saveLocalOrders(appState);
 
         const timeStr = new Date(loaded.syncedAt || Date.now()).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        document.getElementById('syncStamp').textContent = `Web → Sheet: ${timeStr}`;
-        document.getElementById('sidebarNextRow').textContent = `Dòng trống kế: #${loaded.nextEmptyRow || (normalizedOrders.length + 8)}`;
-        document.getElementById('composerTitleText').textContent = `+ Ghi đơn mới (Dòng #${loaded.nextEmptyRow || (normalizedOrders.length + 8)})`;
+        document.getElementById('syncStamp').textContent = `Web ↔ Sheet: ${timeStr}`;
+        document.getElementById('sidebarNextRow').textContent = `Dòng trống kế: #${appState.nextEmptyRow}`;
+        document.getElementById('composerTitleText').textContent = `+ Ghi đơn mới (Dòng #${appState.nextEmptyRow})`;
 
         const todayStrVal = appState.today || getTodayISO();
         if (!document.getElementById('cBuyDate').value) {
@@ -14455,8 +14706,11 @@
         switchWorkspaceView(currentWorkspaceView, { scroll: false });
 
         if (!silent) {
-          showToast(`Đã tải toàn bộ ${normalizedOrders.length} đơn hàng người dùng thành công!`);
+          showToast(`Đã tải ${merged.orders.length} đơn hàng — đang kiểm tra cập nhật từ Google Sheet...`);
         }
+
+        // 3. Tự động đồng bộ dữ liệu mới nhất từ Google Sheet (giúp Điện thoại & Máy tính luôn khớp nhau)
+        pullOrdersFromCloud({ silent: true });
       }
 
       if (!silent && btn) btn.disabled = false;
@@ -14472,6 +14726,30 @@
       const gasUrl = (localStorage.getItem('qlbh_gas_url') || '').trim();
 
       try {
+        // Chốt bảo vệ chống ghi đè mất đơn khi thiết bị đang giữ cache cũ ít đơn hơn Google Sheet
+        if (gasUrl && navigator.onLine) {
+          let cloudCount = Number(localStorage.getItem(LAST_CLOUD_ORDER_COUNT_KEY) || 0);
+          try {
+            const sep = gasUrl.includes('?') ? '&' : '?';
+            const checkRes = await fetch(`${gasUrl}${sep}action=read&_t=${Date.now()}`, { method: 'GET', redirect: 'follow', cache: 'no-store' });
+            const checkJson = await checkRes.json();
+            if (checkJson && checkJson.ok && Array.isArray(checkJson.orders)) {
+              cloudCount = checkJson.orders.length;
+              localStorage.setItem(LAST_CLOUD_ORDER_COUNT_KEY, String(cloudCount));
+            }
+          } catch (e) {}
+          if (cloudCount > 0 && orders.length < cloudCount) {
+            const proceed = await showAppConfirm({
+              title: 'Cảnh báo ghi đè dữ liệu cũ!',
+              subtitle: `Google Sheet hiện có ${cloudCount} đơn hàng · Thiết bị này chỉ có ${orders.length} đơn`,
+              message: `Thiết bị này đang có ít hơn ${cloudCount - orders.length} đơn so với Google Sheet.\n\nBạn nên bấm "Hủy" rồi chọn "Tải từ Sheet" để lấy dữ liệu mới nhất thay vì ghi đè! Chỉ bấm tiếp tục nếu bạn thực sự cố ý xóa bớt đơn trên Sheet.`,
+              confirmText: 'Vẫn ghi đè Sheet',
+              cancelText: 'Hủy (Giữ nguyên Sheet)'
+            });
+            if (!proceed) return;
+          }
+        }
+
         playPhoneReminderChime();
         showToast(`Đang đẩy toàn bộ ${orders.length} đơn hàng lên Google Sheet...`);
 
@@ -14479,6 +14757,8 @@
         if (gasUrl) {
           const gasRes = await postToGas(gasUrl, { action: 'syncAllOrders', orders });
           if (gasRes && gasRes.ok) {
+            localStorage.removeItem(ORDERS_DIRTY_KEY);
+            localStorage.setItem(LAST_CLOUD_ORDER_COUNT_KEY, String(gasRes.totalSynced || orders.length));
             let accMsg = '';
             if (Array.isArray(accountsState) && accountsState.length > 0) {
               const accSync = await syncAccountsToSheet({ silent: true });
@@ -14494,7 +14774,7 @@
             }
             const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             const syncStamp = document.getElementById('syncStamp');
-            if (syncStamp) syncStamp.textContent = `Web → Sheet: ${timeStr}`;
+            if (syncStamp) syncStamp.textContent = `Đã đồng bộ: ${timeStr}`;
             showToast(`Đã đẩy toàn bộ ${gasRes.totalSynced || orders.length} đơn hàng${accMsg} lên Google Sheet thành công!`, false);
             return;
           } else {
@@ -14603,14 +14883,18 @@
     function updateAuthGatePrompt() {
       const hint = document.getElementById('authPasswordHint');
       if (!hint) return;
-      const customPass = localStorage.getItem('qlbh_admin_password');
-      if (customPass && customPass !== 'badao132') {
-        hint.innerHTML = 'Nhập mật khẩu bạn đã đổi để truy cập Web (mật khẩu mặc định cũ không còn hiệu lực).';
-      } else {
-        hint.innerHTML = 'Mật khẩu mặc định ban đầu: <strong style="color:var(--accent,#0969da);background:var(--accent-tint);padding:2px 6px;border-radius:4px;user-select:all;">badao132</strong>';
-      }
+      hint.textContent = 'Nhập mật khẩu quản trị cá nhân của bạn để mở khóa & đồng bộ dữ liệu trên mọi thiết bị.';
     }
     updateAuthGatePrompt();
+
+    document.getElementById('btnToggleLoginPwd')?.addEventListener('click', () => {
+      const inp = document.getElementById('loginPassword');
+      const btn = document.getElementById('btnToggleLoginPwd');
+      if (!inp || !btn) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Ẩn' : 'Hiện';
+    });
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -14619,66 +14903,57 @@
         btn.disabled = true;
 
         const isGhPages = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
-        const adminPass = localStorage.getItem('qlbh_admin_password') || 'badao132';
 
-        if (isGhPages || !navigator.onLine) {
-          if (inputPass === adminPass) {
-            sessionStorage.setItem('qlbh_authenticated', 'true');
-            if (typeof restoreAccountSecretsDisplayOnUnlock === 'function') restoreAccountSecretsDisplayOnUnlock();
-            document.getElementById('loginPassword').value = '';
-            document.getElementById('authNotice').style.display = 'none';
-            document.getElementById('authGate').hidden = true;
-            showToast('Đăng nhập Quản lý thành công!');
-            await loadOrders();
-            retrieveLocalMachineData({ manual: false, silent: true });
-          } else {
-            showAuthNotice('Mật khẩu không chính xác! Vui lòng thử lại.', true);
-          }
-          btn.disabled = false;
-          return;
-        }
+        const finishUnlock = async () => {
+          sessionStorage.setItem('qlbh_authenticated', 'true');
+          if (typeof restoreAccountSecretsDisplayOnUnlock === 'function') restoreAccountSecretsDisplayOnUnlock();
+          document.getElementById('loginPassword').value = '';
+          document.getElementById('authNotice').style.display = 'none';
+          document.getElementById('authGate').hidden = true;
+          showToast('Đăng nhập Quản lý thành công!');
+          await loadOrders();
+          retrieveLocalMachineData({ manual: false, silent: true });
+        };
 
         try {
-          const res = await fetch('/api/auth/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: inputPass }),
-          });
-          const data = await res.json();
-          if (data && data.ok) {
-            sessionStorage.setItem('qlbh_authenticated', 'true');
-            if (typeof restoreAccountSecretsDisplayOnUnlock === 'function') restoreAccountSecretsDisplayOnUnlock();
-            document.getElementById('loginPassword').value = '';
-            document.getElementById('authNotice').style.display = 'none';
-            document.getElementById('authGate').hidden = true;
-            showToast('Đăng nhập Quản lý thành công!');
-            await loadOrders();
-            retrieveLocalMachineData({ manual: false, silent: true });
-            btn.disabled = false;
-            return;
-          } else if (data && data.error) {
-            showAuthNotice(data.error, true);
-            btn.disabled = false;
+          if (isGhPages || !navigator.onLine) {
+            const check = await verifyWebLoginPassword(inputPass);
+            if (check.ok) {
+              await finishUnlock();
+            } else {
+              showAuthNotice('Mật khẩu không chính xác! Vui lòng kiểm tra lại (bấm "Hiện" để xem rõ khi gõ trên điện thoại).', true);
+            }
             return;
           }
-        } catch (netErr) {
-          // Lỗi mạng hoặc không có backend -> kiểm tra với mật khẩu đã lưu
-          if (inputPass === adminPass) {
-            sessionStorage.setItem('qlbh_authenticated', 'true');
-            if (typeof restoreAccountSecretsDisplayOnUnlock === 'function') restoreAccountSecretsDisplayOnUnlock();
-            document.getElementById('loginPassword').value = '';
-            document.getElementById('authNotice').style.display = 'none';
-            document.getElementById('authGate').hidden = true;
-            showToast('Đăng nhập Quản lý thành công!');
-            await loadOrders();
-            retrieveLocalMachineData({ manual: false, silent: true });
-            btn.disabled = false;
-            return;
-          }
-        }
 
-        showAuthNotice('Mật khẩu không chính xác! Vui lòng thử lại.', true);
-        btn.disabled = false;
+          try {
+            const res = await fetch('/api/auth/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ password: inputPass }),
+            });
+            const data = await res.json();
+            if (data && data.ok) {
+              // Đồng thời giải mã GAS URL nếu thiết bị chưa có
+              await verifyWebLoginPassword(inputPass).catch(() => {});
+              await finishUnlock();
+              return;
+            } else if (data && data.error) {
+              showAuthNotice(data.error, true);
+              return;
+            }
+          } catch (netErr) {
+            const check = await verifyWebLoginPassword(inputPass);
+            if (check.ok) {
+              await finishUnlock();
+              return;
+            }
+          }
+
+          showAuthNotice('Mật khẩu không chính xác! Vui lòng thử lại.', true);
+        } finally {
+          btn.disabled = false;
+        }
       });
 
       document.getElementById('btnShowResetView').addEventListener('click', () => {
@@ -14695,6 +14970,13 @@
 
     async function requestResetOtp(inModal = false) {
       const btn = document.getElementById('btnSendOtp');
+      const isGhPages = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
+      if (isGhPages) {
+        const msg = 'Tính năng gửi OTP chỉ hoạt động khi mở Web qua máy chủ nội bộ (start.bat trên máy tính).';
+        if (inModal) showToast(msg, true);
+        else showAuthNotice(msg, true);
+        return;
+      }
       if (btn) btn.disabled = true;
       try {
         const res = await fetch('/api/auth/forgot-password', { method: 'POST' });
@@ -14824,9 +15106,9 @@
         btn.disabled = true;
 
         const isGhPages = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
-        const adminPass = localStorage.getItem('qlbh_admin_password') || 'badao132';
+        const curCheck = await verifyWebLoginPassword(cpCurrent);
 
-        if (cpCurrent !== adminPass) {
+        if (!curCheck.ok) {
           showToast('Mật khẩu hiện tại không đúng!', true);
           btn.disabled = false;
           return;
@@ -14858,6 +15140,11 @@
           } catch (netErr) {
             console.warn('Lỗi kết nối máy chủ đổi mật khẩu, lưu cục bộ:', netErr);
           }
+        }
+
+        const gasUrl = (localStorage.getItem('qlbh_gas_url') || '').trim();
+        if (gasUrl && navigator.onLine) {
+          postToGas(gasUrl, { action: 'setPassword', currentPassword: cpCurrent, newPassword: cpNew }).catch(() => {});
         }
 
         localStorage.setItem('qlbh_admin_password', cpNew);
@@ -15155,14 +15442,19 @@
         markOrdersCalendarSynced([savedTargetOrder], { silent: true });
       }
 
+      if (savedTargetOrder) savedTargetOrder._localPending = true;
       appState.kpis = recalculateKPIs(appState.orders);
       saveLocalOrders(appState);
       updateProductAndChannelDropdowns();
       if (typeof syncAccountsCatalogWithOrders === 'function') syncAccountsCatalogWithOrders();
       renderAll();
 
-      // Đồng bộ ngầm lên Google Apps Script nếu có cấu hình
-      syncOrderToGas(isEdit ? 'update' : 'create', savedTargetOrder || payload, targetRow || appState.nextEmptyRow - 1);
+      // Đồng bộ lên Google Apps Script (khi tạo mới KHÔNG gửi rowNumber phỏng đoán để Sheet tự ghi vào dòng trống tiếp theo)
+      syncOrderToGas(isEdit ? 'update' : 'create', savedTargetOrder || payload, isEdit ? targetRow : undefined).then((res) => {
+        if (res && res.ok === false) {
+          showToast(`Đã lưu tạm trên máy (chưa đồng bộ Sheet: ${res.error || 'lỗi mạng'}).`, true);
+        }
+      });
       return savedTargetOrder;
     }
 
@@ -16680,8 +16972,22 @@
       }
     })();
 
+    const btnPull = document.getElementById('btnPullFromSheet');
+    if (btnPull) btnPull.addEventListener('click', () => pullOrdersFromCloud({ silent: false, force: true }));
+
     const btnPush = document.getElementById('btnPushToSheet');
     if (btnPush) btnPush.addEventListener('click', pushAllOrdersToSheet);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && isAdminAuthenticated() && Date.now() - lastCloudPullAt > 45000) {
+        pullOrdersFromCloud({ silent: true });
+      }
+    });
+    window.addEventListener('online', () => {
+      if (isAdminAuthenticated() && Date.now() - lastCloudPullAt > 15000) {
+        pullOrdersFromCloud({ silent: true });
+      }
+    });
 
     const btnSyncAllUnsync = document.getElementById('btnSyncAllUnsynced');
     if (btnSyncAllUnsync) btnSyncAllUnsync.addEventListener('click', triggerSyncAllUnsynced);
