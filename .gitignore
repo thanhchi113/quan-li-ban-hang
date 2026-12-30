@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Binaries & executables
+cloudflared.exe
+*.exe
+
+# Local secrets & runtime data
+auth-config.json
+public-url.txt
+synced-reminders.json
+kho-tai-khoan-2fa-local.json
+*-local-vault.json
+
+# Tooling, IDE & OS
+.taste-skill/
+.vscode/
+.idea/
+*.log
+Thumbs.db
+.DS_Store
+
+# Private customer data - never publish
+data.json
+rieng-*.json
+sao-luu-ban-hang-*.json
